@@ -9,7 +9,7 @@ uses
   Classes, SysUtils, AssinafyJson, AssinafyHttp;
 
 const
-  AssinafyVersion = '0.7.0';
+  AssinafyVersion = '0.8.0';
   AssinafyProductionURL = 'https://api.assinafy.com.br/v1';
   AssinafySandboxURL = 'https://sandbox.assinafy.com.br/v1';
 
@@ -195,11 +195,8 @@ begin
       Request.ContentType := ContentType;
       Request.TimeoutMS := FTimeoutMS;
       Request.CAFile := FCAFile;
-      if (FileName <> '') then
-      begin
-        RequireValue(FileName, 'File name');
-        if not FileExists(FileName) then raise EAssinafyInputError.Create('Upload file does not exist');
-      end;
+      if (FileName <> '') and not FileExists(FileName) then
+        raise EAssinafyInputError.Create('Upload file does not exist');
       Result := FTransport.Execute(Request);
       if Result = nil then raise EAssinafyTransportError.Create('Transport returned no response');
       if (Pos('json', LowerCase(Result.Header('Content-Type'))) > 0) then

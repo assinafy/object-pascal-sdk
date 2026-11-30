@@ -1,6 +1,6 @@
 # Payload schemas
 
-Complete shared request and response schemas from [production](openapi.json) and [staging](openapi-stage.json). Staging schemas appear below; production variants and staging-only models are marked. References use the identifiers in the corresponding contract.
+Complete shared request and response schemas from the [OpenAPI contract](openapi.json). References use the identifiers in that contract.
 
 ## Envelope
 
@@ -415,7 +415,7 @@ Complete shared request and response schemas from [production](openapi.json) and
     },
     "download_url": {
       "type": "string",
-      "example": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+      "example": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
     }
   },
   "type": "object"
@@ -430,7 +430,7 @@ Complete shared request and response schemas from [production](openapi.json) and
   "number": 1,
   "height": 2100,
   "width": 1275,
-  "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+  "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
 }
 ```
 
@@ -577,7 +577,7 @@ Complete shared request and response schemas from [production](openapi.json) and
       "description": "Artifact download URLs keyed by name. Always `original`, plus `thumbnail` once one exists. A certificated document also carries `certificated`, `certificate-page` and `bundle`, and `pades` when it was signed with a digital certificate — the PAdES version holds the signers' ICP-Brasil signatures, which certification flattens out of the certificated PDF.",
       "type": "object",
       "example": {
-        "original": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/download/original"
+        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       }
     },
     "is_closed": {
@@ -586,7 +586,7 @@ Complete shared request and response schemas from [production](openapi.json) and
     },
     "signing_url": {
       "type": "string",
-      "example": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1"
+      "example": "https://api.assinafy.com.br/v1/sign/doc1"
     },
     "verification_code": {
       "description": "The code printed on the certificate page. Anyone can check it with `GET /v1/documents/{verification_code}/verify` or on `verification_url`. `null` until the document is `certificated`, and on documents certificated before verification codes existed.",
@@ -723,10 +723,10 @@ Complete shared request and response schemas from [production](openapi.json) and
   "name": "document.pdf",
   "status": "metadata_ready",
   "artifacts": {
-    "original": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/download/original"
+    "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
   },
   "is_closed": false,
-  "signing_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1",
+  "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
   "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "decline_reason": null,
@@ -795,7 +795,7 @@ Complete shared request and response schemas from [production](openapi.json) and
           "number": 1,
           "height": 2100,
           "width": 1275,
-          "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         },
         "signer": {},
         "field": {},
@@ -814,7 +814,7 @@ Complete shared request and response schemas from [production](openapi.json) and
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
         "embedded": false
       }
     ]
@@ -825,7 +825,7 @@ Complete shared request and response schemas from [production](openapi.json) and
       "number": 1,
       "height": 2100,
       "width": 1275,
-      "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+      "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
     }
   ],
   "envelope_id": null,
@@ -955,10 +955,10 @@ Complete shared request and response schemas from [production](openapi.json) and
   "name": "document.pdf",
   "status": "metadata_ready",
   "artifacts": {
-    "original": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/download/original"
+    "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
   },
   "is_closed": false,
-  "signing_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1",
+  "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
   "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "decline_reason": null,
@@ -1027,7 +1027,7 @@ Complete shared request and response schemas from [production](openapi.json) and
           "number": 1,
           "height": 2100,
           "width": 1275,
-          "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         },
         "signer": {},
         "field": {},
@@ -1046,7 +1046,7 @@ Complete shared request and response schemas from [production](openapi.json) and
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
         "embedded": false
       }
     ]
@@ -1057,7 +1057,7 @@ Complete shared request and response schemas from [production](openapi.json) and
       "number": 1,
       "height": 2100,
       "width": 1275,
-      "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+      "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
     }
   ],
   "envelope_id": null,
@@ -1572,10 +1572,10 @@ Complete shared request and response schemas from [production](openapi.json) and
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
-      "original": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/download/original"
+      "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -1644,7 +1644,7 @@ Complete shared request and response schemas from [production](openapi.json) and
             "number": 1,
             "height": 2100,
             "width": 1275,
-            "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+            "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
           },
           "signer": {},
           "field": {},
@@ -1663,7 +1663,7 @@ Complete shared request and response schemas from [production](openapi.json) and
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
           "embedded": false
         }
       ]
@@ -1674,7 +1674,7 @@ Complete shared request and response schemas from [production](openapi.json) and
         "number": 1,
         "height": 2100,
         "width": 1275,
-        "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+        "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
     "envelope_id": null,
@@ -2110,7 +2110,7 @@ Complete shared request and response schemas from [production](openapi.json) and
         "string",
         "null"
       ],
-      "example": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com"
+      "example": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com"
     },
     "embedded": {
       "description": "Whether the signer was marked `embedded` when the assignment was created.",
@@ -2127,7 +2127,7 @@ Complete shared request and response schemas from [production](openapi.json) and
 ```json
 {
   "signer_id": "<string>",
-  "url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+  "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
   "embedded": false
 }
 ```
@@ -2384,7 +2384,7 @@ Complete shared request and response schemas from [production](openapi.json) and
     "number": 1,
     "height": 2100,
     "width": 1275,
-    "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+    "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
   },
   "signer": {},
   "field": {},
@@ -2570,7 +2570,7 @@ Complete shared request and response schemas from [production](openapi.json) and
         "number": 1,
         "height": 2100,
         "width": 1275,
-        "download_url": "https://api.angry-pisco.stage.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+        "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       },
       "signer": {},
       "field": {},
@@ -2589,7 +2589,7 @@ Complete shared request and response schemas from [production](openapi.json) and
   "signing_urls": [
     {
       "signer_id": "<string>",
-      "url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+      "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
       "embedded": false
     }
   ]
@@ -3094,7 +3094,7 @@ Complete shared request and response schemas from [production](openapi.json) and
   "signing_urls": [
     {
       "signer_id": "<string>",
-      "url": "https://api.angry-pisco.stage.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+      "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
       "embedded": false
     }
   ],
@@ -4273,7 +4273,7 @@ Complete shared request and response schemas from [production](openapi.json) and
       "example": 1790000000
     },
     "subject": {
-      "description": "Who performed the action: a `User`, `Signer` or `Account` (the endpoint itself in a `webhook_test`), plus a `type` property naming it.",
+      "description": "Who performed the action: a `User`, `Signer` or `Account` (the endpoint itself in a `webhook_test`; the document itself for `document_expiring`, `document_expired` and `signature_reminder_sent`), plus a `type` property naming it.",
       "type": "object",
       "additionalProperties": true
     },
@@ -4600,7 +4600,7 @@ Complete shared request and response schemas from [production](openapi.json) and
 
 ```json
 {
-  "description": "A document activity event.",
+  "description": "A document activity/audit event.",
   "properties": {
     "id": {
       "type": "integer",
@@ -5689,6 +5689,7 @@ Complete shared request and response schemas from [production](openapi.json) and
     "document_ids",
     "status",
     "send_at",
+    "next_attempt_at",
     "assignment_id",
     "envelope_id",
     "failure_reason",
@@ -5736,9 +5737,19 @@ Complete shared request and response schemas from [production](openapi.json) and
       "example": "pending"
     },
     "send_at": {
+      "description": "When it was scheduled to go. It stays as scheduled when the send is postponed (`next_attempt_at`).",
       "type": "string",
       "format": "date-time",
       "example": "2026-11-20T12:00:00Z"
+    },
+    "next_attempt_at": {
+      "description": "Set while a `pending` send is postponed by the free plan's daily signer email limit: when it is tried again, as the limit has room for its invitations then. `null` for a send that was never held back.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "example": null
     },
     "assignment_id": {
       "description": "The assignment it created, once an `assignment` is `sent`.",
@@ -5757,7 +5768,7 @@ Complete shared request and response schemas from [production](openapi.json) and
       "example": null
     },
     "failure_reason": {
-      "description": "Why it was not sent, once `failed`: the refusal the create route answered then (no documents or credits left, a signer removed, the document already sent, the plan without Envelopes), that the workspace is being deleted, or that the member who scheduled it left the workspace. Written in Portuguese.",
+      "description": "Why it was not sent, once `failed`: the refusal the create route answered then (no documents or credits left, a signer removed, the document already sent, the plan without Envelopes), that the workspace is being deleted, that the member who scheduled it left the workspace, or that the free plan's daily signer email limit held it back for 7 days after `send_at`. Written in Portuguese.",
       "type": [
         "string",
         "null"
@@ -5795,6 +5806,7 @@ Complete shared request and response schemas from [production](openapi.json) and
   ],
   "status": "pending",
   "send_at": "2026-11-20T12:00:00Z",
+  "next_attempt_at": null,
   "assignment_id": null,
   "envelope_id": null,
   "failure_reason": null,
@@ -5802,5 +5814,3 @@ Complete shared request and response schemas from [production](openapi.json) and
   "processed_at": null
 }
 ```
-
-Staging only.

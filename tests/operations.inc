@@ -152,46 +152,6 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/signer-capacities', 'GetSignerCapacities URL');
   Check(Fake.LastAuth = 'bearer', 'GetSignerCapacities authentication');
 
-  Response := Client.Login(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'Login verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/login', 'Login URL');
-  Check(Fake.LastAuth = 'public', 'Login authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'Login body');
-  Check(Fake.LastContentType = 'application/json', 'Login content type');
-
-  Response := Client.RequestPasswordReset(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'PUT', 'RequestPasswordReset verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/authentication/request-password-reset', 'RequestPasswordReset URL');
-  Check(Fake.LastAuth = 'public', 'RequestPasswordReset authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'RequestPasswordReset body');
-  Check(Fake.LastContentType = 'application/json', 'RequestPasswordReset content type');
-
-  Response := Client.ResetPassword(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'PUT', 'ResetPassword verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/authentication/reset-password', 'ResetPassword URL');
-  Check(Fake.LastAuth = 'public', 'ResetPassword authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'ResetPassword body');
-  Check(Fake.LastContentType = 'application/json', 'ResetPassword content type');
-
-  Response := Client.ChangePassword(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'PUT', 'ChangePassword verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/authentication/change-password', 'ChangePassword URL');
-  Check(Fake.LastAuth = 'bearer', 'ChangePassword authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'ChangePassword body');
-  Check(Fake.LastContentType = 'application/json', 'ChangePassword content type');
-
-  Response := Client.CompleteATwoFactorLogin(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'CompleteATwoFactorLogin verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/authentication/mfa/verify', 'CompleteATwoFactorLogin URL');
-  Check(Fake.LastAuth = 'public', 'CompleteATwoFactorLogin authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'CompleteATwoFactorLogin body');
-  Check(Fake.LastContentType = 'application/json', 'CompleteATwoFactorLogin content type');
-
   TestQuery.Clear;
   TestQuery.Add('status=draft');
   TestQuery.Add('counterparty=<string>');
@@ -321,6 +281,12 @@
   Check(Fake.LastAuth = 'bearer', 'RenameDocument authentication');
   Check(Fake.LastBody = JSONText(TestBody), 'RenameDocument body');
   Check(Fake.LastContentType = 'application/json', 'RenameDocument content type');
+
+  Response := Client.CancelDocument('DocumentId');
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'CancelDocument verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/cancel', 'CancelDocument URL');
+  Check(Fake.LastAuth = 'bearer', 'CancelDocument authentication');
 
   Response := Client.DownloadDocumentArtifact('DocumentId', 'ArtifactName');
   Response.Free;
@@ -594,44 +560,6 @@
   Check(Fake.LastMethod = 'GET', 'ListFieldTypes verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/field-types', 'ListFieldTypes URL');
   Check(Fake.LastAuth = 'bearer', 'ListFieldTypes authentication');
-
-  Response := Client.ListTwoFactorMethods;
-  Response.Free;
-  Check(Fake.LastMethod = 'GET', 'ListTwoFactorMethods verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/self/mfa', 'ListTwoFactorMethods URL');
-  Check(Fake.LastAuth = 'bearer', 'ListTwoFactorMethods authentication');
-
-  Response := Client.StartAuthenticatorEnrollment(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'StartAuthenticatorEnrollment verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/self/mfa/totp', 'StartAuthenticatorEnrollment URL');
-  Check(Fake.LastAuth = 'bearer', 'StartAuthenticatorEnrollment authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'StartAuthenticatorEnrollment body');
-  Check(Fake.LastContentType = 'application/json', 'StartAuthenticatorEnrollment content type');
-
-  Response := Client.ConfirmAuthenticatorEnrollment(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'PUT', 'ConfirmAuthenticatorEnrollment verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/self/mfa/totp/confirm', 'ConfirmAuthenticatorEnrollment URL');
-  Check(Fake.LastAuth = 'bearer', 'ConfirmAuthenticatorEnrollment authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'ConfirmAuthenticatorEnrollment body');
-  Check(Fake.LastContentType = 'application/json', 'ConfirmAuthenticatorEnrollment content type');
-
-  Response := Client.RegenerateRecoveryCodes(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'RegenerateRecoveryCodes verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/self/mfa/recovery-codes', 'RegenerateRecoveryCodes URL');
-  Check(Fake.LastAuth = 'bearer', 'RegenerateRecoveryCodes authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'RegenerateRecoveryCodes body');
-  Check(Fake.LastContentType = 'application/json', 'RegenerateRecoveryCodes content type');
-
-  Response := Client.RemoveATwoFactorMethod('CustomId', TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'DELETE', 'RemoveATwoFactorMethod verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/self/mfa/CustomId', 'RemoveATwoFactorMethod URL');
-  Check(Fake.LastAuth = 'bearer', 'RemoveATwoFactorMethod authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'RemoveATwoFactorMethod body');
-  Check(Fake.LastContentType = 'application/json', 'RemoveATwoFactorMethod content type');
 
   Response := Client.GetDocumentNotificationHistory('DocumentId');
   Response.Free;
@@ -930,12 +858,12 @@
   Check(Fake.LastAuth = 'signer', 'AcceptTerms authentication');
 
   TestQuery.Clear;
-  TestQuery.Add('type=signature');
+  TestQuery.Add('type=<string>');
   TestQuery.Add('reuse=false');
   Response := Client.UploadSignatureImage('SignerAccessCode', FixtureFile, TestQuery, 'image/png');
   Response.Free;
   Check(Fake.LastMethod = 'POST', 'UploadSignatureImage verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signature?type=signature&reuse=false&signer-access-code=SignerAccessCode', 'UploadSignatureImage URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signature?type=%3Cstring%3E&reuse=false&signer-access-code=SignerAccessCode', 'UploadSignatureImage URL');
   Check(Fake.LastAuth = 'signer', 'UploadSignatureImage authentication');
   Check(Fake.LastFile = FixtureFile, 'UploadSignatureImage file');
   Check(Fake.LastFileField = '', 'UploadSignatureImage file field');
@@ -1010,22 +938,6 @@
   Check(Fake.LastMethod = 'POST', 'ResendCertifiedCopy verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/downloads/Token/resend', 'ResendCertifiedCopy URL');
   Check(Fake.LastAuth = 'public', 'ResendCertifiedCopy authentication');
-
-  Response := Client.SocialLogin(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'SocialLogin verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/authentication/social-login', 'SocialLogin URL');
-  Check(Fake.LastAuth = 'public', 'SocialLogin authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'SocialLogin body');
-  Check(Fake.LastContentType = 'application/json', 'SocialLogin content type');
-
-  Response := Client.LinkSocialLogin(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'LinkSocialLogin verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/auth/link-social-login', 'LinkSocialLogin URL');
-  Check(Fake.LastAuth = 'bearer', 'LinkSocialLogin authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'LinkSocialLogin body');
-  Check(Fake.LastContentType = 'application/json', 'LinkSocialLogin content type');
 
   TestQuery.Clear;
   TestQuery.Add('granularity=monthly');
@@ -1109,26 +1021,6 @@
   Check(Fake.LastMethod = 'GET', 'GetUser verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/self', 'GetUser URL');
   Check(Fake.LastAuth = 'bearer', 'GetUser authentication');
-
-  Response := Client.GetAPIKey;
-  Response.Free;
-  Check(Fake.LastMethod = 'GET', 'GetAPIKey verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/api-keys', 'GetAPIKey URL');
-  Check(Fake.LastAuth = 'bearer', 'GetAPIKey authentication');
-
-  Response := Client.CreateAPIKey(TestBody);
-  Response.Free;
-  Check(Fake.LastMethod = 'POST', 'CreateAPIKey verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/api-keys', 'CreateAPIKey URL');
-  Check(Fake.LastAuth = 'bearer', 'CreateAPIKey authentication');
-  Check(Fake.LastBody = JSONText(TestBody), 'CreateAPIKey body');
-  Check(Fake.LastContentType = 'application/json', 'CreateAPIKey content type');
-
-  Response := Client.DeleteAPIKey;
-  Response.Free;
-  Check(Fake.LastMethod = 'DELETE', 'DeleteAPIKey verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/users/api-keys', 'DeleteAPIKey URL');
-  Check(Fake.LastAuth = 'bearer', 'DeleteAPIKey authentication');
 
   Response := Client.GetWebhookSubscription('');
   Response.Free;

@@ -134,41 +134,6 @@ begin
     nil, nil, '', '', '', '');
 end;
 
-function TAssinafyClient.Login(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('POST', '/login', aaPublic,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.RequestPasswordReset(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('PUT', '/authentication/request-password-reset', aaPublic,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.ResetPassword(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('PUT', '/authentication/reset-password', aaPublic,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.ChangePassword(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('PUT', '/authentication/change-password', aaAPI,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.CompleteATwoFactorLogin(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('POST', '/authentication/mfa/verify', aaPublic,
-    nil, Body, '', '', 'application/json', '');
-end;
-
 function TAssinafyClient.ListContracts(const AAccountId: string; Query: TStrings): TAssinafyResponse;
 begin
   Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/contracts', aaAPI,
@@ -255,6 +220,12 @@ begin
   if Body = nil then raise EAssinafyInputError.Create('Request body is required');
   Result := Call('PATCH', '/documents/' + PathValue(DocumentId, 'DocumentId'), aaAPI,
     nil, Body, '', '', 'application/json', '');
+end;
+
+function TAssinafyClient.CancelDocument(const DocumentId: string): TAssinafyResponse;
+begin
+  Result := Call('PUT', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/cancel', aaAPI,
+    nil, nil, '', '', '', '');
 end;
 
 function TAssinafyClient.DownloadDocumentArtifact(const DocumentId: string; const ArtifactName: string): TAssinafyResponse;
@@ -498,39 +469,6 @@ function TAssinafyClient.ListFieldTypes: TAssinafyResponse;
 begin
   Result := Call('GET', '/field-types', aaAPI,
     nil, nil, '', '', '', '');
-end;
-
-function TAssinafyClient.ListTwoFactorMethods: TAssinafyResponse;
-begin
-  Result := Call('GET', '/users/self/mfa', aaAPI,
-    nil, nil, '', '', '', '');
-end;
-
-function TAssinafyClient.StartAuthenticatorEnrollment(Body: TJSONData): TAssinafyResponse;
-begin
-  Result := Call('POST', '/users/self/mfa/totp', aaAPI,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.ConfirmAuthenticatorEnrollment(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('PUT', '/users/self/mfa/totp/confirm', aaAPI,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.RegenerateRecoveryCodes(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('POST', '/users/self/mfa/recovery-codes', aaAPI,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.RemoveATwoFactorMethod(const CustomId: string; Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('DELETE', '/users/self/mfa/' + PathValue(CustomId, 'CustomId'), aaAPI,
-    nil, Body, '', '', 'application/json', '');
 end;
 
 function TAssinafyClient.GetDocumentNotificationHistory(const DocumentId: string): TAssinafyResponse;
@@ -857,20 +795,6 @@ begin
     nil, nil, '', '', '', '');
 end;
 
-function TAssinafyClient.SocialLogin(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('POST', '/authentication/social-login', aaPublic,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.LinkSocialLogin(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('POST', '/auth/link-social-login', aaAPI,
-    nil, Body, '', '', 'application/json', '');
-end;
-
 function TAssinafyClient.GetAccountStats(const AAccountId: string; Query: TStrings): TAssinafyResponse;
 begin
   Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/stats', aaAPI,
@@ -932,25 +856,6 @@ end;
 function TAssinafyClient.GetUser: TAssinafyResponse;
 begin
   Result := Call('GET', '/users/self', aaAPI,
-    nil, nil, '', '', '', '');
-end;
-
-function TAssinafyClient.GetAPIKey: TAssinafyResponse;
-begin
-  Result := Call('GET', '/users/api-keys', aaAPI,
-    nil, nil, '', '', '', '');
-end;
-
-function TAssinafyClient.CreateAPIKey(Body: TJSONData): TAssinafyResponse;
-begin
-  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
-  Result := Call('POST', '/users/api-keys', aaAPI,
-    nil, Body, '', '', 'application/json', '');
-end;
-
-function TAssinafyClient.DeleteAPIKey: TAssinafyResponse;
-begin
-  Result := Call('DELETE', '/users/api-keys', aaAPI,
     nil, nil, '', '', '', '');
 end;
 

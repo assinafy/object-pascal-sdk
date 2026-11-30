@@ -362,7 +362,10 @@ def main():
                                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 added = True
             port, tls_port, untrusted_port = (server.server_port for server in servers)
-            environment = os.environ | {'NO_PROXY': 'localhost,127.0.0.1', 'no_proxy': 'localhost,127.0.0.1'}
+            # An unreachable proxy proves plain loopback HTTP never goes through the environment proxy.
+            environment = os.environ | {'http_proxy': 'http://127.0.0.1:9', 'HTTP_PROXY': 'http://127.0.0.1:9',
+                                        'https_proxy': '', 'HTTPS_PROXY': '', 'all_proxy': '', 'ALL_PROXY': '',
+                                        'NO_PROXY': '', 'no_proxy': ''}
             subprocess.run([sys.argv[1], f'http://127.0.0.1:{port}/v1', str(fixture),
                             f'https://localhost:{tls_port}/v1', str(certificate),
                             f'https://127.0.0.1:{tls_port}/v1', f'https://localhost:{untrusted_port}/v1'],

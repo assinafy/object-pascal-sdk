@@ -402,6 +402,9 @@ const
   Invalid: array[0..7] of string = ('X-Test: ok' + #13#10 + 'Injected: value',
     'X-Test: before' + #0 + 'after', 'X-Test: ' + #1, 'X-Test: ' + #127,
     'Bad Name: value', ': value', 'NoSeparator', 'X-Á: value');
+  InvalidMethods: array[0..2] of string = ('GET' + #13#10 + 'X-Injected: yes', 'GET /', '');
+  InvalidURLs: array[0..3] of string = ('http://127.0.0.1:9/v1/a' + #13#10 + 'X: y',
+    'http://127.0.0.1:9/v1/a' + #0, 'http://127.0.0.1:9/v1/a b', '');
 var
   Transport: TAssinafyDefaultTransport;
   Request: TAssinafyRequest;
@@ -427,6 +430,26 @@ begin
       except on E: EAssinafyInputError do Check(True, 'Direct transport validates HTTP headers before transfer'); end;
     end;
     Headers.Clear;
+    for Line in InvalidMethods do
+    begin
+      Request.Method := Line;
+      try
+        Response := Transport.Execute(Request);
+        Response.Free;
+        raise Exception.Create('Invalid direct HTTP method accepted');
+      except on E: EAssinafyInputError do Check(True, 'Direct transport validates the HTTP method'); end;
+    end;
+    Request.Method := 'GET';
+    for Line in InvalidURLs do
+    begin
+      Request.URL := Line;
+      try
+        Response := Transport.Execute(Request);
+        Response.Free;
+        raise Exception.Create('Invalid direct HTTP URL accepted');
+      except on E: EAssinafyInputError do Check(True, 'Direct transport rejects URL injection'); end;
+    end;
+    Request.URL := 'http://127.0.0.1:9/v1/unused';
     Request.ContentType := 'application/json' + #13#10 + 'Injected: value';
     try
       Response := Transport.Execute(Request);
@@ -488,6 +511,15 @@ begin
     Callback.Values['iss'] := 'https://attacker.example.com';
     try ValidateOAuthCallback(Callback, 'state'); raise Exception.Create('Wrong issuer accepted');
     except on E: EAssinafyInputError do Check(True, 'Wrong issuer rejected'); end;
+    Callback.Values['iss'] := AssinafyOAuthIssuer;
+    Check(ValidateOAuthCallback(Callback, 'state', AssinafyOAuthIssuer + '/') = 'code-value',
+      'Expected issuer trailing slash is normalized');
+    Check(ValidateOAuthCallback(Callback, 'state', '') = 'code-value', 'Empty expected issuer uses the default');
+    try ValidateOAuthCallback(Callback, 'state', AssinafyOAuthIssuer + '?x=1'); raise Exception.Create('Expected issuer query accepted');
+    except on E: EAssinafyInputError do Check(True, 'Expected issuer query rejected'); end;
+    Callback.Values['iss'] := AssinafyOAuthIssuer + '/';
+    try ValidateOAuthCallback(Callback, 'state'); raise Exception.Create('Callback issuer variant accepted');
+    except on E: EAssinafyInputError do Check(True, 'Callback issuer still matches exactly'); end;
     Callback.Values['iss'] := AssinafyOAuthIssuer;
     try ValidateOAuthCallback(Callback, 'other-state'); raise Exception.Create('Wrong state accepted');
     except on E: EAssinafyInputError do Check(True, 'Wrong state rejected'); end;
@@ -605,9 +637,9 @@ end;
 procedure TestOAuthEnvironments;
 const
   Resources: array[0..2] of string = ('https://sandbox.assinafy.com.br', 'https://api.assinafy.com.br',
-    'https://api.angry-pisco.stage.assinafy.com.br');
+    'https://api.test.stage.assinafy.com.br');
   Issuers: array[0..2] of string = ('https://auth-sandbox.assinafy.com.br', AssinafyOAuthIssuer,
-    'https://auth.frosty-treacle.stage.assinafy.com.br');
+    'https://auth.test.stage.assinafy.com.br');
 var
   Clients: array[0..2] of TAssinafyClient;
   Config: TAssinafyOAuthConfig;
@@ -701,7 +733,6 @@ begin
     Check(VerifyWebhookHeaders(Secret, Headers, Body), 'Header names and multiple signature headers');
     Headers.Add('webhook-id: msg_1');
     Check(not VerifyWebhookHeaders(Secret, Headers, Body), 'Duplicate webhook ID rejected');
-    Headers.Delete(4);
     Headers.Clear;
     Headers.Add('webhook-id=msg_1');
     Headers.Add('webhook-timestamp=' + CurrentTimestamp);
@@ -1037,7 +1068,7 @@ begin
     {$IFDEF FPC}TestNativeFPCCompatibility;{$ENDIF}
     TestSigningMethods;
     TestIdentityVerification;
-    WriteLn('PASS: ', Checks, ' checks across all 157 API operations, responses, OAuth and webhooks');
+    WriteLn('PASS: ', Checks, ' checks across all API operations, responses, OAuth and webhooks');
   finally
     TestQuery.Free;
     TestBody.Free;

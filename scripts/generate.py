@@ -7,9 +7,11 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 ROOT = Path(__file__).resolve().parents[1]
-PRODUCTION = json.loads((ROOT / 'docs/openapi.json').read_text(encoding='utf-8'))
-SPEC = json.loads((ROOT / 'docs/openapi-stage.json').read_text(encoding='utf-8'))
+SPEC = json.loads((ROOT / 'docs/openapi.json').read_text(encoding='utf-8'))
 METHODS = {'get', 'post', 'put', 'patch', 'delete'}
+# Integrations authenticate with an API key or their own OAuth2 client; sign-in, password,
+# two-factor, social login and API key management stay in the Assinafy app.
+EXCLUDED_TAGS = {'Authentication'}
 SECURITY_MODES = {
     frozenset(): 'aaPublic',
     frozenset({'signerAccessCode'}): 'aaSigner',
@@ -37,6 +39,8 @@ SDK_OPERATION_NOTES = {
     'DownloadCertifiedCopy': 'Set the optional SDK argument `PAdES` to `True` to request '
     'the documented `/pades` variant. The default downloads the certified PDF. '
     'The token remains one percent-encoded path segment in both forms.',
+    'GetOAuthUserInfo': 'Send an OAuth access token granted the `openid` scope. The API answers an '
+    'API key with `403 InsufficientScope`, so the SDK requires `Client.AccessToken` and never sends the API key.',
 }
 OVERRIDES = {
     "List a document's watchers": 'ListDocumentWatchers',
@@ -59,7 +63,6 @@ OVERRIDES = {
     "Get signer's document": 'GetSignerDocument',
     "List signer's documents": 'ListSignerDocuments',
     "Search signer's documents": 'SearchSignerDocuments',
-    "Download signer's document artifact": 'DownloadSignerDocumentArtifact',
     'Download the document to sign': 'DownloadSignerDocumentArtifact',
     'Create an embed session': 'CreateEmbedSession',
     'Exchange an embed session': 'ExchangeEmbedSession',
@@ -110,7 +113,7 @@ def operations():
     names = set()
     for path, item in SPEC['paths'].items():
         for verb, operation in item.items():
-            if verb not in METHODS:
+            if verb not in METHODS or EXCLUDED_TAGS & set(operation.get('tags', [])):
                 continue
             name = method_name(operation['summary'])
             if name.lower() in names:
@@ -389,37 +392,17 @@ def query_value(schema):
     return str(value)
 
 
-def wire_contract(value):
-    if isinstance(value, dict):
-        return {key: wire_contract(item) for key, item in value.items()
-                if key not in {'description', 'summary', 'example', 'examples', 'tags', 'externalDocs'}}
-    if isinstance(value, list):
-        return [wire_contract(item) for item in value]
-    return value
-
-
 def generate_docs(ops):
-    production_count = sum(verb in METHODS for item in PRODUCTION['paths'].values() for verb in item)
-    staging_count = sum(verb in METHODS for item in SPEC['paths'].values() for verb in item)
-    contracts = (f'Contracts: [production](openapi.json) ({production_count} operations) and '
-                f'[staging](openapi-stage.json) ({staging_count} operations). '
-                'Staging base URL: `https://api.angry-pisco.stage.assinafy.com.br/v1`. '
-                'The request/response reference below uses staging; staging-only routes are marked. '
-                'Where production has a different wire contract, its complete operation is included too. '
-                'Shared schemas are identical unless explicitly marked. Server deployment determines availability.')
-    coverage = (f'The client exposes all {len({(op["verb"], op["path"]) for op in ops})} operations '
-                'across these environments. Shared request/response models are defined in [Schemas](SCHEMAS.md).')
+    count = len({(op['verb'], op['path']) for op in ops})
+    contracts = (f'Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. '
+                 f'The client exposes {count} operations. The Authentication group (sign-in, password, '
+                 'two-factor, social login and API key management) is not exposed: integrations use '
+                 'the API key or OAuth2 client created in Assinafy.')
+    coverage = 'Shared request/response models are defined in [Schemas](SCHEMAS.md).'
     lines = ['# API reference', '', contracts, '', coverage, '', '## Ownership and payloads', '', 'Every call returns a caller-owned `TAssinafyResponse`; free it in `finally`. `Response.JSON` contains the entire wire response; `Response.Data` refers to the envelope’s `data`, or the entire flat OAuth response. Both are borrowed until `Response.Free`. Requests borrow `Body` and `Query`; the caller frees them. Empty account IDs use the client’s configured account. Other path parameters are required and percent-encoded.', '', '`Query` is a `TStrings` of decoded `name=value` pairs; use the exact API field names. The SDK percent-encodes names and values, preserving duplicates and empty values. Send JSON booleans, arrays, numbers and explicit nulls using `AssinafyJson` helpers or the compiler’s native JSON classes. Binary response bytes remain in `Response.Body`; use `Response.SaveToStream` to write them after a successful request.', '', 'Payload examples show the documented fields, including optional fields. They illustrate shapes; follow each schema’s `required`, `enum`, constraints and descriptions when constructing an actual request. Placeholder values and mutually exclusive variants must be replaced with valid values. `{}` denotes an open object whose fields the API does not specify.', '', '## Operations', '', '| Method | HTTP operation |', '| --- | --- |']
     lines += [f"| [{op['name']}](#{op['name'].lower()}) | `{op['verb']} {op['path']}` |" for op in ops]
     for op in ops:
         lines += ['', f"## {op['name']}", '', code(f"function {op['name']}{signature(op)}: TAssinafyResponse;", 'pascal'), f"`{op['verb']} {op['path']}`", '', op['op'].get('description', op['op']['summary']), '']
-        production = PRODUCTION['paths'].get(op['path'], {}).get(op['verb'].lower())
-        if production is None:
-            lines += ['**Availability:** staging only; not published by production.', '']
-        elif wire_contract(production) != wire_contract(op['op']):
-            lines += ['**Production contract:** the operation below uses references from '
-                      '[production OpenAPI](openapi.json). Subsequent payloads describe staging.', '',
-                      code(production)]
         if op['name'] in SDK_OPERATION_NOTES:
             lines += [SDK_OPERATION_NOTES[op['name']], '']
         if op['workspace_of']:
@@ -470,16 +453,10 @@ def generate_docs(ops):
                           '**Payload shape:**', '', code(content.get('example', example(schema)))]
             for status, response in operation['responses'].items():
                 lines += ['', f"**Response `{status}`:** {resolve(response).get('description', '')}"]
-    schemas = ['# Payload schemas', '', 'Complete shared request and response schemas from '
-               '[production](openapi.json) and [staging](openapi-stage.json). '
-               'Staging schemas appear below; production variants and staging-only models are marked. '
-               'References use the identifiers in the corresponding contract.', '']
+    schemas = ['# Payload schemas', '', 'Complete shared request and response schemas from the '
+               '[OpenAPI contract](openapi.json). References use the identifiers in that contract.', '']
     for name, schema in SPEC['components'].get('schemas', {}).items():
         schemas += [f'## {name}', '', code(schema), '**Payload shape:**', '', code(example(schema))]
-        if name not in PRODUCTION['components']['schemas']:
-            schemas += ['Staging only.', '']
-        elif wire_contract(schema) != wire_contract(PRODUCTION['components']['schemas'][name]):
-            schemas += ['**Production schema:**', '', code(PRODUCTION['components']['schemas'][name])]
     return {'docs/API.md': '\n'.join(lines) + '\n', 'docs/SCHEMAS.md': '\n'.join(schemas) + '\n'}
 
 

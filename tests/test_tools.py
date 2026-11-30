@@ -176,23 +176,23 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("(ContentType <> 'image/png') and (ContentType <> 'image/jpeg')", code['src/methods.inc'])
         self.assertIn("FileName, '', ContentType, SignerAccessCode", code['src/methods.inc'])
 
-    def test_production_methods_keep_names_and_required_arguments(self):
-        current = {(op['verb'], op['path'], op['workspace_of'], op['signer_of']): op
-                   for op in generate.operations()}
-        with patch.object(generate, 'SPEC', generate.PRODUCTION):
-            previous = list(generate.operations())
-        for op in previous:
-            replacement = current[op['verb'], op['path'], op['workspace_of'], op['signer_of']]
-            self.assertEqual(op['name'], replacement['name'])
-            self.assertEqual(op['auth'], replacement['auth'])
-            self.assertEqual(op['args'], replacement['args'][:len(op['args'])])
-            self.assertTrue(all(default is not None for _, _, default in replacement['args'][len(op['args']):]))
-
-    def test_staging_availability_and_production_payloads_are_documented(self):
-        docs = generate.generate_docs(list(generate.operations()))['docs/API.md']
-        self.assertEqual(docs.count('**Availability:** staging only'), 10)
-        self.assertIn(generate.code(generate.PRODUCTION['paths']['/v1/signature']['post']), docs)
-        self.assertIn('## ScheduleAssignment', docs)
+    def test_account_authentication_routes_are_not_exposed(self):
+        operations = {op['name']: op for op in generate.operations()}
+        exposed = {(op['verb'], op['path']) for op in operations.values()}
+        account = {(verb.upper(), path) for path, item in generate.SPEC['paths'].items()
+                   for verb, operation in item.items()
+                   if verb in generate.METHODS and 'Authentication' in operation.get('tags', [])}
+        self.assertIn(('POST', '/v1/login'), account)
+        self.assertIn(('POST', '/v1/users/api-keys'), account)
+        self.assertFalse(account & exposed)
+        docs = generate.generate_docs(list(operations.values()))['docs/API.md']
+        for name in ['Login', 'ResetPassword', 'ListTwoFactorMethods', 'SocialLogin',
+                     'GetAPIKey', 'CreateAPIKey', 'DeleteAPIKey']:
+            self.assertNotIn(name, operations)
+            self.assertNotIn('\n## ' + name + '\n', docs)
+        for name in ['GetUser', 'ExchangeOAuthToken', 'RevokeOAuthToken', 'GetOAuthUserInfo']:
+            self.assertIn(name, operations)
+        self.assertEqual(operations['CancelDocument']['verb'], 'PUT')
 
 
 class WorkflowTests(unittest.TestCase):

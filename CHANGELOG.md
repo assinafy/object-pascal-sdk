@@ -1,11 +1,21 @@
 # Changelog
 
+## [0.8.0] - 2026-11-30
+
+- Add `CancelDocument` to cancel a document out for signature or awaiting identity review while keeping its files and history.
+- Remove the account sign-in, password, two-factor, social-login and API key methods (`Login`, `RequestPasswordReset`, `ResetPassword`, `ChangePassword`, `CompleteATwoFactorLogin`, `ListTwoFactorMethods`, `StartAuthenticatorEnrollment`, `ConfirmAuthenticatorEnrollment`, `RegenerateRecoveryCodes`, `RemoveATwoFactorMethod`, `SocialLogin`, `LinkSocialLogin`, `GetAPIKey`, `CreateAPIKey` and `DeleteAPIKey`). Integrations authenticate with the API key or OAuth2 client created in Assinafy.
+- Generate every method and the payload reference from the published API contract, including scheduled sends, document watchers, signer capacities, notification delivery history, envelope reminder estimates, `sign_as`, JPEG signature images, new refusal codes and 35 webhook payloads.
+- Reject invalid HTTP methods and URLs containing spaces or control characters before transfer in both transports.
+- Send plain loopback HTTP requests directly, never through an environment proxy, so their credentials are not forwarded.
+- Reject an OAuth issuer containing a query before token exchange, refresh or revocation, as authorization URLs already did.
+- Normalize the expected issuer in `ValidateOAuthCallback` like `AuthorizationURL`: an empty value uses the default issuer, a trailing slash is ignored and a query is rejected. The callback `iss` must still match exactly.
+
 ## [0.7.0] - 2026-11-24
 
-- Add staging methods for scheduled assignments/envelopes, cancellation and immediate sending, document watchers, signer capacities, notification delivery history and envelope reminder estimates.
-- Allow explicit document upload media types for DOC, DOCX and ODT conversion, preserving the PDF default; support staging JPEG signature uploads while preserving PNG calls.
-- Reject known staging, sandbox and production OAuth issuer mismatches before token exchange, refresh or revocation.
-- Include separate production and staging contracts, full payload references and environment availability for all 157 operations.
+- Add methods for scheduled assignments/envelopes, cancellation and immediate sending, document watchers, signer capacities, notification delivery history and envelope reminder estimates.
+- Allow explicit document upload media types for DOC, DOCX and ODT conversion, preserving the PDF default; support JPEG signature uploads while preserving PNG calls.
+- Reject OAuth issuer mismatches between known Assinafy environments before token exchange, refresh or revocation.
+- Include full payload references for all 157 operations.
 
 ## [0.6.2] - 2026-11-11
 

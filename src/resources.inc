@@ -40,16 +40,6 @@
     function DecideSignerIdentityReview(const DocumentId: string; const AssignmentId: string; const SignerId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/documents/{documentId}/signer-capacities; payloads: docs/API.md#getsignercapacities
     function GetSignerCapacities(const DocumentId: string): TAssinafyResponse;
-    // POST /v1/login; payloads: docs/API.md#login
-    function Login(Body: TJSONData): TAssinafyResponse;
-    // PUT /v1/authentication/request-password-reset; payloads: docs/API.md#requestpasswordreset
-    function RequestPasswordReset(Body: TJSONData): TAssinafyResponse;
-    // PUT /v1/authentication/reset-password; payloads: docs/API.md#resetpassword
-    function ResetPassword(Body: TJSONData): TAssinafyResponse;
-    // PUT /v1/authentication/change-password; payloads: docs/API.md#changepassword
-    function ChangePassword(Body: TJSONData): TAssinafyResponse;
-    // POST /v1/authentication/mfa/verify; payloads: docs/API.md#completeatwofactorlogin
-    function CompleteATwoFactorLogin(Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/contracts; payloads: docs/API.md#listcontracts
     function ListContracts(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/documents/{documentId}/contract; payloads: docs/API.md#getdocumentcontract
@@ -78,6 +68,8 @@
     function DeleteDocument(const DocumentId: string): TAssinafyResponse;
     // PATCH /v1/documents/{documentId}; payloads: docs/API.md#renamedocument
     function RenameDocument(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+    // PUT /v1/documents/{documentId}/cancel; payloads: docs/API.md#canceldocument
+    function CancelDocument(const DocumentId: string): TAssinafyResponse;
     // GET /v1/documents/{documentId}/download/{artifactName}; payloads: docs/API.md#downloaddocumentartifact
     function DownloadDocumentArtifact(const DocumentId: string; const ArtifactName: string): TAssinafyResponse;
     // GET /v1/documents/{documentId}/download/{artifactName} (signer credentials); payloads: docs/API.md#downloaddocumentartifactassigner
@@ -154,16 +146,6 @@
     function ValidateMultipleFieldValuesAsSigner(const AAccountId: string; Body: TJSONData; const SignerAccessCode: string): TAssinafyResponse;
     // GET /v1/field-types; payloads: docs/API.md#listfieldtypes
     function ListFieldTypes: TAssinafyResponse;
-    // GET /v1/users/self/mfa; payloads: docs/API.md#listtwofactormethods
-    function ListTwoFactorMethods: TAssinafyResponse;
-    // POST /v1/users/self/mfa/totp; payloads: docs/API.md#startauthenticatorenrollment
-    function StartAuthenticatorEnrollment(Body: TJSONData = nil): TAssinafyResponse;
-    // PUT /v1/users/self/mfa/totp/confirm; payloads: docs/API.md#confirmauthenticatorenrollment
-    function ConfirmAuthenticatorEnrollment(Body: TJSONData): TAssinafyResponse;
-    // POST /v1/users/self/mfa/recovery-codes; payloads: docs/API.md#regeneraterecoverycodes
-    function RegenerateRecoveryCodes(Body: TJSONData): TAssinafyResponse;
-    // DELETE /v1/users/self/mfa/{customId}; payloads: docs/API.md#removeatwofactormethod
-    function RemoveATwoFactorMethod(const CustomId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/documents/{documentId}/notification-history; payloads: docs/API.md#getdocumentnotificationhistory
     function GetDocumentNotificationHistory(const DocumentId: string): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/notification-policy; payloads: docs/API.md#getnotificationpolicy
@@ -264,10 +246,6 @@
     function DownloadCertifiedCopy(const Token: string; PAdES: Boolean = False): TAssinafyResponse;
     // POST /v1/signers/downloads/{token}/resend; payloads: docs/API.md#resendcertifiedcopy
     function ResendCertifiedCopy(const Token: string): TAssinafyResponse;
-    // POST /v1/authentication/social-login; payloads: docs/API.md#sociallogin
-    function SocialLogin(Body: TJSONData): TAssinafyResponse;
-    // POST /v1/auth/link-social-login; payloads: docs/API.md#linksociallogin
-    function LinkSocialLogin(Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/stats; payloads: docs/API.md#getaccountstats
     function GetAccountStats(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // GET /v1/users/self/stats; payloads: docs/API.md#getuserstats
@@ -288,12 +266,6 @@
     function EstimateDocumentFromTemplateCost(const AAccountId: string; const TemplateId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/users/self; payloads: docs/API.md#getuser
     function GetUser: TAssinafyResponse;
-    // GET /v1/users/api-keys; payloads: docs/API.md#getapikey
-    function GetAPIKey: TAssinafyResponse;
-    // POST /v1/users/api-keys; payloads: docs/API.md#createapikey
-    function CreateAPIKey(Body: TJSONData): TAssinafyResponse;
-    // DELETE /v1/users/api-keys; payloads: docs/API.md#deleteapikey
-    function DeleteAPIKey: TAssinafyResponse;
     // GET /v1/accounts/{accountId}/webhooks/subscriptions; payloads: docs/API.md#getwebhooksubscription
     function GetWebhookSubscription(const AAccountId: string): TAssinafyResponse;
     // PUT /v1/accounts/{accountId}/webhooks/subscriptions; payloads: docs/API.md#updatewebhooksubscription

@@ -57,6 +57,15 @@ begin
     raise EAssinafyInputError.Create(Name + ' requires HTTPS without credentials or a fragment');
 end;
 
+function NormalizeIssuer(const Value: string): string;
+begin
+  Result := TrimURLTrailingSlash(Value);
+  if Result = '' then Result := AssinafyOAuthIssuer;
+  RequireHTTPS(Result, 'Issuer');
+  if ParseAssinafyURI(Result).Params <> '' then
+    raise EAssinafyInputError.Create('Issuer cannot contain a query');
+end;
+
 function PKCEChallenge(const Verifier: string): string;
 var
   C: Char;
@@ -90,11 +99,7 @@ begin
   RequireHTTPS(Config.RedirectURI, 'Redirect URI');
   RequireValue(Config.Scopes, 'Scopes');
   RequireValue(State, 'State');
-  Issuer := Config.Issuer;
-  if Issuer = '' then Issuer := AssinafyOAuthIssuer;
-  RequireHTTPS(Issuer, 'Issuer');
-  if ParseAssinafyURI(Issuer).Params <> '' then
-    raise EAssinafyInputError.Create('Issuer cannot contain a query');
+  Issuer := NormalizeIssuer(Config.Issuer);
   Params := TStringList.Create;
   try
     Params.Values['response_type'] := 'code';
@@ -110,7 +115,7 @@ begin
       Params.Values['resource'] := Config.Resource;
     end;
     if Nonce <> '' then Params.Values['nonce'] := Nonce;
-    Result := TrimURLTrailingSlash(Issuer) + '/oauth/authorize?' + EncodeQuery(Params);
+    Result := Issuer + '/oauth/authorize?' + EncodeQuery(Params);
   finally
     Params.Free;
   end;
@@ -129,10 +134,10 @@ function ValidateOAuthCallback(Query: TStrings; const ExpectedState, ExpectedIss
 var
   I: Integer;
   Seen: TStringList;
-  Key: string;
+  Key, Issuer: string;
 begin
   RequireValue(ExpectedState, 'Expected state');
-  RequireHTTPS(ExpectedIssuer, 'Expected issuer');
+  Issuer := NormalizeIssuer(ExpectedIssuer);
   if Query = nil then raise EAssinafyInputError.Create('OAuth callback parameters are required');
   Seen := TStringList.Create;
   Seen.CaseSensitive := True;
@@ -151,7 +156,7 @@ begin
     if not ConstantTimeEqual(StateBytes(Seen.Values['state']), StateBytes(ExpectedState)) then
     {$ENDIF}
       raise EAssinafyInputError.Create('OAuth callback state does not match');
-    if Seen.Values['iss'] <> ExpectedIssuer then
+    if Seen.Values['iss'] <> Issuer then
       raise EAssinafyInputError.Create('OAuth callback issuer does not match');
     if (Seen.Values['code'] <> '') = (Seen.Values['error'] <> '') then
       raise EAssinafyInputError.Create('OAuth callback requires exactly one code or error');
@@ -186,18 +191,22 @@ begin
   end;
 end;
 
-function TokenBody(const Config: TAssinafyOAuthConfig): TJSONObject;
+function ClientBody(const Config: TAssinafyOAuthConfig): TJSONObject;
 begin
   RequireValue(Config.ClientID, 'Client ID');
   Result := JSONObj(['client_id', Config.ClientID]);
   if Config.ClientSecret <> '' then JSONAdd(Result, 'client_secret', Config.ClientSecret);
+end;
+
+function TokenBody(const Config: TAssinafyOAuthConfig): TJSONObject;
+begin
+  Result := ClientBody(Config);
   if Config.Resource <> '' then JSONAdd(Result, 'resource', Config.Resource);
 end;
 
 procedure ValidateEnvironment(Client: TAssinafyClient; const Config: TAssinafyOAuthConfig);
 var
   API, Resource, IssuerURI: TAssinafyURI;
-  Issuer: string;
   APIEnvironment, IssuerEnvironment: Integer;
   function Environment(const Host: string): Integer;
   var Normalized: string;
@@ -212,6 +221,7 @@ var
     Result := 0;
   end;
 begin
+  if Client = nil then raise EAssinafyInputError.Create('Client is required');
   API := ParseAssinafyURI(Client.BaseURL);
   if Config.Resource <> '' then
   begin
@@ -224,10 +234,7 @@ begin
       (API.Port <> Resource.Port) then
       raise EAssinafyInputError.Create('OAuth resource must match the API origin');
   end;
-  Issuer := TrimURLTrailingSlash(Config.Issuer);
-  if Issuer = '' then Issuer := AssinafyOAuthIssuer;
-  RequireHTTPS(Issuer, 'Issuer');
-  IssuerURI := ParseAssinafyURI(Issuer);
+  IssuerURI := ParseAssinafyURI(NormalizeIssuer(Config.Issuer));
   APIEnvironment := Environment(API.Host);
   IssuerEnvironment := Environment(IssuerURI.Host);
   if (APIEnvironment <> 0) and (IssuerEnvironment <> 0) and
@@ -235,12 +242,23 @@ begin
     raise EAssinafyInputError.Create('OAuth issuer and API must use the same environment');
 end;
 
+function RequestToken(Client: TAssinafyClient; Body: TJSONObject;
+  RequireRefresh: Boolean): TAssinafyResponse;
+begin
+  Result := Client.ExchangeOAuthToken(Body);
+  try
+    ValidateTokenResponse(Result, RequireRefresh);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 function ExchangeCode(Client: TAssinafyClient; const Config: TAssinafyOAuthConfig;
   const Code, Verifier: string): TAssinafyResponse;
 var
   Body: TJSONObject;
 begin
-  if Client = nil then raise EAssinafyInputError.Create('Client is required');
   ValidateEnvironment(Client, Config);
   RequireValue(Code, 'Authorization code');
   RequireHTTPS(Config.RedirectURI, 'Redirect URI');
@@ -251,13 +269,7 @@ begin
     JSONAdd(Body, 'code', Code);
     JSONAdd(Body, 'code_verifier', Verifier);
     JSONAdd(Body, 'redirect_uri', Config.RedirectURI);
-    Result := Client.ExchangeOAuthToken(Body);
-    try
-      ValidateTokenResponse(Result, False);
-    except
-      Result.Free;
-      raise;
-    end;
+    Result := RequestToken(Client, Body, False);
   finally
     Body.Free;
   end;
@@ -268,20 +280,13 @@ function RefreshToken(Client: TAssinafyClient; const Config: TAssinafyOAuthConfi
 var
   Body: TJSONObject;
 begin
-  if Client = nil then raise EAssinafyInputError.Create('Client is required');
   ValidateEnvironment(Client, Config);
   RequireValue(Token, 'Refresh token');
   Body := TokenBody(Config);
   try
     JSONAdd(Body, 'grant_type', 'refresh_token');
     JSONAdd(Body, 'refresh_token', Token);
-    Result := Client.ExchangeOAuthToken(Body);
-    try
-      ValidateTokenResponse(Result, True);
-    except
-      Result.Free;
-      raise;
-    end;
+    Result := RequestToken(Client, Body, True);
   finally
     Body.Free;
   end;
@@ -292,15 +297,13 @@ function RevokeToken(Client: TAssinafyClient; const Config: TAssinafyOAuthConfig
 var
   Body: TJSONObject;
 begin
-  if Client = nil then raise EAssinafyInputError.Create('Client is required');
   ValidateEnvironment(Client, Config);
-  RequireValue(Config.ClientID, 'Client ID');
   RequireValue(Token, 'Token');
   if (TokenTypeHint <> '') and (TokenTypeHint <> 'access_token') and (TokenTypeHint <> 'refresh_token') then
     raise EAssinafyInputError.Create('Invalid token type hint');
-  Body := JSONObj(['client_id', Config.ClientID, 'token', Token]);
+  Body := ClientBody(Config);
   try
-    if Config.ClientSecret <> '' then JSONAdd(Body, 'client_secret', Config.ClientSecret);
+    JSONAdd(Body, 'token', Token);
     if TokenTypeHint <> '' then JSONAdd(Body, 'token_type_hint', TokenTypeHint);
     Result := Client.RevokeOAuthToken(Body);
   finally

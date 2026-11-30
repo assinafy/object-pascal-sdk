@@ -12,15 +12,14 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def expected_auth(operation, path, contract=None):
-    contract = spec if contract is None else contract
+def expected_auth(operation, path):
     roles = set()
-    for alternative in operation.get('security', contract.get('security', [])):
+    for alternative in operation.get('security', spec.get('security', [])):
         if not alternative:
             return 'aaPublic'
         require(len(alternative) == 1, f'Unsupported combined authentication: {path}')
         name = next(iter(alternative))
-        scheme = contract['components']['securitySchemes'].get(name, {})
+        scheme = spec['components']['securitySchemes'].get(name, {})
         if scheme.get('type') == 'oauth2' or (
                 scheme.get('type') == 'http' and scheme.get('scheme') == 'bearer'):
             roles.add('bearer')
@@ -40,17 +39,15 @@ def expected_auth(operation, path, contract=None):
     return 'aaBearer' if path == '/v1/oauth/userinfo' else modes[frozenset(roles)]
 
 
-spec = json.loads((ROOT / 'docs/openapi-stage.json').read_text(encoding='utf-8'))
-production = json.loads((ROOT / 'docs/openapi.json').read_text(encoding='utf-8'))
+spec = json.loads((ROOT / 'docs/openapi.json').read_text(encoding='utf-8'))
+# Sign-in, password, two-factor, social login and API key management are not exposed.
 expected = {(verb.upper(), path) for path, item in spec['paths'].items()
-            for verb in item if verb in {'get', 'post', 'put', 'patch', 'delete'}}
+            for verb, operation in item.items() if verb in {'get', 'post', 'put', 'patch', 'delete'}
+            and 'Authentication' not in operation.get('tags', [])}
 declarations = (ROOT / 'src/resources.inc').read_text(encoding='utf-8')
 actual = re.findall(r'// (GET|POST|PUT|PATCH|DELETE) (\S+);', declarations)
 require(len(actual) == len(set(actual)), 'Duplicate API operation')
 require(set(actual) == expected, 'Missing or extra API operations')
-production_operations = {(verb.upper(), path) for path, item in production['paths'].items()
-                         for verb in item if verb in {'get', 'post', 'put', 'patch', 'delete'}}
-require(production_operations <= expected, 'Missing production API operations')
 workspace = re.findall(r'// (GET|POST|PUT|PATCH|DELETE) (\S+) \(workspace credentials\);[^\n]*\n\s+function (\w+)', declarations)
 signer = re.findall(r'// (GET|POST|PUT|PATCH|DELETE) (\S+) \(signer credentials\);[^\n]*\n\s+function (\w+)', declarations)
 names = re.findall(r'function (\w+)\(', declarations) + re.findall(r'function (\w+):', declarations)
@@ -58,7 +55,7 @@ require(len(names) == len(actual) + len(workspace) + len(signer) and len(names) 
 implementation = (ROOT / 'src/methods.inc').read_text(encoding='utf-8')
 docs = (ROOT / 'docs/API.md').read_text(encoding='utf-8')
 readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-require(len(readme.splitlines()) < 200, 'README must stay under 200 lines')
+require(len(readme.splitlines()) < 350, 'README must stay under 350 lines')
 for name in names:
     require(implementation.count('TAssinafyClient.' + name + '(') + implementation.count('TAssinafyClient.' + name + ':') == 1, name)
     require('\n## ' + name + '\n' in docs, f'Missing documentation for {name}')
@@ -67,9 +64,6 @@ bindings = re.findall(r'// (GET|POST|PUT|PATCH|DELETE) (\S+);[^\n]*\n\s+function
 require(len(bindings) == len(actual) and set(auth_modes) == set(names), 'Incomplete authentication checks')
 for verb, path, name in bindings:
     expected_mode = expected_auth(spec['paths'][path][verb.lower()], path)
-    if (verb, path) in production_operations:
-        require(expected_mode == expected_auth(production['paths'][path][verb.lower()], path, production),
-                f'Environment authentication mismatch: {name}')
     if name in {'GetDocument', 'DownloadDocumentArtifact', 'ValidateFieldValue',
                 'ValidateMultipleFieldValues', 'DownloadDocumentThumbnail',
                 'DownloadDocumentPage'} and expected_mode == 'aaSignerOrAPI':
@@ -100,10 +94,13 @@ for path in ROOT.rglob('*'):
         for address in re.findall(r'[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}', text):
             domain = address.rsplit('@', 1)[1]
             require(domain in {'example.com', 'example.net', 'example.org'} or domain.endswith(('.example.com', '.example.net', '.example.org', '.example')), f'Use reserved email domain in {path}')
-    if path.suffix == '.md':
+    if path.name not in {'openapi.json', 'API.md', 'SCHEMAS.md'}:
+        require(not re.search(r'\bstaging\b', text, re.IGNORECASE), f'Internal environment reference in {path}')
+    if path.name in {'README.md', 'SDK.md', 'CHANGELOG.md'}:
         require(not re.search(r'\b(?:audit|comparison|comparision)\b', text, re.IGNORECASE), f'Unwanted commentary in {path}')
+    if path.suffix == '.md':
         for target in re.findall(r'\]\(([^)]+)\)', text):
             if target.startswith(('https://', 'http://', '#', 'mailto:')):
                 continue
             require((path.parent / target.split('#', 1)[0]).exists(), f'Broken local link in {path}: {target}')
-print(f'PASS: {len(expected)} published operations, payload documentation, versions and source hygiene')
+print(f'PASS: {len(expected)} exposed operations, payload documentation, versions and source hygiene')

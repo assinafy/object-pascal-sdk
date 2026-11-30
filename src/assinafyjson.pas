@@ -309,7 +309,6 @@ var
   procedure Value(Depth: Integer);
   var Closing: AnsiChar; IsObject: Boolean; Literal: RawByteString;
   begin
-    if Depth > 512 then Fail;
     Space;
     case Current of
       '"': Quoted;

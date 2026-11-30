@@ -11,7 +11,7 @@ var
   Response: TAssinafyResponse;
   Query: TStringList;
   Body: TJSONObject;
-  BaseURL, AccountID, DocumentID, SignerID, TagID, OriginID, AssignmentID, SignerEmail, TestName, FixtureFile: string;
+  BaseURL, AccountID, DocumentID, SignerID, TagID, OriginID, AssignmentID, ScheduleID, SignerEmail, TestName, FixtureFile: string;
   Calls: Integer = 0;
   Attempt: Integer;
   VerificationMethod, Channel: string;
@@ -40,6 +40,7 @@ begin
       'signer': Passed(Client.DeleteSigner('', ID), 'Delete isolated signer');
       'tag': Passed(Client.DeleteTag('', ID), 'Delete isolated tag');
       'origin': Passed(Client.RemoveEmbedOrigin('', ID), 'Delete isolated embed origin');
+      'schedule': Passed(Client.CancelScheduledSend('', ID), 'Cancel isolated scheduled send');
     end;
     if Kind = 'origin' then
     begin
@@ -66,6 +67,34 @@ begin
   end;
 end;
 
+function IsolatedEmail: string;
+var Base: string; At: Integer;
+begin
+  // Tag the deliverable test mailbox so each run creates its own contact.
+  Base := GetEnvironmentVariable('ASSINAFY_TEST_EMAIL');
+  At := Pos('@', Base);
+  if At = 0 then Base := 'sdk@example.com';
+  At := Pos('@', Base);
+  Result := Copy(Base, 1, At - 1) + '+sdk-' + FormatDateTime('yyyymmddhhnnsszzz', Now) + Copy(Base, At, MaxInt);
+end;
+
+procedure UploadReadyDocument(const Name: string; var ID: string);
+begin
+  // ID is assigned before polling so cleanup can delete a document that never finishes processing.
+  Response := Client.UploadDocument('', FixtureFile);
+  try ID := JSONString(JSONFind(Response.Data, 'id'));
+  finally Passed(Response, Name); end;
+  for Attempt := 1 to 60 do
+  begin
+    Response := Client.GetDocument(ID);
+    try Ready := JSONString(JSONFind(Response.Data, 'status')) = 'metadata_ready';
+    finally Response.Free; end;
+    if Ready then Exit;
+    Sleep(1000);
+  end;
+  raise Exception.Create('Uploaded document did not reach metadata_ready');
+end;
+
 procedure SafeLifecycles;
 const
   Methods: array[0..5] of string = ('Email', 'Whatsapp', 'DigitalCertificate',
@@ -78,20 +107,11 @@ var
 begin
   FixtureFile := GetEnvironmentVariable('ASSINAFY_TEST_PDF');
   RequireValue(FixtureFile, 'ASSINAFY_TEST_PDF');
+  // Production rejects undeliverable contacts, so fail before creating anything.
+  RequireValue(GetEnvironmentVariable('ASSINAFY_TEST_EMAIL'), 'ASSINAFY_TEST_EMAIL');
   TestName := 'Object Pascal SDK ' + FormatDateTime('yyyymmddhhnnsszzz', Now);
   try
-    Response := Client.UploadDocument('', FixtureFile);
-    try DocumentID := JSONString(JSONFind(Response.Data, 'id'));
-    finally Passed(Response, 'Upload isolated document'); end;
-    for Attempt := 1 to 60 do
-    begin
-      Response := Client.GetDocument(DocumentID);
-      try Ready := JSONString(JSONFind(Response.Data, 'status')) = 'metadata_ready';
-      finally Response.Free; end;
-      if Ready then Break;
-      Sleep(1000);
-    end;
-    Assert(Ready, 'Uploaded document did not reach metadata_ready');
+    UploadReadyDocument('Upload isolated document', DocumentID);
     Query.Clear;
     Query.Add('expand=envelope_id,envelope');
     Response := Client.GetDocument(DocumentID, Query);
@@ -102,8 +122,7 @@ begin
       Assert(Copy(Response.Body, 1, 5) = '%PDF-', 'Original PDF bytes');
       Inc(Calls); WriteLn('PASS: Download isolated PDF');
     finally Response.Free; end;
-    Body := JSONObj(['full_name', TestName, 'email',
-      'sdk-' + FormatDateTime('yyyymmddhhnnsszzz', Now) + '@example.com']);
+    Body := JSONObj(['full_name', TestName, 'email', IsolatedEmail]);
     try
       Response := Client.CreateSigner('', Body);
       try SignerID := JSONString(JSONFind(Response.Data, 'id'));
@@ -163,7 +182,37 @@ begin
       finally Passed(Response, 'Update isolated embed origin'); end;
     finally Body.Free; end;
     Passed(Client.ListEmbedOrigins(''), 'Read embed origins after update');
+    Body := JSONObj(['watcher_ids', JSONArr([SignerID])]);
+    try Passed(Client.SetDocumentWatchers(DocumentID, Body), 'Set isolated watcher'); finally Body.Free; end;
+    Response := Client.ListDocumentWatchers(DocumentID);
+    try Assert(TJSONArray(Response.Data).Count = 1, 'Watcher readback');
+    finally Passed(Response, 'Read isolated watcher'); end;
+    Body := JSONObj(['watcher_ids', JSONArr([])]);
+    try Passed(Client.SetDocumentWatchers(DocumentID, Body), 'Clear watchers'); finally Body.Free; end;
+    Passed(Client.GetSignerCapacities(DocumentID), 'Signer capacities before sending');
+    Passed(Client.GetDocumentNotificationHistory(DocumentID), 'Notification history before sending');
+    try
+      Response := Client.CancelDocument(DocumentID);
+      Response.Free;
+      raise Exception.Create('Unsent document cancellation accepted');
+    except on E: EAssinafyAPIError do
+      begin Assert(E.StatusCode = 400, 'Unsent cancellation status'); Inc(Calls); WriteLn('PASS: Unsent document cancellation refused'); end;
+    end;
+    // Scheduled two hours ahead and cancelled at once: nothing is sent or charged.
+    Body := JSONObj(['method', 'virtual', 'send_at', DateTimeToUnix(Now, False) + 7200, 'signers', JSONArr([
+      JSONObj(['id', SignerID, 'verification_method', 'Email', 'notification_methods', JSONArr(['Email'])])])]);
+    try
+      Response := Client.ScheduleAssignment(DocumentID, Body);
+      try ScheduleID := JSONString(JSONFind(Response.Data, 'id'));
+      finally Passed(Response, 'Schedule isolated assignment'); end;
+    finally Body.Free; end;
+    Query.Clear;
+    Query.Add('document_id=' + DocumentID);
+    Passed(Client.ListScheduledSends('', Query), 'Scheduled sends by document');
+    Cleanup('schedule', ScheduleID);
+    ScheduleID := '';
   finally
+    Cleanup('schedule', ScheduleID);
     Cleanup('origin', OriginID);
     Cleanup('document', DocumentID);
     Cleanup('signer', SignerID);
@@ -215,6 +264,7 @@ begin
       Passed(Client.ListContracts('', Query), 'Contract list');
       Passed(Client.GetAccountUsage(''), 'Workspace usage');
       Passed(Client.ListEnvelopes('', Query), 'Envelope list');
+      Passed(Client.ListScheduledSends('', Query), 'Scheduled send list');
       Passed(Client.ListEmbedOrigins(''), 'Embed origins');
       Passed(Client.GetNotificationPolicy(''), 'Workspace notification policy');
       Passed(Client.GetPushPreferences, 'Push preferences');
@@ -249,18 +299,7 @@ begin
       TestName := 'Object Pascal SDK ' + FormatDateTime('yyyymmddhhnnsszzz', Now);
       DocumentID := ''; SignerID := ''; TagID := ''; AssignmentID := '';
       try
-        Response := Client.UploadDocument('', FixtureFile);
-        try DocumentID := JSONString(JSONFind(Response.Data, 'id')); finally Passed(Response, 'Upload document'); end;
-        // Rename/delete are allowed once processing finishes (metadata_ready).
-        for Attempt := 1 to 60 do
-        begin
-          Response := Client.GetDocument(DocumentID);
-          try Ready := JSONString(JSONFind(Response.Data, 'status')) = 'metadata_ready';
-          finally Response.Free; end;
-          if Ready then Break;
-          Sleep(1000);
-        end;
-        Assert(Ready, 'Uploaded document did not reach metadata_ready');
+        UploadReadyDocument('Upload document', DocumentID);
         Passed(Client.GetDocument(DocumentID), 'Retrieve uploaded document');
         Response := Client.DownloadDocumentArtifact(DocumentID, 'original');
         try
@@ -269,7 +308,7 @@ begin
         finally Response.Free; end;
         Body := JSONObj(['name', TestName + '.pdf']);
         try Passed(Client.RenameDocument(DocumentID, Body), 'Rename document'); finally Body.Free; end;
-        SignerEmail := 'sdk-' + FormatDateTime('yyyymmddhhnnsszzz', Now) + '@example.com';
+        SignerEmail := IsolatedEmail;
         Body := JSONObj(['full_name', TestName, 'email', SignerEmail]);
         try
           Response := Client.CreateSigner('', Body);
@@ -342,7 +381,7 @@ begin
         Cleanup('signer', SignerID);
         Cleanup('tag', TagID);
       end;
-      if CleanupFailed then raise Exception.Create('Sandbox cleanup requires attention to the printed resource IDs');
+      if CleanupFailed then raise Exception.Create('Cleanup requires attention to the printed resource IDs');
     end;
     WriteLn('PASS: ', Calls, ' live operations');
   finally

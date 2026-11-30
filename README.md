@@ -1,6 +1,6 @@
 # Assinafy Object Pascal SDK
 
-Cliente nativo para as 147 operações de [produção](https://api.assinafy.com.br/v1/docs) e as 157 de [staging](https://api.angry-pisco.stage.assinafy.com.br/v1/docs), compatível com Free Pascal/Lazarus e, experimentalmente, Delphi 12+ no Windows. A [referência da API](docs/API.md) contém cada método, ambiente, parâmetro, payload, resposta, erro e modo de autenticação; [esquemas](docs/SCHEMAS.md), [tipos e helpers](docs/SDK.md) e os contratos [produção](docs/openapi.json)/[staging](docs/openapi-stage.json) completam a documentação.
+Cliente nativo para todas as operações de integração da [API Assinafy](https://api.assinafy.com.br/v1/docs), compatível com Free Pascal/Lazarus e, experimentalmente, Delphi 12+ no Windows. A [referência da API](docs/API.md) contém cada método, parâmetro, payload, resposta, erro e modo de autenticação; [esquemas](docs/SCHEMAS.md), [tipos e helpers](docs/SDK.md) e o [contrato OpenAPI](docs/openapi.json) completam a documentação.
 
 ## Requisitos e instalação
 
@@ -24,21 +24,22 @@ A integração Delphi usa `System.JSON`, `System.Net.HttpClient` e o armazenamen
 | API key | `AAPIKey` + `AAccountID`; cabeçalho `X-Api-Key` | Automação do próprio workspace em servidor confiável. |
 | OAuth2 | cliente sem API key; `AccessToken`; Bearer | Marketplace, SaaS, aplicativo móvel ou conexão de workspace de terceiro. |
 
-Produção usa `https://api.assinafy.com.br/v1`; sandbox usa `https://sandbox.assinafy.com.br/v1`. Os exemplos leem `ASSINAFY_BASE_URL`, `ASSINAFY_API_KEY`, `ASSINAFY_ACCOUNT_ID` e `ASSINAFY_ACCESS_TOKEN`; [.env.example](.env.example) lista também as opções OAuth. Nunca combine API key e Bearer. Em OAuth, chame `ListMyAccounts` e salve o workspace autorizado junto dos tokens.
-
-Staging usa `https://api.angry-pisco.stage.assinafy.com.br/v1`, separado de sandbox. Para OAuth, use a origem `resource` e o emissor retornados pela descoberta: staging anuncia a origem canônica `https://api.elated-rosettes.stage.assinafy.com.br`. Configure o cliente OAuth nessa origem com `/v1`.
+Produção (`https://api.assinafy.com.br/v1`) é o padrão; para sandbox, passe `AssinafySandboxURL` (`https://sandbox.assinafy.com.br/v1`) como terceiro argumento. Os exemplos leem `ASSINAFY_BASE_URL`, `ASSINAFY_API_KEY`, `ASSINAFY_ACCOUNT_ID` e `ASSINAFY_ACCESS_TOKEN`; [.env.example](.env.example) lista também as opções OAuth. Nunca combine API key e Bearer. Em OAuth, chame `ListMyAccounts` e salve o workspace autorizado junto dos tokens. Login, senha, dois fatores, login social e gerenciamento de chaves de API ficam no aplicativo da Assinafy: a integração usa a API key ou o cliente OAuth2 já criados.
 
 ```pascal
+// API key: automação do próprio workspace.
 Client := TAssinafyClient.Create(
   GetEnvironmentVariable('ASSINAFY_API_KEY'),
-  GetEnvironmentVariable('ASSINAFY_ACCOUNT_ID'),
-  AssinafySandboxURL);
-Client.AccessToken := GetEnvironmentVariable('ASSINAFY_ACCESS_TOKEN');
+  GetEnvironmentVariable('ASSINAFY_ACCOUNT_ID'));
+
+// OAuth2: sem API key; o workspace vem de ListMyAccounts.
+OAuthClient := TAssinafyClient.Create;
+OAuthClient.AccessToken := GetEnvironmentVariable('ASSINAFY_ACCESS_TOKEN');
 ```
 
 Métodos públicos omitem credenciais. Métodos de signatário enviam somente o `signer-access-code`; use `ListSignerDocumentsAsWorkspace` e `SearchSignerDocumentsAsWorkspace` quando a mesma rota precisar de credenciais do workspace.
 
-`GetDocument`, downloads de documento/página/miniatura e validação de campos mantêm a autenticação do workspace; suas variantes `AsSigner` exigem o código e omitem credenciais do workspace. `DownloadSignerDocumentArtifact` agora exige `SignerAccessCode`, conforme a API.
+`GetDocument`, downloads de documento/página/miniatura e validação de campos mantêm a autenticação do workspace; suas variantes `AsSigner` exigem o código e omitem credenciais do workspace. `DownloadSignerDocumentArtifact` exige `SignerAccessCode`.
 
 ## Fluxo completo do documento
 
@@ -46,7 +47,7 @@ Métodos públicos omitem credenciais. Métodos de signatário enviam somente o 
 2. Crie ou reutilize signatários. Guarde seus IDs e informe CPF/CNPJ em `government_id` quando o método exigir.
 3. Escolha verificação e notificação, estime o custo e confira `has_sufficient_resources`.
 4. Crie a atribuição. Preserve etapas contíguas; entregue cada URL de assinatura apenas ao destinatário correto e nunca a registre em logs.
-5. Acompanhe webhooks/estado até conclusão, rejeição ou expiração. Baixe os artefatos disponíveis; prefira `pades` para manter assinaturas ICP-Brasil.
+5. Acompanhe webhooks/estado até conclusão, rejeição ou expiração; `CancelDocument` cancela um documento pendente e preserva arquivos e histórico. Baixe os artefatos disponíveis; prefira `pades` para manter assinaturas ICP-Brasil.
 
 ```pascal
 Client.TimeoutMS := 180000;
@@ -86,7 +87,7 @@ finally AssignmentBody.Free; end;
 
 Envie exatamente um canal. A API pode inferi-lo quando omitido. A1/A3 ocorre na página de assinatura da Assinafy; o SDK não inventa nem transporta a cerimônia do dispositivo. `collect` com certificado é rejeitado antes da rede. Templates aceitam certificado somente quando não geram campos de signatário.
 
-Antes de assinar, confirme os dados com `ConfirmSignerData`, registre a aceitação dos termos e valide o OTP com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão; staging aceita também `ContentType = 'image/jpeg'`. O limite do SDK é 25 MiB por imagem.
+Antes de assinar, confirme os dados com `ConfirmSignerData`, registre a aceitação dos termos e valide o OTP com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`. O limite do SDK é 25 MiB por imagem.
 
 ### Verificação biométrica e análise de identidade
 
@@ -132,13 +133,13 @@ if not VerifyWebhookHeaders(EndpointSecret, RequestHeaders, RawRequestBody) then
   raise Exception.Create('Webhook inválido');
 ```
 
-Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco minutos, deduplique `webhook-id`, enfileire o processamento e responda `2xx` rapidamente. Os 31 eventos, headers e payloads completos estão em [Webhook deliveries](docs/API.md#webhook-deliveries).
+Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco minutos, deduplique `webhook-id`, enfileire o processamento e responda `2xx` rapidamente. Todos os eventos, headers e payloads estão em [Webhook deliveries](docs/API.md#webhook-deliveries).
 
 ## Contratos, modelos e demais recursos
 
-O SDK inclui documentos, contratos e termos, renovação/encerramento, relações entre contratos, templates, campos, etiquetas, usuários, sessões, MFA, preferências, workspaces, webhooks e artefatos. Não há modelos Pascal que descartem campos: requisições/respostas usam JSON nativo e preservam nulos, arrays, números e extensões futuras. Consulte [docs/API.md](docs/API.md) para as 157 operações e [docs/SCHEMAS.md](docs/SCHEMAS.md) para os 63 modelos compartilhados.
+O SDK inclui documentos, contratos e termos, renovação/encerramento, relações entre contratos, templates, campos, etiquetas, usuários, preferências, workspaces, webhooks e artefatos. Não há modelos Pascal que descartem campos: requisições/respostas usam JSON nativo e preservam nulos, arrays, números e extensões futuras. Consulte [docs/API.md](docs/API.md) para cada operação e [docs/SCHEMAS.md](docs/SCHEMAS.md) para os modelos compartilhados.
 
-Em staging, `ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar. Essas dez operações ainda não constam no contrato de produção.
+`ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
 
 ## Respostas, erros e testes
 
@@ -148,7 +149,7 @@ Cada `TAssinafyResponse`, body JSON e query criados pelo chamador precisam de `F
 make check
 ```
 
-Esse comando verifica os contratos, compila com warnings como erros e executa testes das 157 operações, OAuth, criptografia, JSON, HTTP/TLS, multipart/binário e exemplos. `make live` usa sandbox por padrão; produção exige `ASSINAFY_TEST_PRODUCTION=1`. Mutações isoladas exigem também `ASSINAFY_TEST_MUTATIONS=1` e `ASSINAFY_TEST_PDF`; em produção não enviam convites e removem os recursos criados. Testes de consentimento OAuth, OTP, biometria e A1/A3 exigem pessoas/canais/dispositivos próprios e não devem ser simulados em produção.
+Esse comando verifica os contratos, compila com warnings como erros e executa testes de todas as operações, OAuth, criptografia, JSON, HTTP/TLS, multipart/binário e exemplos. `make live` usa sandbox por padrão; produção exige `ASSINAFY_TEST_PRODUCTION=1`. Mutações isoladas exigem também `ASSINAFY_TEST_MUTATIONS=1`, `ASSINAFY_TEST_PDF` e, em produção, `ASSINAFY_TEST_EMAIL` com uma caixa entregável (o teste cria e remove um contato `+sdk-…`); em produção não enviam convites e removem os recursos criados. Testes de consentimento OAuth, OTP, biometria e A1/A3 exigem pessoas/canais/dispositivos próprios e não devem ser simulados em produção.
 
 ## Licença
 

@@ -61,7 +61,7 @@ begin
   if Request.CAFile <> '' then
     raise EAssinafyInputError.Create('Delphi uses the Windows certificate store; CAFile is unsupported');
   if Request.TimeoutMS < 0 then raise EAssinafyInputError.Create('TimeoutMS must not be negative');
-  ValidateRequestHeaders(Request);
+  ValidateRequest(Request);
   Source := nil;
   Destination := nil;
   Client := nil;

@@ -136,19 +136,30 @@ begin
       raise EAssinafyInputError.Create('HTTP header contains a control character');
 end;
 
-procedure ValidateRequestHeaders(const Request: TAssinafyRequest);
-var I, J, Split: Integer; Line: string;
+function IsHTTPToken(const Value: string): Boolean;
+var C: Char;
 begin
+  Result := Value <> '';
+  for C in Value do
+    if not CharInSet(C, ['A'..'Z', 'a'..'z', '0'..'9', '!', '#', '$', '%',
+      '&', #39, '*', '+', '-', '.', '^', '_', '`', '|', '~']) then Exit(False);
+end;
+
+procedure ValidateRequest(const Request: TAssinafyRequest);
+var I, Split: Integer; Line: string; C: Char;
+begin
+  if not IsHTTPToken(Request.Method) then raise EAssinafyInputError.Create('Invalid HTTP method');
+  if Request.URL = '' then raise EAssinafyInputError.Create('HTTP URL is required');
+  for C in Request.URL do
+    if (Ord(C) <= 32) or (Ord(C) = 127) then
+      raise EAssinafyInputError.Create('HTTP URL contains a space or control character');
   if Request.Headers = nil then raise EAssinafyInputError.Create('HTTP headers are required');
   for I := 0 to Request.Headers.Count - 1 do
   begin
     Line := Request.Headers[I];
     Split := Pos(':', Line);
-    if Split <= 1 then raise EAssinafyInputError.Create('Invalid HTTP header');
-    for J := 1 to Split - 1 do
-      if not CharInSet(Line[J], ['A'..'Z', 'a'..'z', '0'..'9', '!', '#', '$', '%',
-        '&', #39, '*', '+', '-', '.', '^', '_', '`', '|', '~']) then
-        raise EAssinafyInputError.Create('Invalid HTTP header name');
+    if (Split <= 1) or not IsHTTPToken(Copy(Line, 1, Split - 1)) then
+      raise EAssinafyInputError.Create('Invalid HTTP header name');
     ValidateHeaderValue(Copy(Line, Split + 1, MaxInt));
   end;
   ValidateHeaderValue(Request.ContentType);
@@ -358,7 +369,7 @@ var
   Payload, HeaderLine: RawByteString;
 begin
   if Request.TimeoutMS < 0 then raise EAssinafyInputError.Create('TimeoutMS must not be negative');
-  ValidateRequestHeaders(Request);
+  ValidateRequest(Request);
   Handle := curl_easy_init;
   if Handle = nil then raise EAssinafyTransportError.Create('Cannot initialize libcurl');
   List := nil;
@@ -379,6 +390,9 @@ begin
       CheckCurl(curl_easy_setopt(Handle, CURLOPT_SSL_VERIFYHOST, [clong(2)]));
       CheckCurl(curl_easy_setopt(Handle, CURLOPT_SSLVERSION, [CurlSSLVersionTLS12]));
       CheckCurl(curl_easy_setopt(Handle, CURLOPT_PROTOCOLS, [clong(CURLPROTO_HTTP or CURLPROTO_HTTPS)]));
+      // Plain HTTP is only accepted for loopback; never hand its credentials to an environment proxy.
+      if LowerCase(Copy(Request.URL, 1, 7)) = 'http://' then
+        CheckCurl(curl_easy_setopt(Handle, CURLOPT_PROXY, [PChar('')]));
       if Request.CAFile <> '' then
         CheckCurl(curl_easy_setopt(Handle, CURLOPT_CAINFO, [PChar(Request.CAFile)]));
       CheckCurl(curl_easy_setopt(Handle, CURLOPT_WRITEFUNCTION, [@WriteBody]));
