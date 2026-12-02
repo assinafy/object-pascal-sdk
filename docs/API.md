@@ -247,7 +247,6 @@ Content type: `application/json`
       "DigitalCertificate": true,
       "VerificationIdDocumentFaceMatchBasic": false,
       "WhatsappNotification": true,
-      "VerificationBypass": false,
       "Embed": false
     },
     "created_at": "2026-06-03T03:54:16Z"
@@ -499,7 +498,6 @@ Content type: `application/json`
       "DigitalCertificate": true,
       "VerificationIdDocumentFaceMatchBasic": false,
       "WhatsappNotification": true,
-      "VerificationBypass": false,
       "Embed": false
     },
     "created_at": "2026-06-03T03:54:16Z"
@@ -2025,7 +2023,6 @@ Content type: `application/json`
         "DigitalCertificate": true,
         "VerificationIdDocumentFaceMatchBasic": false,
         "WhatsappNotification": true,
-        "VerificationBypass": false,
         "Embed": false
       },
       "created_at": "2026-06-03T03:54:16Z"
@@ -2228,7 +2225,6 @@ Content type: `application/json`
       "DigitalCertificate": true,
       "VerificationIdDocumentFaceMatchBasic": false,
       "WhatsappNotification": true,
-      "VerificationBypass": false,
       "Embed": false
     },
     "created_at": "2026-06-03T03:54:16Z"
@@ -3571,7 +3567,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 Content type: `application/json`
 
@@ -4034,7 +4030,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 Content type: `application/json`
 
@@ -17396,7 +17392,7 @@ function CreateEnvelope(const AAccountId: string; Body: TJSONData; const Idempot
 
 `POST /v1/accounts/{accountId}/envelopes`
 
-Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). Free workspaces can use up to three distinct signers across the envelope (`403 FreePlanSignerLimit`). A refused request creates and charges nothing; `errors` names every field at fault.
+Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). Free workspaces can use up to three distinct signers across the envelope by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit). A refused request creates and charges nothing; `errors` names every field at fault.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -17643,7 +17639,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Bypass, Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 Content type: `application/json`
 
@@ -17676,7 +17672,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -18190,7 +18186,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -21012,7 +21008,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -28949,7 +28945,7 @@ function ScheduleAssignment(const DocumentId: string; Body: TJSONData): TAssinaf
 
 `POST /v1/documents/{documentId}/scheduled-sends`
 
-Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers (`403 FreePlanSignerLimit`).
+Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit).
 
 `DigitalCertificate` signers require `method: virtual`; certificate completion handles the signer's virtual item, while the ordinary field-signing endpoint rejects certificate signers. The SDK rejects `method: collect` before transport with `EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.
 
@@ -29121,7 +29117,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 Content type: `application/json`
 
@@ -29643,7 +29639,7 @@ function ScheduleEnvelope(const AAccountId: string; Body: TJSONData): TAssinafyR
 
 `POST /v1/accounts/{accountId}/scheduled-sends`
 
-Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above three signers on free plans, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
+Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -29828,7 +29824,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -30424,7 +30420,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds three signers (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending. The send stays `pending`.
+**Response `403`:** The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds its signer limit (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending. The send stays `pending`.
 
 Content type: `application/json`
 
@@ -39929,7 +39925,7 @@ Content type: `application/json`
 
 **Response `404`:** Unknown link.
 
-**Response `409`:** Nothing can be sent from here (copy receiver, Bypass signer, no recorded contact, or the document is not certified): ask the sender.
+**Response `409`:** Nothing can be sent from here (copy receiver, no recorded contact, or the document is not certified): ask the sender.
 
 **Response `429`:** E-mail: asked again within 2 minutes or more than 10 times in 24 hours. WhatsApp: already re-sent once.
 
@@ -40065,10 +40061,8 @@ Content type: `application/json`
       "signature_requests": 61,
       "signature_requests_notification_email": 55,
       "signature_requests_notification_whatsapp": 18,
-      "signature_requests_notification_bypass": 3,
       "signature_requests_verification_email": 48,
       "signature_requests_verification_whatsapp": 6,
-      "signature_requests_verification_bypass": 3,
       "signature_requests_verification_digital_certificate": 4,
       "signature_requests_viewed": 44,
       "signature_requests_completed": 52,
@@ -40297,10 +40291,8 @@ Content type: `application/json`
       "signature_requests": 61,
       "signature_requests_notification_email": 55,
       "signature_requests_notification_whatsapp": 18,
-      "signature_requests_notification_bypass": 3,
       "signature_requests_verification_email": 48,
       "signature_requests_verification_whatsapp": 6,
-      "signature_requests_verification_bypass": 3,
       "signature_requests_verification_digital_certificate": 4,
       "signature_requests_viewed": 44,
       "signature_requests_completed": 52,
@@ -42185,7 +42177,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 Content type: `application/json`
 
@@ -42534,7 +42526,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 Content type: `application/json`
 
@@ -47457,7 +47449,7 @@ A user created an assignment (a signature request) for the document. The payload
 
 ### signature_requested
 
-A signer was invited to sign the document: when the assignment is created, or for a later signing step when that step opens, and again for each reminder sent with `PUT /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/resend`. One event per notification method that went out, named in `notification_method`; with `bypass` nothing is sent, the event marks the signing link as issued, and no reminder goes out by `bypass` (a signer notified only by Bypass is refused). The automatic notice before the deadline, the notice of a new deadline and a send the provider refuses don't send it; a message accepted and later bounced still did. **Subject:** User · **Object:** Document · **Payload:** `signer_full_name`, `signer_email`, `signer_whatsapp_phone_number`, `notification_method` (`email`, `whatsapp` or `bypass`).
+A signer was invited to sign the document: when the assignment is created, or for a later signing step when that step opens, and again for each reminder sent with `PUT /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/resend`. One event per notification method that went out, named in `notification_method`. The automatic notice before the deadline, the notice of a new deadline and a send the provider refuses don't send it; a message accepted and later bounced still did. **Subject:** User · **Object:** Document · **Payload:** `signer_full_name`, `signer_email`, `signer_whatsapp_phone_number`, `notification_method` (`email` or `whatsapp`).
 
 **Request headers:**
 

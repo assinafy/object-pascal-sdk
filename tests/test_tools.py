@@ -183,7 +183,7 @@ class GeneratorTests(unittest.TestCase):
                    for verb, operation in item.items()
                    if verb in generate.METHODS and 'Authentication' in operation.get('tags', [])}
         self.assertIn(('POST', '/v1/login'), account)
-        self.assertIn(('POST', '/v1/users/api-keys'), account)
+        self.assertNotIn('/v1/users/api-keys', generate.SPEC['paths'])
         self.assertFalse(account & exposed)
         docs = generate.generate_docs(list(operations.values()))['docs/API.md']
         for name in ['Login', 'ResetPassword', 'ListTwoFactorMethods', 'SocialLogin',

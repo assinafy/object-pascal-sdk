@@ -114,31 +114,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 }
 ```
 
-## ApiKey
-
-```json
-{
-  "properties": {
-    "api_key": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "example": "mIpe_zdJfKUpMK9Va3XuYgzPXMxz49fIaRCWXseVkpVAX608A9j3i_D67qU5qW3M"
-    }
-  },
-  "type": "object"
-}
-```
-
-**Payload shape:**
-
-```json
-{
-  "api_key": "mIpe_zdJfKUpMK9Va3XuYgzPXMxz49fIaRCWXseVkpVAX608A9j3i_D67qU5qW3M"
-}
-```
-
 ## AuthUser
 
 ```json
@@ -1156,12 +1131,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "object"
     },
     "signing_features": {
-      "description": "Only with `?expand=signing_features` on `GET /v1/accounts/{accountId}`: which signing features the workspace's subscription includes now (its plan's and any granted to it), so a client offers only the identity checks and notices it can use. `DigitalCertificate` and `VerificationIdDocumentFaceMatchBasic` gate the `DigitalCertificate` and `IdDocumentFaceMatchBasic` verification methods, `WhatsappNotification` the `Whatsapp` notification method (and so the `Whatsapp` verification method), and `VerificationBypass` the `Bypass` verification method. `false` means creating an assignment, or a document from a template, with that method (or estimating its cost) answers `403`. `Embed` gates embedded signing: with `false`, the embed origins endpoints, `\"embedded\": true` on a signer and minting an embed session answer `403` with code `PlanRestricted`. `true` is not a promise: credits, the assignment's own rules (a `DigitalCertificate` signer needs a `virtual` assignment) and a change of plan still apply. Requires the `account:read` OAuth scope.",
+      "description": "Only with `?expand=signing_features` on `GET /v1/accounts/{accountId}`: which signing features the workspace's subscription includes now (its plan's and any granted to it), so a client offers only the identity checks and notices it can use. `DigitalCertificate` and `VerificationIdDocumentFaceMatchBasic` gate the `DigitalCertificate` and `IdDocumentFaceMatchBasic` verification methods, `WhatsappNotification` the `Whatsapp` notification method (and so the `Whatsapp` verification method). `false` means creating an assignment, or a document from a template, with that method (or estimating its cost) answers `403`. `Embed` gates embedded signing: with `false`, the embed origins endpoints, `\"embedded\": true` on a signer and minting an embed session answer `403` with code `PlanRestricted`. `true` is not a promise: credits, the assignment's own rules (a `DigitalCertificate` signer needs a `virtual` assignment) and a change of plan still apply. Requires the `account:read` OAuth scope.",
       "required": [
         "DigitalCertificate",
         "VerificationIdDocumentFaceMatchBasic",
         "WhatsappNotification",
-        "VerificationBypass",
         "Embed"
       ],
       "properties": {
@@ -1179,11 +1153,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
           "description": "Sending signature requests by WhatsApp.",
           "type": "boolean",
           "example": true
-        },
-        "VerificationBypass": {
-          "description": "Signing without a verification code (the `Bypass` verification method).",
-          "type": "boolean",
-          "example": false
         },
         "Embed": {
           "description": "Embedded signing: the signing screen inside your own app (see **Embedded Signing Guide**).",
@@ -1224,7 +1193,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "DigitalCertificate": true,
     "VerificationIdDocumentFaceMatchBasic": false,
     "WhatsappNotification": true,
-    "VerificationBypass": false,
     "Embed": false
   },
   "created_at": "2026-06-03T03:54:16Z"
@@ -5144,7 +5112,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "description": "One period of the document-funnel KPI series. `period` is `YYYY-MM` (monthly) or `YYYY-MM-DD` (daily); series are zero-filled, no gaps. Signature requests come with two independent breakdowns: the `signature_requests_notification_*` counters split them by the channels the signer was notified on — a signer reached on more than one channel counts once per channel, so these add up to at least `signature_requests` — while the `signature_requests_verification_*` counters split them by how the signer's identity is verified, and since each request has exactly one verification method those four always add up to `signature_requests`.",
+  "description": "One period of the document-funnel KPI series. `period` is `YYYY-MM` (monthly) or `YYYY-MM-DD` (daily); series are zero-filled, no gaps. Signature requests come with two independent breakdowns: the `signature_requests_notification_*` counters split them by the channels the signer was notified on — a signer reached on more than one channel counts once per channel, so these add up to at least `signature_requests` — while the `signature_requests_verification_*` counters split them by how the signer's identity is verified, and each request has exactly one verification method.",
   "properties": {
     "period": {
       "description": "`YYYY-MM` (monthly) or `YYYY-MM-DD` (daily).",
@@ -5173,11 +5141,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "integer",
       "example": 18
     },
-    "signature_requests_notification_bypass": {
-      "description": "Requests with no notification sent (`Bypass`).",
-      "type": "integer",
-      "example": 3
-    },
     "signature_requests_verification_email": {
       "description": "Requests verified by an e-mail token.",
       "type": "integer",
@@ -5187,11 +5150,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "description": "Requests verified by a WhatsApp token.",
       "type": "integer",
       "example": 6
-    },
-    "signature_requests_verification_bypass": {
-      "description": "Requests signed without token verification (`Bypass`).",
-      "type": "integer",
-      "example": 3
     },
     "signature_requests_verification_digital_certificate": {
       "description": "Requests signed with the signer's own ICP-Brasil digital certificate.",
@@ -5227,10 +5185,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "signature_requests": 61,
   "signature_requests_notification_email": 55,
   "signature_requests_notification_whatsapp": 18,
-  "signature_requests_notification_bypass": 3,
   "signature_requests_verification_email": 48,
   "signature_requests_verification_whatsapp": 6,
-  "signature_requests_verification_bypass": 3,
   "signature_requests_verification_digital_certificate": 4,
   "signature_requests_viewed": 44,
   "signature_requests_completed": 52,

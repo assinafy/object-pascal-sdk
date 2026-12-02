@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1] - 2026-12-02
+
+- Align the bundled contract and generated payload reference with the current production API while preserving all 143 integration operations.
+- Remove retired account verification-bypass and notification-bypass fields from the generated payload reference.
+
 ## [0.8.0] - 2026-11-30
 
 - Add `CancelDocument` to cancel a document out for signature or awaiting identity review while keeping its files and history.
