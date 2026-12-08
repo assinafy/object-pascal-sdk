@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0] - 2026-12-08
+
+- Add `StopAutomaticReminders` for signer-code opt-out from automatic assignment and envelope reminders.
+- Add the optional `unassigned_only` query to `DeleteDocument`, preserving existing calls.
+- Support assignment and envelope reminder settings and assignment `copy_receiver_ids` in the generated payload reference.
+- Document completed-signature image retention, template signer reuse and automatic-reminder webhook behavior.
+
 ## [0.8.1] - 2026-12-02
 
 - Align the bundled contract and generated payload reference with the current production API while preserving all 143 integration operations.

@@ -65,7 +65,7 @@
     // GET /v1/documents/{documentId} (signer credentials); payloads: docs/API.md#getdocumentassigner
     function GetDocumentAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings = nil): TAssinafyResponse;
     // DELETE /v1/documents/{documentId}; payloads: docs/API.md#deletedocument
-    function DeleteDocument(const DocumentId: string): TAssinafyResponse;
+    function DeleteDocument(const DocumentId: string; Query: TStrings = nil): TAssinafyResponse;
     // PATCH /v1/documents/{documentId}; payloads: docs/API.md#renamedocument
     function RenameDocument(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
     // PUT /v1/documents/{documentId}/cancel; payloads: docs/API.md#canceldocument
@@ -226,6 +226,8 @@
     function ConfirmSignerData(const DocumentId: string; const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
     // PUT /v1/signers/accept-terms; payloads: docs/API.md#acceptterms
     function AcceptTerms(const SignerAccessCode: string): TAssinafyResponse;
+    // PUT /v1/signers/stop-reminders; payloads: docs/API.md#stopautomaticreminders
+    function StopAutomaticReminders(const SignerAccessCode: string): TAssinafyResponse;
     // POST /v1/signature; payloads: docs/API.md#uploadsignatureimage
     function UploadSignatureImage(const SignerAccessCode: string; const FileName: string; Query: TStrings = nil; const ContentType: string = 'image/png'): TAssinafyResponse;
     // GET /v1/signature/{signatureType}; payloads: docs/API.md#downloadsignatureimage

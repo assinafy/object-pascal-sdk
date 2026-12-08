@@ -87,7 +87,7 @@ finally AssignmentBody.Free; end;
 
 Envie exatamente um canal. A API pode inferi-lo quando omitido. A1/A3 ocorre na página de assinatura da Assinafy; o SDK não inventa nem transporta a cerimônia do dispositivo. `collect` com certificado é rejeitado antes da rede. Templates aceitam certificado somente quando não geram campos de signatário.
 
-Antes de assinar, confirme os dados com `ConfirmSignerData`, registre a aceitação dos termos e valide o OTP com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`. O limite do SDK é 25 MiB por imagem.
+Antes de assinar, confirme os dados com `ConfirmSignerData`, registre a aceitação dos termos e valide o OTP com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`; a assinatura concluída preserva a imagem daquele momento. O limite do SDK é 25 MiB por imagem.
 
 ### Verificação biométrica e análise de identidade
 
@@ -140,6 +140,8 @@ Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco min
 O SDK inclui documentos, contratos e termos, renovação/encerramento, relações entre contratos, templates, campos, etiquetas, usuários, preferências, workspaces, webhooks e artefatos. Não há modelos Pascal que descartem campos: requisições/respostas usam JSON nativo e preservam nulos, arrays, números e extensões futuras. Consulte [docs/API.md](docs/API.md) para cada operação e [docs/SCHEMAS.md](docs/SCHEMAS.md) para os modelos compartilhados.
 
 `ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
+
+`CreateAssignment` aceita `copy_receiver_ids`; a criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP; lembretes manuais e o aviso anterior ao prazo continuam ativos. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
 
 ## Respostas, erros e testes
 

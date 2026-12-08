@@ -194,6 +194,20 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn(name, operations)
         self.assertEqual(operations['CancelDocument']['verb'], 'PUT')
 
+    def test_assignment_reminder_operations_follow_contract(self):
+        operations = {op['name']: op for op in generate.operations()}
+        stop = operations['StopAutomaticReminders']
+        self.assertEqual((stop['verb'], stop['path'], stop['auth']),
+                         ('PUT', '/v1/signers/stop-reminders', 'aaSigner'))
+        self.assertFalse(stop['body'])
+        delete = operations['DeleteDocument']
+        self.assertIn(('Query', 'TStrings', 'nil'), delete['args'])
+        properties = generate.SPEC['paths']['/v1/documents/{documentId}/assignments'][
+            'post']['requestBody']['content']['application/json']['schema']['properties']
+        self.assertIn('copy_receiver_ids', properties)
+        self.assertNotIn('copy_receivers', properties)
+        self.assertEqual(properties['reminder']['enum'], ['daily', 'weekly', None])
+
 
 class WorkflowTests(unittest.TestCase):
     def test_tag_release_waits_for_checks_and_has_scoped_write_access(self):

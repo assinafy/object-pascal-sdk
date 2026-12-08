@@ -112,6 +112,7 @@ begin
       26: begin Response := Client.DownloadDocumentArtifactAsSigner('document', 'original', ''); Response.Free; end;
       27: begin Response := Client.CreateEnvelope('', TestBody, 'key' + #13#10 + 'Injected: value'); Response.Free; end;
       28: begin Response := Client.UploadSignatureImage('code', FixtureFile, nil, 'text/html'); Response.Free; end;
+      29: begin Response := Client.StopAutomaticReminders(''); Response.Free; end;
     end;
     raise Exception.Create(Name + ': expected input error');
   except
@@ -1054,7 +1055,7 @@ begin
     Response := Client.GetDocument('doc/with space');
     Response.Free;
     Check(Pos('doc%2Fwith%20space', Fake.LastURL) > 0, 'Path segments encoded');
-    for I := 1 to 28 do ExpectInputError('Input ' + IntToStr(I), I);
+    for I := 1 to 29 do ExpectInputError('Input ' + IntToStr(I), I);
     TestResponses;
     TestAuthenticationAndURLs;
     TestUploadLimits;

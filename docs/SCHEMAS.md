@@ -2596,6 +2596,19 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "minimum": 0,
       "example": 1.5
     },
+    "reminder": {
+      "description": "Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "daily",
+        "weekly",
+        null
+      ],
+      "example": "weekly"
+    },
     "signers": {
       "description": "Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.",
       "type": "array",
@@ -2668,6 +2681,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "name": "Contrato de prestação de serviços",
   "message": "Segue o contrato e seus anexos.",
   "max_total_credits": 1.5,
+  "reminder": "weekly",
   "signers": [
     {
       "id": "fa8c140cb49b79f940aab95fddd",
@@ -3462,7 +3476,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": "template.pdf"
     },
     "document_name": {
-      "description": "Default name for documents created from this template.",
+      "description": "The uploaded file's name, which Update template can change. It does not name the documents created from the template: they take the `name` sent to Create from template, or the template's `name`.",
       "type": [
         "string",
         "null"
@@ -3827,7 +3841,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": true
     },
     "is_held": {
-      "description": "Whether deliveries are paused after 10 failures in a row: we probe the endpoint on a growing schedule and deliver what it missed when it answers (see **Delivery contract**). Editing the URL, or sending `is_active: true`, lifts the pause.",
+      "description": "Whether deliveries are paused after 10 failures in a row: we probe the endpoint on a growing schedule and deliver what it missed when it answers (see **Delivery contract**). Sending `url` for an active endpoint, or `is_active: true`, lifts the pause and queues the events it missed oldest first.",
       "type": "boolean",
       "example": false
     },
@@ -4241,7 +4255,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": 1790000000
     },
     "subject": {
-      "description": "Who performed the action: a `User`, `Signer` or `Account` (the endpoint itself in a `webhook_test`; the document itself for `document_expiring`, `document_expired` and `signature_reminder_sent`), plus a `type` property naming it.",
+      "description": "Who performed the action: a `User`, `Signer` or `Account` (the endpoint itself in a `webhook_test`; the document itself for `document_expiring`, `document_expired`, `signature_reminder_sent` and an automatic reminder's `signature_requested`), plus a `type` property naming it.",
       "type": "object",
       "additionalProperties": true
     },

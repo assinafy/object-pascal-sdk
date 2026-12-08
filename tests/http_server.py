@@ -222,6 +222,20 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/v1/documents/document' and 'signer-access-code' in parse_qs(urlsplit(self.path).query):
             check(not data['authorization'] and not data['key'], 'Signer document omits workspace authentication')
             check(parse_qs(urlsplit(self.path).query)['signer-access-code'] == ['embedded-code'], 'Exchanged code reaches document')
+        if path == '/v1/signers/stop-reminders':
+            check(self.command == 'PUT' and not raw, 'Reminder opt-out verb and body')
+            check(not data['authorization'] and not data['key'], 'Reminder opt-out omits workspace credentials')
+            check(parse_qs(urlsplit(self.path).query) == {'signer-access-code': ['embedded-code']}, 'Reminder opt-out signer code')
+            data = []
+        if path == '/v1/documents/document/assignments':
+            sent = json.loads(raw)
+            check(self.command == 'POST' and data['authorization'] == 'Bearer test-bearer', 'Assignment workspace credentials')
+            check(sent['copy_receiver_ids'] == ['receiver'] and sent['reminder'] == 'weekly', 'Assignment reminder fields')
+            data = {'id': 'assignment', 'reminder': sent['reminder']}
+        if path == '/v1/documents/unassigned':
+            check(self.command == 'DELETE' and data['authorization'] == 'Bearer test-bearer', 'Conditional document deletion')
+            check(parse_qs(urlsplit(self.path).query) == {'unassigned_only': ['true']}, 'Conditional document deletion query')
+            data = []
         if path == '/v1/accounts/account/templates/template/documents':
             check(data['idempotency_key'] == 'template-key', 'Template idempotency header')
             check(json.loads(raw) == {'name': 'template document'}, 'Template JSON body')

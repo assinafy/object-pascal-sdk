@@ -122,6 +122,21 @@ begin
     finally FlowBody.Free; end;
     Response := Client.GetDocumentAsSigner('document', Mode);
     Response.Free;
+    Response := Client.StopAutomaticReminders(Mode);
+    try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Signer reminder opt-out response');
+    finally Response.Free; end;
+    FlowBody := JSONObj(['method', 'virtual', 'copy_receiver_ids', JSONArr(['receiver']),
+      'reminder', 'weekly', 'signers', JSONArr([JSONObj(['id', 'signer'])])]);
+    try
+      Response := Client.CreateAssignment('document', FlowBody);
+      try Check(JSONString(JSONFind(Response.Data, 'reminder')) = 'weekly', 'Assignment reminder response');
+      finally Response.Free; end;
+    finally FlowBody.Free; end;
+    Query.Clear;
+    Query.Add('unassigned_only=true');
+    Response := Client.DeleteDocument('unassigned', Query);
+    try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Conditional document deletion response');
+    finally Response.Free; end;
     FlowBody := JSONObj(['name', 'template document']);
     try
       Response := Client.CreateDocumentFromTemplate('account', 'template', FlowBody, 'template-key');

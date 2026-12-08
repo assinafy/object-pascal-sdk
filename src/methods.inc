@@ -209,10 +209,10 @@ begin
     Query, nil, '', '', '', SignerAccessCode);
 end;
 
-function TAssinafyClient.DeleteDocument(const DocumentId: string): TAssinafyResponse;
+function TAssinafyClient.DeleteDocument(const DocumentId: string; Query: TStrings): TAssinafyResponse;
 begin
   Result := Call('DELETE', '/documents/' + PathValue(DocumentId, 'DocumentId'), aaAPI,
-    nil, nil, '', '', '', '');
+    Query, nil, '', '', '', '');
 end;
 
 function TAssinafyClient.RenameDocument(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
@@ -726,6 +726,12 @@ end;
 function TAssinafyClient.AcceptTerms(const SignerAccessCode: string): TAssinafyResponse;
 begin
   Result := Call('PUT', '/signers/accept-terms', aaSigner,
+    nil, nil, '', '', '', SignerAccessCode);
+end;
+
+function TAssinafyClient.StopAutomaticReminders(const SignerAccessCode: string): TAssinafyResponse;
+begin
+  Result := Call('PUT', '/signers/stop-reminders', aaSigner,
     nil, nil, '', '', '', SignerAccessCode);
 end;
 

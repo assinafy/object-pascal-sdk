@@ -268,10 +268,12 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId?expand=envelope_id&signer-access-code=SignerAccessCode', 'GetDocumentAsSigner URL');
   Check(Fake.LastAuth = 'signer', 'GetDocumentAsSigner authentication');
 
-  Response := Client.DeleteDocument('DocumentId');
+  TestQuery.Clear;
+  TestQuery.Add('unassigned_only=false');
+  Response := Client.DeleteDocument('DocumentId', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'DELETE', 'DeleteDocument verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId', 'DeleteDocument URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId?unassigned_only=false', 'DeleteDocument URL');
   Check(Fake.LastAuth = 'bearer', 'DeleteDocument authentication');
 
   Response := Client.RenameDocument('DocumentId', TestBody);
@@ -856,6 +858,12 @@
   Check(Fake.LastMethod = 'PUT', 'AcceptTerms verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/accept-terms?signer-access-code=SignerAccessCode', 'AcceptTerms URL');
   Check(Fake.LastAuth = 'signer', 'AcceptTerms authentication');
+
+  Response := Client.StopAutomaticReminders('SignerAccessCode');
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'StopAutomaticReminders verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/stop-reminders?signer-access-code=SignerAccessCode', 'StopAutomaticReminders URL');
+  Check(Fake.LastAuth = 'signer', 'StopAutomaticReminders authentication');
 
   TestQuery.Clear;
   TestQuery.Add('type=<string>');
