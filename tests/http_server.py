@@ -27,6 +27,39 @@ def check(condition, message):
         raise ValueError(message)
 
 
+def workspace_flow():
+    account = '/v1/accounts/account'
+    teams = account + '/teams'
+    team = teams + '/legal'
+    credentials = account + '/members/member/credentials'
+    identity = account + '/customer'
+    original = {'id': 'legal', 'name': 'Legal', 'visibility': 'sender', 'member_ids': []}
+    renamed = original | {'name': 'Legal BR'}
+    added = renamed | {'member_ids': ['member']}
+    reach = {'api_key': False, 'oauth_grants': [{'id': 'grant', 'workspace_wide': False}]}
+    yield 'GET', identity, None, {'name': 'Example', 'address': {'line1': None}}
+    yield 'PUT', identity, {'name': 'Example BR'}, {'name': 'Example BR'}
+    yield 'POST', teams, {'name': 'Legal', 'visibility': 'sender'}, original
+    yield 'PUT', team, {'name': 'Legal BR'}, renamed
+    yield 'GET', teams, None, [renamed]
+    yield 'POST', team + '/members', {'user_ids': ['member']}, {'team': added, 'credentials': [reach]}
+    yield 'GET', credentials, None, reach
+    yield 'PUT', credentials, {'api_key': False, 'oauth_grants': {'grant': False}}, reach
+    yield 'PUT', '/v1/documents/document/team', {'team_id': 'legal'}, {'team_id': 'legal'}
+    yield 'PUT', account + '/envelopes/envelope/team', {'team_id': None}, {'team_id': None}
+    yield 'DELETE', team + '/members/member', None, renamed
+    yield 'DELETE', team, None, None
+    yield 'PUT', team + '/move', {'team_id': None}, {'documents': 1, 'envelopes': 0}
+    yield 'DELETE', team + '?team_id=', None, {'deleted': True}
+    yield 'GET', teams, None, []
+    contract = account + '/documents/document/contract'
+    terms = {'end_date': '2031-01-01', 'auto_renew': False}
+    yield 'PUT', contract, terms, terms | {'term': 1}
+    yield 'GET', contract, None, terms | {'term': 1}
+    yield 'POST', contract + '/renew', {'term': 1, 'end_date': '2032-01-01'}, {'term': 2}
+    yield 'POST', contract + '/terminate', {'reason': 'Complete'}, {'status': 'terminated'}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -127,6 +160,18 @@ class Handler(BaseHTTPRequestHandler):
             'authorization': self.headers.get('Authorization', ''),
             'idempotency_key': self.headers.get('Idempotency-Key', ''),
         }
+        if self.server.workspace_requests:
+            verb, url, payload, result = self.server.workspace_requests.pop(0)
+            check((self.command, self.path) == (verb, url), f'Expected {verb} {url}')
+            check(data['key'] == 'test-key' and not data['authorization'], 'Workspace API key')
+            if payload is not None:
+                check(self.headers['Content-Type'] == 'application/json', 'Workspace JSON media type')
+            check((json.loads(raw) if raw else None) == payload, f'Unexpected body for {url}')
+            if result is None:
+                self.respond(409, b'{"message":"Team still has documents"}')
+            else:
+                self.respond(200, json.dumps({'data': result}).encode())
+            return
         if path.endswith(('/scheduled-sends', '/scheduled-sends/scheduled/cancel', '/scheduled-sends/scheduled/send')):
             check(data['authorization'] == 'Bearer test-bearer' and not data['key'], 'Schedule workspace credentials')
             check(not data['idempotency_key'], 'Schedules do not take an idempotency key')
@@ -222,11 +267,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/v1/documents/document' and 'signer-access-code' in parse_qs(urlsplit(self.path).query):
             check(not data['authorization'] and not data['key'], 'Signer document omits workspace authentication')
             check(parse_qs(urlsplit(self.path).query)['signer-access-code'] == ['embedded-code'], 'Exchanged code reaches document')
-        if path == '/v1/signers/stop-reminders':
-            check(self.command == 'PUT' and not raw, 'Reminder opt-out verb and body')
-            check(not data['authorization'] and not data['key'], 'Reminder opt-out omits workspace credentials')
-            check(parse_qs(urlsplit(self.path).query) == {'signer-access-code': ['embedded-code']}, 'Reminder opt-out signer code')
-            data = []
+        if path in {'/v1/signers/stop-reminders', '/v1/signers/language'}:
+            check(self.command == 'PUT' and not data['authorization'] and not data['key'], 'Signer-only PUT')
+            check(parse_qs(urlsplit(self.path).query) == {'signer-access-code': ['embedded-code']}, 'Signer code')
+            if path.endswith('/language'):
+                data = json.loads(raw)
+                check(data == {'language': 'en'}, 'Signer language')
+            else:
+                check(not raw, 'Empty opt-out request')
+                data = []
         if path == '/v1/documents/document/assignments':
             sent = json.loads(raw)
             check(self.command == 'POST' and data['authorization'] == 'Bearer test-bearer', 'Assignment workspace credentials')
@@ -238,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
             data = []
         if path == '/v1/accounts/account/templates/template/documents':
             check(data['idempotency_key'] == 'template-key', 'Template idempotency header')
-            check(json.loads(raw) == {'name': 'template document'}, 'Template JSON body')
+            check(json.loads(raw) == {'name': 'template document', 'team_id': 'legal'}, 'Template JSON body')
         if path == '/v1/signers/downloads/expired-token':
             check(not data['authorization'] and not data['key'], 'Certified copy omits workspace credentials')
             self.respond(302, b'', 'text/html', {'Location': f'http://127.0.0.1:{self.server.server_port}/trap'})
@@ -292,6 +341,11 @@ class Handler(BaseHTTPRequestHandler):
                   re.fullmatch(r"[0-9A-Za-z'()+_,./:=? -]{1,70}", boundary) and
                   not boundary.endswith(" "), 'Invalid MIME boundary')
             parts = list(message.iter_parts())
+            if len(parts) == 2 and path.endswith('/documents'):
+                team = parts.pop()
+                check(team.get_param('name', header='content-disposition') == 'team_id' and
+                      team.get_filename() is None, 'Expected a separate team_id text field')
+                data['team_id'] = team.get_payload(decode=True).decode('utf-8')
             check(len(parts) == 1, 'Expected one file part')
             part = parts[0]
             value = part.get_payload(decode=True)
@@ -358,9 +412,12 @@ def main():
                                             (servers[2], untrusted, untrusted_key)]:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.minimum_version = ssl.TLSVersion.TLSv1_2
+            # A client rejecting the hostname closes before the server can send TLS 1.3 tickets.
+            context.num_tickets = 0
             context.load_cert_chain(cert_path, key_path)
             server.socket = context.wrap_socket(server.socket, server_side=True)
         for server in servers:
+            server.workspace_requests = list(workspace_flow()) if server is servers[0] else []
             server.redirect_followed = False
             server.slow_requests = 0
             server.fixture = fixture
@@ -385,6 +442,7 @@ def main():
                             f'https://127.0.0.1:{tls_port}/v1', f'https://localhost:{untrusted_port}/v1'],
                            check=True, env=environment, timeout=60)
             check(not servers[0].redirect_followed, 'Credentials followed an HTTP redirect')
+            check(not servers[0].workspace_requests, 'Incomplete workspace flow')
             check(servers[0].slow_requests == 4, 'Each slow framing request must run once without retry')
         finally:
             try:

@@ -67,6 +67,7 @@ type
     Body: RawByteString;
     FileName: string;
     FileField: string;
+    TeamID: string;
     ContentType: string;
     TimeoutMS: LongInt;
     CAFile: string;
@@ -367,6 +368,13 @@ var
   Status: clong;
   Buffer: TStringStream;
   Payload, HeaderLine: RawByteString;
+  function AddPart(const Name: string; const Data: RawByteString): Pointer;
+  begin
+    Result := curl_mime_addpart(Mime);
+    if Result = nil then raise EAssinafyTransportError.Create('Cannot allocate multipart field');
+    CheckCurl(curl_mime_name(Result, PChar(Name)));
+    CheckCurl(curl_mime_data(Result, PChar(Data), Length(Data)));
+  end;
 begin
   if Request.TimeoutMS < 0 then raise EAssinafyInputError.Create('TimeoutMS must not be negative');
   ValidateRequest(Request);
@@ -414,12 +422,10 @@ begin
         begin
           Mime := curl_mime_init(Handle);
           if Mime = nil then raise EAssinafyTransportError.Create('Cannot allocate multipart body');
-          Part := curl_mime_addpart(Mime);
-          if Part = nil then raise EAssinafyTransportError.Create('Cannot allocate multipart file');
-          CheckCurl(curl_mime_name(Part, PChar(Request.FileField)));
-          CheckCurl(curl_mime_data(Part, PChar(Payload), Length(Payload)));
+          Part := AddPart(Request.FileField, Payload);
           CheckCurl(curl_mime_filename(Part, PChar(ExtractFileName(Request.FileName))));
           CheckCurl(curl_mime_type(Part, PChar(Request.ContentType)));
+          if Request.TeamID <> '' then AddPart('team_id', UTF8String(Request.TeamID));
           CheckCurl(curl_easy_setopt(Handle, CurlOptMimePost, [Mime]));
           Payload := '';
         end;

@@ -154,6 +154,18 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "boolean",
       "example": true
     },
+    "language": {
+      "description": "The language the user chose for messages, e-mails and app push alerts. `null` until they choose one: each request is then answered in the language of its `Accept-Language` header (see **Language** in the introduction).",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "pt-BR",
+        "en"
+      ],
+      "example": "en"
+    },
     "created_at": {
       "type": "string",
       "format": "date-time",
@@ -183,6 +195,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "government_id": "15774136604",
   "is_email_verified": false,
   "has_accepted_terms": true,
+  "language": "en",
   "created_at": "2023-03-03T11:51:34Z",
   "to_be_deleted_at": null
 }
@@ -284,6 +297,18 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "has_accepted_terms": {
       "type": "boolean",
       "example": false
+    },
+    "language": {
+      "description": "The language the signer chose on the signing page, kept for their later signature requests in the workspace and for the e-mails sent to them. `null` until they choose one: their e-mails are then in Brazilian Portuguese.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "pt-BR",
+        "en"
+      ],
+      "example": null
     }
   },
   "type": "object"
@@ -300,7 +325,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "email": "developer@example.com",
   "whatsapp_phone_number": "+5548999990000",
   "government_id": "39053344705",
-  "has_accepted_terms": false
+  "has_accepted_terms": false,
+  "language": null
 }
 ```
 
@@ -360,6 +386,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "whatsapp_phone_number": "+5548999990000",
   "government_id": "39053344705",
   "has_accepted_terms": false,
+  "language": null,
   "has_signature": true,
   "has_initial": false,
   "is_signature_reusable": false,
@@ -539,6 +566,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ],
       "example": null
     },
+    "team_id": {
+      "description": "The team the document is filed under; `null` when everyone in the workspace sees it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": null
+    },
     "name": {
       "type": "string",
       "example": "document.pdf"
@@ -695,6 +730,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "id": "615601fab04c0a3147bb1246",
   "account_id": "d199996981dbd199996981db",
   "template_id": null,
+  "team_id": null,
   "name": "document.pdf",
   "status": "metadata_ready",
   "artifacts": {
@@ -712,7 +748,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "email": "developer@example.com",
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
-    "has_accepted_terms": false
+    "has_accepted_terms": false,
+    "language": null
   },
   "tags": [
     {
@@ -739,6 +776,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
         "has_accepted_terms": false,
+        "language": null,
         "verification_method": "Email",
         "notification_methods": [
           "Email"
@@ -789,7 +827,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ]
@@ -927,6 +965,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "id": "615601fab04c0a3147bb1246",
   "account_id": "d199996981dbd199996981db",
   "template_id": null,
+  "team_id": null,
   "name": "document.pdf",
   "status": "metadata_ready",
   "artifacts": {
@@ -944,7 +983,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "email": "developer@example.com",
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
-    "has_accepted_terms": false
+    "has_accepted_terms": false,
+    "language": null
   },
   "tags": [
     {
@@ -971,6 +1011,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
         "has_accepted_terms": false,
+        "language": null,
         "verification_method": "Email",
         "notification_methods": [
           "Email"
@@ -1021,7 +1062,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ]
@@ -1051,6 +1092,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
     "has_accepted_terms": false,
+    "language": null,
     "verification_method": "Email",
     "notification_methods": [
       "Email"
@@ -1266,6 +1308,120 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "is_standard": false,
   "is_read_only": false,
   "is_visible": false
+}
+```
+
+## Team
+
+```json
+{
+  "description": "A team of a workspace, for workspaces whose plan includes Teams (others answer creating or changing a team, adding members, and a `team_id` sent, `403` with code `PlanRestricted`; a workspace that loses the feature keeps its teams, still read, unwound and enforced). Its documents and envelopes are seen by its members, or only by their sender, as `visibility` says; owners see every team's.",
+  "properties": {
+    "id": {
+      "type": "string",
+      "example": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c"
+    },
+    "name": {
+      "type": "string",
+      "example": "Legal"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "team",
+        "sender"
+      ],
+      "example": "team"
+    },
+    "member_ids": {
+      "description": "The members' ids, as the member list gives them.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+  "name": "Legal",
+  "visibility": "team",
+  "member_ids": [
+    "<string>"
+  ],
+  "created_at": "2030-01-01T12:00:00Z",
+  "updated_at": "2030-01-01T12:00:00Z"
+}
+```
+
+## TeamCredentialReach
+
+```json
+{
+  "description": "A member's credentials in the workspace and whether each sees every team, not only what the member sees. Assinafy's own apps follow their member, as the dashboard does, and are not listed.",
+  "properties": {
+    "user_id": {
+      "description": "Only in Add team members.",
+      "type": "string"
+    },
+    "api_key": {
+      "description": "Whether the member's API key, in this workspace, sees every team; `false` without a key.",
+      "type": "boolean"
+    },
+    "oauth_grants": {
+      "description": "The member's active OAuth grants of integrations to this workspace.",
+      "type": "array",
+      "items": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspace_wide": {
+            "description": "Whether the grant sees every team.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "user_id": "<string>",
+  "api_key": false,
+  "oauth_grants": [
+    {
+      "id": "<string>",
+      "client": "<string>",
+      "workspace_wide": false
+    }
+  ]
 }
 ```
 
@@ -1537,6 +1693,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -1554,7 +1711,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -1581,6 +1739,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -1631,7 +1790,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -2078,7 +2237,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "string",
         "null"
       ],
-      "example": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com"
+      "example": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com"
     },
     "embedded": {
       "description": "Whether the signer was marked `embedded` when the assignment was created.",
@@ -2095,7 +2254,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 ```json
 {
   "signer_id": "<string>",
-  "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+  "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
   "embedded": false
 }
 ```
@@ -2196,6 +2355,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "whatsapp_phone_number": "+5548999990000",
   "government_id": "39053344705",
   "has_accepted_terms": false,
+  "language": null,
   "verification_method": "Email",
   "notification_methods": [
     "Email"
@@ -2476,6 +2636,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "$ref": "#/components/schemas/AssignmentSummary"
     },
     "signing_urls": {
+      "description": "Left out for a read-only member.",
       "type": "array",
       "items": {
         "$ref": "#/components/schemas/SigningUrl"
@@ -2507,6 +2668,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
       "has_accepted_terms": false,
+      "language": null,
       "verification_method": "Email",
       "notification_methods": [
         "Email"
@@ -2557,7 +2719,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "signing_urls": [
     {
       "signer_id": "<string>",
-      "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+      "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
       "embedded": false
     }
   ]
@@ -2882,6 +3044,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "id",
     "name",
     "message",
+    "team_id",
     "documents",
     "counts",
     "signing_urls",
@@ -2900,6 +3063,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "name": {
       "type": "string",
       "example": "Contrato de prestação de serviços"
+    },
+    "team_id": {
+      "description": "The team of its documents, which share one or none; `null` when everyone in the workspace sees them.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": null
     },
     "message": {
       "type": [
@@ -3023,7 +3194,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       }
     },
     "signing_urls": {
-      "description": "One entry per signer, as on an assignment (`SigningUrl`): the link of the document their invitation is sent from while it waits for them, else of their first document that still does (the e-mail page asks that document for the invitation again; any of their links opens the whole envelope).",
+      "description": "One entry per signer, as on an assignment (`SigningUrl`): the link of the document their invitation is sent from while it waits for them, else of their first document that still does (the e-mail page asks that document for the invitation again; any of their links opens the whole envelope). Left out for a read-only member.",
       "type": "array",
       "items": {
         "$ref": "#/components/schemas/SigningUrl"
@@ -3046,6 +3217,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "resource": "envelope",
   "id": "1a2f3c4d5e6f708192a3b4c5d6e",
   "name": "Contrato de prestação de serviços",
+  "team_id": null,
   "message": "Segue o contrato e seus anexos.",
   "documents": [
     {
@@ -3076,7 +3248,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "signing_urls": [
     {
       "signer_id": "<string>",
-      "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+      "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
       "embedded": false
     }
   ],
@@ -3604,6 +3776,41 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 }
 ```
 
+## Feature
+
+```json
+{
+  "description": "An add-on feature enabled by a plan or subscription.",
+  "properties": {
+    "id": {
+      "type": "string",
+      "example": "101b6d67a254d4235db42b7942b7"
+    },
+    "code": {
+      "description": "Internal feature code.",
+      "type": "string",
+      "example": "WhatsappNotification"
+    },
+    "name": {
+      "description": "Human-readable feature name.",
+      "type": "string",
+      "example": "WhatsApp Notification"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": "101b6d67a254d4235db42b7942b7",
+  "code": "WhatsappNotification",
+  "name": "WhatsApp Notification"
+}
+```
+
 ## Balance
 
 ```json
@@ -3660,6 +3867,15 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ],
       "example": "Pro"
     },
+    "type": {
+      "description": "`plan` (standard) or `custom_contract` (enterprise via user contract), as in **Get current subscription**.",
+      "type": "string",
+      "enum": [
+        "plan",
+        "custom_contract"
+      ],
+      "example": "plan"
+    },
     "documents_renewal_date": {
       "description": "When the document allowance next renews. On a custom contract, the next boundary of the contract's billing day. `null` while the subscription awaits its first payment, or on a contract with no billing day.",
       "type": [
@@ -3680,6 +3896,13 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         }
       },
       "type": "object"
+    },
+    "features": {
+      "description": "The features the subscription includes, as in **Get current subscription**.",
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Feature"
+      }
     }
   },
   "type": "object"
@@ -3691,6 +3914,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 ```json
 {
   "plan": "Pro",
+  "type": "plan",
   "documents_renewal_date": "2026-12-01",
   "balances": {
     "documents": {
@@ -3703,7 +3927,179 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "limit": 100,
       "spent": 0
     }
-  }
+  },
+  "features": [
+    {
+      "id": "101b6d67a254d4235db42b7942b7",
+      "code": "WhatsappNotification",
+      "name": "WhatsApp Notification"
+    }
+  ]
+}
+```
+
+## AccountIdentityAddress
+
+```json
+{
+  "description": "The address of the person or company behind a workspace.",
+  "properties": {
+    "line1": {
+      "type": "string",
+      "example": "Av. Paulista"
+    },
+    "line2": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "Sala 201"
+    },
+    "house_number": {
+      "type": "string",
+      "example": "150"
+    },
+    "neighborhood": {
+      "type": "string",
+      "example": "Centro"
+    },
+    "city": {
+      "description": "",
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "São Paulo"
+    },
+    "state": {
+      "description": "",
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "SP"
+    },
+    "postal_code": {
+      "type": "string",
+      "example": "01310000"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "line1": "Av. Paulista",
+  "line2": "Sala 201",
+  "house_number": "150",
+  "neighborhood": "Centro",
+  "city": "São Paulo",
+  "state": "SP",
+  "postal_code": "01310000"
+}
+```
+
+## AccountIdentity
+
+```json
+{
+  "description": "The person or company behind a workspace: CPF or CNPJ, legal name, address and contact.",
+  "properties": {
+    "id": {
+      "description": "Identity ID.",
+      "type": "string",
+      "example": "c1a"
+    },
+    "taxpayer_id": {
+      "description": "CPF (11 digits) or CNPJ (14 chars, may be alphanumeric).",
+      "type": "string",
+      "example": "12345678000195"
+    },
+    "name": {
+      "type": "string",
+      "example": "Clínica Sorriso"
+    },
+    "phone_number": {
+      "type": "string",
+      "example": "48999999999"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "example": "developer@example.com"
+    },
+    "municipal_inscription": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "123456"
+    },
+    "state_inscription": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "ISENTO"
+    },
+    "company": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "Clínica Sorriso LTDA"
+    },
+    "address": {
+      "$ref": "#/components/schemas/AccountIdentityAddress"
+    },
+    "created_at": {
+      "description": "Null until a profile exists.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "example": "2026-06-03T03:54:16Z"
+    },
+    "updated_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "example": "2026-06-03T03:54:16Z"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": "c1a",
+  "taxpayer_id": "12345678000195",
+  "name": "Clínica Sorriso",
+  "phone_number": "48999999999",
+  "email": "developer@example.com",
+  "municipal_inscription": "123456",
+  "state_inscription": "ISENTO",
+  "company": "Clínica Sorriso LTDA",
+  "address": {
+    "line1": "Av. Paulista",
+    "line2": "Sala 201",
+    "house_number": "150",
+    "neighborhood": "Centro",
+    "city": "São Paulo",
+    "state": "SP",
+    "postal_code": "01310000"
+  },
+  "created_at": "2026-06-03T03:54:16Z",
+  "updated_at": "2026-06-03T03:54:16Z"
 }
 ```
 
@@ -4078,7 +4474,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": "https://example.com/webhook"
     },
     "payload": {
-      "description": "JSON payload sent to the endpoint.",
+      "description": "JSON payload sent to the endpoint. `null` unless the requester is an owner of the workspace.",
       "type": [
         "object",
         "null"
@@ -4137,7 +4533,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": 200
     },
     "response_body": {
-      "description": "Endpoint response body, truncated to 2000 chars.",
+      "description": "Endpoint response body, truncated to 2000 chars. `null` unless the requester is an owner of the workspace.",
       "type": [
         "string",
         "null"
@@ -4255,7 +4651,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": 1790000000
     },
     "subject": {
-      "description": "Who performed the action: a `User`, `Signer` or `Account` (the endpoint itself in a `webhook_test`; the document itself for `document_expiring`, `document_expired`, `signature_reminder_sent` and an automatic reminder's `signature_requested`), plus a `type` property naming it.",
+      "description": "Who performed the action: a `User`, `Signer` or `Account` (the endpoint itself in a `webhook_test`; the document itself for `document_expiring`, `document_expired`, `signature_reminder_sent` and an automatic reminder's `signature_requested`), plus a `type` property naming it. An `Account` comes without its members.",
       "type": "object",
       "additionalProperties": true
     },
@@ -4598,7 +4994,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": "Assignment created by John Smith."
     },
     "payload": {
-      "description": "`[]` for the events that record nothing (`document_uploaded`, `document_metadata_ready`, `document_prepared`). Otherwise an event-specific snapshot taken when the event happened, with the same keys as the webhook of that event (see **Webhook Payloads**). The common ones: `user_name` (`assignment_created`, `user_rejected_document`); `signer_full_name` (every `signer_*` event and `signature_requested`); `signer_email`, `signer_whatsapp_phone_number` and `notification_method` (`signature_requested`); `reviewer_name` (identity review decisions); `error_message` (`document_processing_failed`). `message` already carries the actor's name, translated, so clients can show it as is. A `*_at` key inside the payload is returned as an ISO 8601 string here, as in every API response, but as a Unix integer in webhook bodies.",
+      "description": "`[]` for the events that record nothing (`document_uploaded`, `document_metadata_ready`, `document_prepared`). Otherwise an event-specific snapshot taken when the event happened, with the same keys as the webhook of that event (see **Webhook Payloads**). The common ones: `user_name` (`assignment_created`, `user_rejected_document`); `signer_full_name` (every `signer_*` and `signature_*` event); `signer_email`, `signer_whatsapp_phone_number` and `notification_method` (the `signature_*` events); `reviewer_name` (identity review decisions); `error_message` (`document_processing_failed`). `message` already carries the actor's name, translated, so clients can show it as is. A `*_at` key inside the payload is returned as an ISO 8601 string here, as in every API response, but as a Unix integer in webhook bodies.",
       "type": [
         "object",
         "array",
@@ -4801,6 +5197,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "government_id": "15774136604",
     "is_email_verified": false,
     "has_accepted_terms": true,
+    "language": "en",
     "created_at": "2023-03-03T11:51:34Z",
     "to_be_deleted_at": null
   },
@@ -4838,13 +5235,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "Abandoned"
       ],
       "example": "InReview"
-    },
-    "provider": {
-      "type": "string",
-      "enum": [
-        "AssinafyVerify"
-      ],
-      "example": "AssinafyVerify"
     },
     "verification_method": {
       "type": "string",
@@ -5072,7 +5462,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 {
   "id": "104c267f8e1e8c6855d7788b76a8",
   "status": "InReview",
-  "provider": "AssinafyVerify",
   "verification_method": "IdDocumentFaceMatchBasic",
   "reason_codes": [
     {

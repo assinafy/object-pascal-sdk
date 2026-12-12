@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0] - 2026-12-12
+
+- Add workspace team management, membership, credential visibility and document and envelope moves.
+- Add an optional `TeamID` to `UploadDocument` and support `team_id` on template documents.
+- Add `GetAccountIdentity`, `UpdateAccountIdentity` and signer-code-only `SetSignerLanguage`.
+- Document activity sorting, invitation delivery and opening events, and complete assignment and contract examples.
+- Reject credentials in resource queries, ambiguous OAuth callbacks and invalid required token values.
+
 ## [0.9.0] - 2026-12-08
 
 - Add `StopAutomaticReminders` for signer-code opt-out from automatic assignment and envelope reminders.

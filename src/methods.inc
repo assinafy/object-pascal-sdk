@@ -134,6 +134,19 @@ begin
     nil, nil, '', '', '', '');
 end;
 
+function TAssinafyClient.GetAccountIdentity(const AAccountId: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/customer', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.UpdateAccountIdentity(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/customer', aaAPI,
+    nil, Body, '', '', 'application/json', '');
+end;
+
 function TAssinafyClient.ListContracts(const AAccountId: string; Query: TStrings): TAssinafyResponse;
 begin
   Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/contracts', aaAPI,
@@ -177,12 +190,12 @@ begin
     Query, nil, '', '', '', '');
 end;
 
-function TAssinafyClient.UploadDocument(const AAccountId: string; const FileName: string; const ContentType: string): TAssinafyResponse;
+function TAssinafyClient.UploadDocument(const AAccountId: string; const FileName: string; const ContentType: string; const TeamID: string): TAssinafyResponse;
 begin
   RequireValue(FileName, 'File name');
   RequireValue(ContentType, 'File content type');
   Result := Call('POST', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/documents', aaAPI,
-    nil, nil, FileName, 'file', ContentType, '');
+    nil, nil, FileName, 'file', ContentType, '', '', False, TeamID);
 end;
 
 function TAssinafyClient.SearchDocuments(const AAccountId: string; Query: TStrings): TAssinafyResponse;
@@ -244,6 +257,13 @@ function TAssinafyClient.VerifyASignedDocument(const DocumentSignatureHash: stri
 begin
   Result := Call('GET', '/documents/' + PathValue(DocumentSignatureHash, 'DocumentSignatureHash') + '/verify', aaPublic,
     nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.MoveDocumentToTeam(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/team', aaAPI,
+    nil, Body, '', '', 'application/json', '');
 end;
 
 function TAssinafyClient.ListDocumentTags(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
@@ -403,6 +423,13 @@ function TAssinafyClient.RemoveDocumentFromEnvelope(const AAccountId: string; co
 begin
   Result := Call('DELETE', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/envelopes/' + PathValue(EnvelopeId, 'EnvelopeId') + '/documents/' + PathValue(DocumentId, 'DocumentId'), aaAPI,
     nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.MoveEnvelopeToTeam(const AAccountId: string; const EnvelopeId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/envelopes/' + PathValue(EnvelopeId, 'EnvelopeId') + '/team', aaAPI,
+    nil, Body, '', '', 'application/json', '');
 end;
 
 function TAssinafyClient.ListFields(const AAccountId: string; Query: TStrings): TAssinafyResponse;
@@ -729,6 +756,13 @@ begin
     nil, nil, '', '', '', SignerAccessCode);
 end;
 
+function TAssinafyClient.SetSignerLanguage(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/signers/language', aaSigner,
+    nil, Body, '', '', 'application/json', SignerAccessCode);
+end;
+
 function TAssinafyClient.StopAutomaticReminders(const SignerAccessCode: string): TAssinafyResponse;
 begin
   Result := Call('PUT', '/signers/stop-reminders', aaSigner,
@@ -837,6 +871,65 @@ function TAssinafyClient.DeleteTag(const AAccountId: string; const TagId: string
 begin
   Result := Call('DELETE', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/tags/' + PathValue(TagId, 'TagId'), aaAPI,
     Query, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.ListTeams(const AAccountId: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.CreateTeam(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('POST', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams', aaAPI,
+    nil, Body, '', '', 'application/json', '');
+end;
+
+function TAssinafyClient.UpdateTeam(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams/' + PathValue(TeamId, 'TeamId'), aaAPI,
+    nil, Body, '', '', 'application/json', '');
+end;
+
+function TAssinafyClient.DeleteTeam(const AAccountId: string; const TeamId: string; Query: TStrings): TAssinafyResponse;
+begin
+  Result := Call('DELETE', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams/' + PathValue(TeamId, 'TeamId'), aaAPI,
+    Query, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.MoveTeamContents(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams/' + PathValue(TeamId, 'TeamId') + '/move', aaAPI,
+    nil, Body, '', '', 'application/json', '');
+end;
+
+function TAssinafyClient.AddTeamMembers(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('POST', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams/' + PathValue(TeamId, 'TeamId') + '/members', aaAPI,
+    nil, Body, '', '', 'application/json', '');
+end;
+
+function TAssinafyClient.RemoveTeamMember(const AAccountId: string; const TeamId: string; const UserId: string): TAssinafyResponse;
+begin
+  Result := Call('DELETE', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/teams/' + PathValue(TeamId, 'TeamId') + '/members/' + PathValue(UserId, 'UserId'), aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.GetMemberCredentialReach(const AAccountId: string; const UserId: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/members/' + PathValue(UserId, 'UserId') + '/credentials', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.SetMemberCredentialReach(const AAccountId: string; const UserId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/members/' + PathValue(UserId, 'UserId') + '/credentials', aaAPI,
+    nil, Body, '', '', 'application/json', '');
 end;
 
 function TAssinafyClient.ListTemplates(const AAccountId: string; Query: TStrings): TAssinafyResponse;

@@ -33,6 +33,13 @@ DIRECT_CERTIFICATE_NOTE = (
     '`EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.'
 )
 SDK_OPERATION_NOTES = {
+    'GetUser': 'The current user can also be returned as `data.user` alongside `data.accounts`. '
+    "Read `JSONFind(Response.Data, 'user.id')`, falling back to `JSONFind(Response.Data, 'id')` "
+    'for the flat user object. Use `ListMyAccounts` for OAuth workspace discovery.',
+    'UploadDocument': 'Pass `TeamID` to send a separate `team_id` multipart field. An empty '
+    'argument omits it and makes the document visible to the whole workspace.',
+    'DeleteTeam': 'Omit `Query` to refuse deletion of a nonempty team. '
+    "Use `Query.Add('team_id=')` only to make its contents visible to the whole workspace.",
     'CreateAssignment': DIRECT_CERTIFICATE_NOTE,
     'EstimateAssignmentCost': DIRECT_CERTIFICATE_NOTE,
     'ScheduleAssignment': DIRECT_CERTIFICATE_NOTE,
@@ -43,6 +50,13 @@ SDK_OPERATION_NOTES = {
     'API key with `403 InsufficientScope`, so the SDK requires `Client.AccessToken` and never sends the API key.',
 }
 OVERRIDES = {
+    "Choose the signer's language": 'SetSignerLanguage',
+    "Get a member's credential reach": 'GetMemberCredentialReach',
+    "Set a member's credential reach": 'SetMemberCredentialReach',
+    'Move everything a team holds': 'MoveTeamContents',
+    'Move a document to a team': 'MoveDocumentToTeam',
+    'Move an envelope to a team': 'MoveEnvelopeToTeam',
+    'Remove a team member': 'RemoveTeamMember',
     "List a document's watchers": 'ListDocumentWatchers',
     "Set a document's watchers": 'SetDocumentWatchers',
     'Get notification history with delivery times': 'GetDocumentNotificationHistory',
@@ -159,9 +173,15 @@ def operations():
                 raise ValueError(f'Unsupported request media alternatives: {path}')
             file_field, media_type = '', ''
             custom_media = False
+            team_upload = False
             if 'multipart/form-data' in content:
                 multipart = content['multipart/form-data']
-                properties = resolve(multipart['schema']).get('properties', {})
+                schema = resolve(multipart['schema'])
+                properties = schema.get('properties', {}).copy()
+                if path == '/v1/accounts/{accountId}/documents' and 'team_id' in properties:
+                    if 'team_id' in schema.get('required', []) or resolve(properties.pop('team_id')).get('type') != 'string':
+                        raise ValueError(f'Expected optional string team_id: {path}')
+                    team_upload = True
                 if len(properties) != 1:
                     raise ValueError(f'Unsupported multipart fields: {path}')
                 file_field, file_schema = next(iter(properties.items()))
@@ -199,6 +219,8 @@ def operations():
                 args.append(('Query', 'TStrings', 'nil'))
             if custom_media:
                 args.append(('ContentType', 'string', repr(media_type)))
+            if team_upload:
+                args.append(('TeamID', 'string', "''"))
             if idempotency:
                 args.append(('IdempotencyKey', 'string', "''"))
             if name == 'DownloadCertifiedCopy':
@@ -210,7 +232,7 @@ def operations():
                 'signer': signer, 'content': content,
                 'file_field': file_field, 'media_type': media_type,
                 'required_body': body_spec.get('required', False),
-                'custom_media': custom_media, 'workspace_of': '', 'signer_of': '',
+                'custom_media': custom_media, 'team_upload': team_upload, 'workspace_of': '', 'signer_of': '',
                 'idempotency': idempotency, 'redirect': '302' in operation.get('responses', {}),
             }
             if signer and api and name in WORKSPACE_FIRST:
@@ -292,9 +314,11 @@ def generate_methods(ops):
         request_media = 'ContentType' if op['custom_media'] else media
         request_path = 'DownloadPath' if op['name'] == 'DownloadCertifiedCopy' else path_expression(op)
         impl.append(f"  Result := Call('{op['verb']}', {request_path}, {op['auth']},")
-        extra = ', IdempotencyKey' if op['idempotency'] else ", ''" if op['redirect'] else ''
-        if op['redirect']:
-            extra += ', True'
+        extra = ', IdempotencyKey' if op['idempotency'] else ''
+        if op['redirect'] or op['team_upload']:
+            extra = (extra or ", ''") + (', True' if op['redirect'] else ', False')
+        if op['team_upload']:
+            extra += ', TeamID'
         impl.append(f"    {'Query' if op['query'] else 'nil'}, {'Body' if op['body'] else 'nil'}, {'FileName' if op['file'] else chr(39)*2}, {field}, {request_media}, {'SignerAccessCode' if op['signer'] else chr(39)*2}{extra});")
         impl += ['end;', '']
         implementations.extend(impl)
@@ -327,6 +351,8 @@ def generate_methods(ops):
         if op['file']:
             checks.append(f"  Check(Fake.LastFile = FixtureFile, '{op['name']} file');")
             checks.append(f"  Check(Fake.LastFileField = {field}, '{op['name']} file field');")
+        if op['team_upload']:
+            checks.append("  Check(Fake.LastTeamID = 'TeamID', 'UploadDocument team');")
         if op['file'] or op['body']:
             checks.append(f"  Check(Fake.LastContentType = {media}, '{op['name']} content type');")
         if op['idempotency']:
@@ -392,6 +418,17 @@ def query_value(schema):
     return str(value)
 
 
+def payload_examples(content):
+    if 'examples' in content:
+        lines = []
+        for name, item in content['examples'].items():
+            item = resolve(item)
+            lines += [f"**{item.get('summary', name)}**", '', code(item['value'])]
+        return lines
+    value = content['example'] if 'example' in content else example(content.get('schema', {}))
+    return ['**Payload shape:**', '', code(value)]
+
+
 def generate_docs(ops):
     count = len({(op['verb'], op['path']) for op in ops})
     contracts = (f'Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. '
@@ -425,7 +462,8 @@ def generate_docs(ops):
         if op['content']:
             for media, content in op['content'].items():
                 schema = content.get('schema', {})
-                lines += ['', f"**Request: `{media}` ({'required' if op['required_body'] else 'optional'})**", '', code(resolve(schema)), '**Payload shape:**', '', code(example(schema))]
+                lines += ['', f"**Request: `{media}` ({'required' if op['required_body'] else 'optional'})**", '', code(resolve(schema))]
+                lines += payload_examples(content)
         else:
             lines += ['', '**Request body:** none.']
         for status, response in op['op'].get('responses', {}).items():
@@ -435,7 +473,7 @@ def generate_docs(ops):
                 schema = content.get('schema', {})
                 lines += ['', f'Content type: `{media}`', '', code(schema)]
                 if 'json' in media:
-                    lines += ['**Payload shape:**', '', code(example(schema))]
+                    lines += payload_examples(content)
                 else:
                     lines += ['Raw binary bytes; preserved without JSON decoding.']
             if response.get('headers'):
@@ -449,8 +487,8 @@ def generate_docs(ops):
                       '**Request headers:**', '', code(operation.get('parameters', []))]
             for media, content in resolve(operation['requestBody'])['content'].items():
                 schema = content.get('schema', {})
-                lines += ['', f'**Request: `{media}`**', '', code(schema),
-                          '**Payload shape:**', '', code(content.get('example', example(schema)))]
+                lines += ['', f'**Request: `{media}`**', '', code(schema)]
+                lines += payload_examples(content)
             for status, response in operation['responses'].items():
                 lines += ['', f"**Response `{status}`:** {resolve(response).get('description', '')}"]
     schemas = ['# Payload schemas', '', 'Complete shared request and response schemas from the '

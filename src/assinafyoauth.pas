@@ -158,9 +158,9 @@ begin
       raise EAssinafyInputError.Create('OAuth callback state does not match');
     if Seen.Values['iss'] <> Issuer then
       raise EAssinafyInputError.Create('OAuth callback issuer does not match');
-    if (Seen.Values['code'] <> '') = (Seen.Values['error'] <> '') then
+    if (Seen.IndexOfName('code') >= 0) = (Seen.IndexOfName('error') >= 0) then
       raise EAssinafyInputError.Create('OAuth callback requires exactly one code or error');
-    if Seen.Values['error'] <> '' then
+    if Seen.IndexOfName('error') >= 0 then
       raise EAssinafyInputError.Create('OAuth authorization failed: ' + Seen.Values['error']);
     Result := Seen.Values['code'];
     RequireValue(Result, 'Authorization code');
@@ -173,22 +173,27 @@ procedure ValidateTokenResponse(Response: TAssinafyResponse; RequireRefresh: Boo
 var
   Obj: TJSONObject;
   Value: TJSONData;
+  function ValidToken(const Name: string): Boolean;
+  var Field: TJSONData; Token: UTF8String; C: AnsiChar;
+  begin
+    Field := JSONFind(Obj, Name);
+    if JSONKind(Field) <> jtString then Exit(False);
+    Token := JSONString(Field);
+    for C in Token do
+      if (Ord(C) <= 32) or (Ord(C) = 127) then Exit(False);
+    Result := Token <> '';
+  end;
 begin
   if not (Response.JSON is TJSONObject) then
     raise EAssinafyProtocolError.Create('OAuth token response must be an object', Response);
   Obj := TJSONObject(Response.JSON);
-  Value := JSONFind(Obj, 'access_token');
-  if (Value = nil) or (JSONKind(Value) <> jtString) or (JSONString(Value) = '') then
+  if not ValidToken('access_token') then
     raise EAssinafyProtocolError.Create('OAuth response is missing an access token', Response);
   Value := JSONFind(Obj, 'token_type');
   if (Value = nil) or (JSONKind(Value) <> jtString) or not SameText(JSONString(Value), 'Bearer') then
     raise EAssinafyProtocolError.Create('OAuth token type must be Bearer', Response);
-  if RequireRefresh then
-  begin
-    Value := JSONFind(Obj, 'refresh_token');
-    if (Value = nil) or (JSONKind(Value) <> jtString) or (JSONString(Value) = '') then
-      raise EAssinafyProtocolError.Create('OAuth refresh response is missing its replacement refresh token', Response);
-  end;
+  if RequireRefresh and not ValidToken('refresh_token') then
+    raise EAssinafyProtocolError.Create('OAuth refresh response is missing its replacement refresh token', Response);
 end;
 
 function ClientBody(const Config: TAssinafyOAuthConfig): TJSONObject;

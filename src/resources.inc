@@ -40,6 +40,10 @@
     function DecideSignerIdentityReview(const DocumentId: string; const AssignmentId: string; const SignerId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/documents/{documentId}/signer-capacities; payloads: docs/API.md#getsignercapacities
     function GetSignerCapacities(const DocumentId: string): TAssinafyResponse;
+    // GET /v1/accounts/{accountId}/customer; payloads: docs/API.md#getaccountidentity
+    function GetAccountIdentity(const AAccountId: string): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/customer; payloads: docs/API.md#updateaccountidentity
+    function UpdateAccountIdentity(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/contracts; payloads: docs/API.md#listcontracts
     function ListContracts(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/documents/{documentId}/contract; payloads: docs/API.md#getdocumentcontract
@@ -55,7 +59,7 @@
     // GET /v1/accounts/{accountId}/documents; payloads: docs/API.md#listdocuments
     function ListDocuments(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // POST /v1/accounts/{accountId}/documents; payloads: docs/API.md#uploaddocument
-    function UploadDocument(const AAccountId: string; const FileName: string; const ContentType: string = 'application/pdf'): TAssinafyResponse;
+    function UploadDocument(const AAccountId: string; const FileName: string; const ContentType: string = 'application/pdf'; const TeamID: string = ''): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/documents/search; payloads: docs/API.md#searchdocuments
     function SearchDocuments(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // GET /v1/documents/statuses; payloads: docs/API.md#listdocumentstatuses
@@ -76,6 +80,8 @@
     function DownloadDocumentArtifactAsSigner(const DocumentId: string; const ArtifactName: string; const SignerAccessCode: string): TAssinafyResponse;
     // GET /v1/documents/{documentSignatureHash}/verify; payloads: docs/API.md#verifyasigneddocument
     function VerifyASignedDocument(const DocumentSignatureHash: string): TAssinafyResponse;
+    // PUT /v1/documents/{documentId}/team; payloads: docs/API.md#movedocumenttoteam
+    function MoveDocumentToTeam(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/documents/{documentId}/tags; payloads: docs/API.md#listdocumenttags
     function ListDocumentTags(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
     // PUT /v1/accounts/{accountId}/documents/{documentId}/tags; payloads: docs/API.md#replacedocumenttags
@@ -126,6 +132,8 @@
     function AddDocumentToEnvelope(const AAccountId: string; const EnvelopeId: string; Body: TJSONData): TAssinafyResponse;
     // DELETE /v1/accounts/{accountId}/envelopes/{envelopeId}/documents/{documentId}; payloads: docs/API.md#removedocumentfromenvelope
     function RemoveDocumentFromEnvelope(const AAccountId: string; const EnvelopeId: string; const DocumentId: string): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/team; payloads: docs/API.md#moveenvelopetoteam
+    function MoveEnvelopeToTeam(const AAccountId: string; const EnvelopeId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/fields; payloads: docs/API.md#listfields
     function ListFields(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // POST /v1/accounts/{accountId}/fields; payloads: docs/API.md#createfield
@@ -226,6 +234,8 @@
     function ConfirmSignerData(const DocumentId: string; const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
     // PUT /v1/signers/accept-terms; payloads: docs/API.md#acceptterms
     function AcceptTerms(const SignerAccessCode: string): TAssinafyResponse;
+    // PUT /v1/signers/language; payloads: docs/API.md#setsignerlanguage
+    function SetSignerLanguage(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
     // PUT /v1/signers/stop-reminders; payloads: docs/API.md#stopautomaticreminders
     function StopAutomaticReminders(const SignerAccessCode: string): TAssinafyResponse;
     // POST /v1/signature; payloads: docs/API.md#uploadsignatureimage
@@ -260,6 +270,24 @@
     function UpdateTag(const AAccountId: string; const TagId: string; Body: TJSONData): TAssinafyResponse;
     // DELETE /v1/accounts/{accountId}/tags/{tagId}; payloads: docs/API.md#deletetag
     function DeleteTag(const AAccountId: string; const TagId: string; Query: TStrings = nil): TAssinafyResponse;
+    // GET /v1/accounts/{accountId}/teams; payloads: docs/API.md#listteams
+    function ListTeams(const AAccountId: string): TAssinafyResponse;
+    // POST /v1/accounts/{accountId}/teams; payloads: docs/API.md#createteam
+    function CreateTeam(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/teams/{teamId}; payloads: docs/API.md#updateteam
+    function UpdateTeam(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+    // DELETE /v1/accounts/{accountId}/teams/{teamId}; payloads: docs/API.md#deleteteam
+    function DeleteTeam(const AAccountId: string; const TeamId: string; Query: TStrings = nil): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/teams/{teamId}/move; payloads: docs/API.md#moveteamcontents
+    function MoveTeamContents(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+    // POST /v1/accounts/{accountId}/teams/{teamId}/members; payloads: docs/API.md#addteammembers
+    function AddTeamMembers(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+    // DELETE /v1/accounts/{accountId}/teams/{teamId}/members/{userId}; payloads: docs/API.md#removeteammember
+    function RemoveTeamMember(const AAccountId: string; const TeamId: string; const UserId: string): TAssinafyResponse;
+    // GET /v1/accounts/{accountId}/members/{userId}/credentials; payloads: docs/API.md#getmembercredentialreach
+    function GetMemberCredentialReach(const AAccountId: string; const UserId: string): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/members/{userId}/credentials; payloads: docs/API.md#setmembercredentialreach
+    function SetMemberCredentialReach(const AAccountId: string; const UserId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/templates; payloads: docs/API.md#listtemplates
     function ListTemplates(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // POST /v1/accounts/{accountId}/templates/{templateId}/documents; payloads: docs/API.md#createdocumentfromtemplate

@@ -152,6 +152,20 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/signer-capacities', 'GetSignerCapacities URL');
   Check(Fake.LastAuth = 'bearer', 'GetSignerCapacities authentication');
 
+  Response := Client.GetAccountIdentity('');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'GetAccountIdentity verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/customer', 'GetAccountIdentity URL');
+  Check(Fake.LastAuth = 'bearer', 'GetAccountIdentity authentication');
+
+  Response := Client.UpdateAccountIdentity('', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'UpdateAccountIdentity verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/customer', 'UpdateAccountIdentity URL');
+  Check(Fake.LastAuth = 'bearer', 'UpdateAccountIdentity authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'UpdateAccountIdentity body');
+  Check(Fake.LastContentType = 'application/json', 'UpdateAccountIdentity content type');
+
   TestQuery.Clear;
   TestQuery.Add('status=draft');
   TestQuery.Add('counterparty=<string>');
@@ -224,13 +238,14 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents?status=%3Cstring%3E&envelope_id=%3Cstring%3E&method=virtual&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'ListDocuments URL');
   Check(Fake.LastAuth = 'bearer', 'ListDocuments authentication');
 
-  Response := Client.UploadDocument('', FixtureFile, 'application/pdf');
+  Response := Client.UploadDocument('', FixtureFile, 'application/pdf', 'TeamID');
   Response.Free;
   Check(Fake.LastMethod = 'POST', 'UploadDocument verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents', 'UploadDocument URL');
   Check(Fake.LastAuth = 'bearer', 'UploadDocument authentication');
   Check(Fake.LastFile = FixtureFile, 'UploadDocument file');
   Check(Fake.LastFileField = 'file', 'UploadDocument file field');
+  Check(Fake.LastTeamID = 'TeamID', 'UploadDocument team');
   Check(Fake.LastContentType = 'application/pdf', 'UploadDocument content type');
 
   TestQuery.Clear;
@@ -307,6 +322,14 @@
   Check(Fake.LastMethod = 'GET', 'VerifyASignedDocument verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentSignatureHash/verify', 'VerifyASignedDocument URL');
   Check(Fake.LastAuth = 'public', 'VerifyASignedDocument authentication');
+
+  Response := Client.MoveDocumentToTeam('DocumentId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'MoveDocumentToTeam verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/team', 'MoveDocumentToTeam URL');
+  Check(Fake.LastAuth = 'bearer', 'MoveDocumentToTeam authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'MoveDocumentToTeam body');
+  Check(Fake.LastContentType = 'application/json', 'MoveDocumentToTeam content type');
 
   Response := Client.ListDocumentTags('', 'DocumentId');
   Response.Free;
@@ -487,6 +510,14 @@
   Check(Fake.LastMethod = 'DELETE', 'RemoveDocumentFromEnvelope verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/envelopes/EnvelopeId/documents/DocumentId', 'RemoveDocumentFromEnvelope URL');
   Check(Fake.LastAuth = 'bearer', 'RemoveDocumentFromEnvelope authentication');
+
+  Response := Client.MoveEnvelopeToTeam('', 'EnvelopeId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'MoveEnvelopeToTeam verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/envelopes/EnvelopeId/team', 'MoveEnvelopeToTeam URL');
+  Check(Fake.LastAuth = 'bearer', 'MoveEnvelopeToTeam authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'MoveEnvelopeToTeam body');
+  Check(Fake.LastContentType = 'application/json', 'MoveEnvelopeToTeam content type');
 
   TestQuery.Clear;
   TestQuery.Add('include_inactive=false');
@@ -859,6 +890,14 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/accept-terms?signer-access-code=SignerAccessCode', 'AcceptTerms URL');
   Check(Fake.LastAuth = 'signer', 'AcceptTerms authentication');
 
+  Response := Client.SetSignerLanguage('SignerAccessCode', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'SetSignerLanguage verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/language?signer-access-code=SignerAccessCode', 'SetSignerLanguage URL');
+  Check(Fake.LastAuth = 'signer', 'SetSignerLanguage authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'SetSignerLanguage body');
+  Check(Fake.LastContentType = 'application/json', 'SetSignerLanguage content type');
+
   Response := Client.StopAutomaticReminders('SignerAccessCode');
   Response.Free;
   Check(Fake.LastMethod = 'PUT', 'StopAutomaticReminders verb');
@@ -996,6 +1035,72 @@
   Check(Fake.LastMethod = 'DELETE', 'DeleteTag verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/tags/TagId?force=false', 'DeleteTag URL');
   Check(Fake.LastAuth = 'bearer', 'DeleteTag authentication');
+
+  Response := Client.ListTeams('');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'ListTeams verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams', 'ListTeams URL');
+  Check(Fake.LastAuth = 'bearer', 'ListTeams authentication');
+
+  Response := Client.CreateTeam('', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'POST', 'CreateTeam verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams', 'CreateTeam URL');
+  Check(Fake.LastAuth = 'bearer', 'CreateTeam authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'CreateTeam body');
+  Check(Fake.LastContentType = 'application/json', 'CreateTeam content type');
+
+  Response := Client.UpdateTeam('', 'TeamId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'UpdateTeam verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams/TeamId', 'UpdateTeam URL');
+  Check(Fake.LastAuth = 'bearer', 'UpdateTeam authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'UpdateTeam body');
+  Check(Fake.LastContentType = 'application/json', 'UpdateTeam content type');
+
+  TestQuery.Clear;
+  TestQuery.Add('team_id=<string>');
+  Response := Client.DeleteTeam('', 'TeamId', TestQuery);
+  Response.Free;
+  Check(Fake.LastMethod = 'DELETE', 'DeleteTeam verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams/TeamId?team_id=%3Cstring%3E', 'DeleteTeam URL');
+  Check(Fake.LastAuth = 'bearer', 'DeleteTeam authentication');
+
+  Response := Client.MoveTeamContents('', 'TeamId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'MoveTeamContents verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams/TeamId/move', 'MoveTeamContents URL');
+  Check(Fake.LastAuth = 'bearer', 'MoveTeamContents authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'MoveTeamContents body');
+  Check(Fake.LastContentType = 'application/json', 'MoveTeamContents content type');
+
+  Response := Client.AddTeamMembers('', 'TeamId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'POST', 'AddTeamMembers verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams/TeamId/members', 'AddTeamMembers URL');
+  Check(Fake.LastAuth = 'bearer', 'AddTeamMembers authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'AddTeamMembers body');
+  Check(Fake.LastContentType = 'application/json', 'AddTeamMembers content type');
+
+  Response := Client.RemoveTeamMember('', 'TeamId', 'UserId');
+  Response.Free;
+  Check(Fake.LastMethod = 'DELETE', 'RemoveTeamMember verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/teams/TeamId/members/UserId', 'RemoveTeamMember URL');
+  Check(Fake.LastAuth = 'bearer', 'RemoveTeamMember authentication');
+
+  Response := Client.GetMemberCredentialReach('', 'UserId');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'GetMemberCredentialReach verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/members/UserId/credentials', 'GetMemberCredentialReach URL');
+  Check(Fake.LastAuth = 'bearer', 'GetMemberCredentialReach authentication');
+
+  Response := Client.SetMemberCredentialReach('', 'UserId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'SetMemberCredentialReach verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/members/UserId/credentials', 'SetMemberCredentialReach URL');
+  Check(Fake.LastAuth = 'bearer', 'SetMemberCredentialReach authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'SetMemberCredentialReach body');
+  Check(Fake.LastContentType = 'application/json', 'SetMemberCredentialReach content type');
 
   TestQuery.Clear;
   TestQuery.Add('search=<string>');

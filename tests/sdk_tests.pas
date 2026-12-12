@@ -12,7 +12,7 @@ uses
 type
   TFakeTransport = class(TAssinafyTransport)
   public
-    LastMethod, LastURL, LastAuth, LastFile, LastFileField, LastContentType, LastIdempotencyKey: string;
+    LastMethod, LastURL, LastAuth, LastFile, LastFileField, LastContentType, LastIdempotencyKey, LastTeamID: string;
     LastBody: RawByteString;
     NextStatus, Calls: Integer;
     NextBody: RawByteString;
@@ -44,6 +44,7 @@ begin
   LastURL := Request.URL;
   LastFile := Request.FileName;
   LastFileField := Request.FileField;
+  LastTeamID := Request.TeamID;
   LastBody := Request.Body;
   LastContentType := Request.ContentType;
   LastAuth := 'public';
@@ -113,6 +114,12 @@ begin
       27: begin Response := Client.CreateEnvelope('', TestBody, 'key' + #13#10 + 'Injected: value'); Response.Free; end;
       28: begin Response := Client.UploadSignatureImage('code', FixtureFile, nil, 'text/html'); Response.Free; end;
       29: begin Response := Client.StopAutomaticReminders(''); Response.Free; end;
+      30: begin Response := Client.SetSignerLanguage('', TestBody); Response.Free; end;
+      31: begin Response := Client.UploadDocument('', FixtureFile, 'application/pdf', '  '); Response.Free; end;
+      32: begin TestQuery.Clear; TestQuery.Add('access_token=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
+      33: begin TestQuery.Clear; TestQuery.Add('X-Api-Key=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
+      34: begin TestQuery.Clear; TestQuery.Add('refresh_token=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
+      35: begin TestQuery.Clear; TestQuery.Add('api_key=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
     end;
     raise Exception.Create(Name + ': expected input error');
   except
@@ -173,6 +180,12 @@ begin
   finally
     Response.Free;
   end;
+  Fake.NextBody := '{"data":{"user":{"id":"member"},"accounts":[]}}';
+  Response := Client.GetUser;
+  try
+    Check(JSONString(JSONFind(Response.Data, 'user.id')) = 'member', 'Current user ID retained');
+    Check(JSONKind(JSONFind(Response.Data, 'accounts')) = jtArray, 'Current user accounts retained');
+  finally Response.Free; end;
   Fake.NextBody := '{"access_token":"access","refresh_token":"refresh","token_type":"Bearer"}';
   Response := Client.ExchangeOAuthToken(TestBody);
   try Check(Response.Data = Response.JSON, 'Flat OAuth response preserved'); finally Response.Free; end;
@@ -469,7 +482,9 @@ end;
 
 procedure TestOAuth;
 const
-  InvalidRefreshBodies: array[0..2] of string = (
+  InvalidRefreshBodies: array[0..4] of string = (
+    '{"access_token":"  ","refresh_token":"rotated","token_type":"Bearer"}',
+    '{"access_token":"new-access","refresh_token":"bad\nvalue","token_type":"Bearer"}',
     '{"access_token":"new-access","token_type":"Bearer"}',
     '{"access_token":"new-access","refresh_token":null,"token_type":"Bearer"}',
     '{"access_token":"new-access","refresh_token":"rotated","token_type":"wrong-type"}');
@@ -537,6 +552,9 @@ begin
     Callback.Add('error=access_denied');
     try ValidateOAuthCallback(Callback, 'state'); raise Exception.Create('Code and error accepted');
     except on E: EAssinafyInputError do Check(True, 'Ambiguous callback rejected'); end;
+    Callback[3] := 'error=';
+    try ValidateOAuthCallback(Callback, 'state'); raise Exception.Create('Code with an empty error accepted');
+    except on E: EAssinafyInputError do Check(True, 'Empty error alongside code rejected'); end;
   finally Callback.Free; end;
   Config.Issuer := 'https://auth-sandbox.assinafy.com.br';
   Config.Resource := 'https://sandbox.assinafy.com.br:443/';
@@ -939,7 +957,7 @@ begin
       Check(Fake.LastBody = JSONText(Body), Method + ' scheduled assignment payload retained');
       EnvelopeBody := JSONObj(['name', 'Envelope', 'max_total_credits', 1.5,
         'signers', JSONArr([JSONObj(['id', 'signer', 'verification_method', Method,
-          'notification_methods', JSONArr([Channel]), 'embedded', True])]),
+          'notification_methods', JSONArr([Channel]), 'embedded', Method = Channel])]),
         'documents', JSONArr([JSONObj(['id', 'document', 'method', 'virtual',
           'signer_ids', JSONArr(['signer'])])])]);
       try
@@ -1055,7 +1073,7 @@ begin
     Response := Client.GetDocument('doc/with space');
     Response.Free;
     Check(Pos('doc%2Fwith%20space', Fake.LastURL) > 0, 'Path segments encoded');
-    for I := 1 to 29 do ExpectInputError('Input ' + IntToStr(I), I);
+    for I := 1 to 35 do ExpectInputError('Input ' + IntToStr(I), I);
     TestResponses;
     TestAuthenticationAndURLs;
     TestUploadLimits;

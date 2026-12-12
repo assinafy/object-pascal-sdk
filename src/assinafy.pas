@@ -9,7 +9,7 @@ uses
   Classes, SysUtils, AssinafyJson, AssinafyHttp;
 
 const
-  AssinafyVersion = '0.9.0';
+  AssinafyVersion = '0.10.0';
   AssinafyProductionURL = 'https://api.assinafy.com.br/v1';
   AssinafySandboxURL = 'https://sandbox.assinafy.com.br/v1';
 
@@ -28,7 +28,7 @@ type
     function Call(const Method, Path: string; Auth: TAssinafyAuth;
       Query: TStrings; Body: TJSONData; const FileName, FileField, ContentType,
       SignerAccessCode: string; const IdempotencyKey: string = '';
-      AllowRedirect: Boolean = False): TAssinafyResponse;
+      AllowRedirect: Boolean = False; const TeamID: string = ''): TAssinafyResponse;
   public
     constructor Create(const AAPIKey: string = ''; const AAccountID: string = '';
       const ABaseURL: string = AssinafyProductionURL; Transport: TAssinafyTransport = nil);
@@ -135,14 +135,15 @@ end;
 function TAssinafyClient.Call(const Method, Path: string; Auth: TAssinafyAuth;
   Query: TStrings; Body: TJSONData; const FileName, FileField, ContentType,
   SignerAccessCode: string; const IdempotencyKey: string;
-  AllowRedirect: Boolean): TAssinafyResponse;
+  AllowRedirect: Boolean; const TeamID: string): TAssinafyResponse;
 var
   Request: TAssinafyRequest;
   Headers: TStringList;
-  Params, Token: string;
+  Params, Token, QueryName: string;
   I: Integer;
 begin
   if FTimeoutMS <= 0 then raise EAssinafyInputError.Create('TimeoutMS must be positive');
+  if TeamID <> '' then RequireValue(TeamID, 'Team ID');
   Headers := TStringList.Create;
   Result := nil;
   try
@@ -157,9 +158,12 @@ begin
       Params := EncodeQuery(Query);
       if Query <> nil then
         for I := 0 to Query.Count - 1 do
-          if (LowerCase(Query.Names[I]) = 'access-token') or
-             (LowerCase(Query.Names[I]) = 'signer-access-code') then
+        begin
+          QueryName := StringReplace(LowerCase(Query.Names[I]), '_', '-', [rfReplaceAll]);
+          if (QueryName = 'access-token') or (QueryName = 'signer-access-code') or
+             (QueryName = 'api-key') or (QueryName = 'x-api-key') or (QueryName = 'refresh-token') then
             raise EAssinafyInputError.Create('Pass authentication through the SDK credential parameters');
+        end;
       // Signer-code routes send only the code; workspace access to routes that
       // also accept workspace credentials uses the separate *AsWorkspace methods.
       if Auth in [aaSigner, aaSignerOrAPI] then
@@ -192,6 +196,7 @@ begin
       if Body <> nil then Request.Body := JSONText(Body);
       Request.FileName := FileName;
       Request.FileField := FileField;
+      Request.TeamID := TeamID;
       Request.ContentType := ContentType;
       Request.TimeoutMS := FTimeoutMS;
       Request.CAFile := FCAFile;

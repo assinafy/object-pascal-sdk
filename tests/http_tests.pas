@@ -13,6 +13,82 @@ begin
   if not Condition then raise Exception.Create(MessageText);
 end;
 
+procedure TestWorkspace(Client: TAssinafyClient);
+var
+  Response: TAssinafyResponse;
+  Body: TJSONObject;
+  TeamID: string;
+  Term: Int64;
+  Query: TStringList;
+begin
+  Response := Client.GetAccountIdentity('');
+  try Check(JSONKind(JSONFind(Response.Data, 'address.line1')) = jtNull, 'Identity nullable address');
+  finally Response.Free; end;
+  Body := JSONObj(['name', 'Example BR']);
+  try Client.UpdateAccountIdentity('', Body).Free; finally Body.Free; end;
+  Body := JSONObj(['name', 'Legal', 'visibility', 'sender']);
+  try
+    Response := Client.CreateTeam('', Body);
+    try TeamID := JSONString(JSONFind(Response.Data, 'id')); finally Response.Free; end;
+  finally Body.Free; end;
+  Body := JSONObj(['name', 'Legal BR']);
+  try Client.UpdateTeam('', TeamID, Body).Free; finally Body.Free; end;
+  Response := Client.ListTeams('');
+  try Check(JSONString(JSONFind(TJSONArray(Response.Data).Items[0], 'name')) = 'Legal BR', 'Renamed team');
+  finally Response.Free; end;
+  Body := JSONObj(['user_ids', JSONArr(['member'])]);
+  try
+    Response := Client.AddTeamMembers('', TeamID, Body);
+    try Check(JSONString(JSONFind(Response.Data, 'team.id')) = TeamID, 'Member added to team');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Response := Client.GetMemberCredentialReach('', 'member');
+  try Check(not JSONBoolean(JSONFind(Response.Data, 'api_key')), 'Member credential scope');
+  finally Response.Free; end;
+  Body := JSONObj(['api_key', False, 'oauth_grants', JSONObj(['grant', False])]);
+  try Client.SetMemberCredentialReach('', 'member', Body).Free; finally Body.Free; end;
+  Body := JSONObj(['team_id', TeamID]);
+  try Client.MoveDocumentToTeam('document', Body).Free; finally Body.Free; end;
+  Body := JSONObj(['team_id', nil]);
+  try
+    Client.MoveEnvelopeToTeam('', 'envelope', Body).Free;
+    Client.RemoveTeamMember('', TeamID, 'member').Free;
+    try
+      Client.DeleteTeam('', TeamID).Free;
+      raise Exception.Create('Team deletion should fail without a destination');
+    except on E: EAssinafyAPIError do Check(E.StatusCode = 409, 'Nonempty team conflict'); end;
+    Response := Client.MoveTeamContents('', TeamID, Body);
+    try Check(JSONInteger(JSONFind(Response.Data, 'documents')) = 1, 'Team contents moved');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Query := TStringList.Create;
+  try
+    Query.Add('team_id=');
+    Response := Client.DeleteTeam('', TeamID, Query);
+    try Check(JSONBoolean(JSONFind(Response.Data, 'deleted')), 'Team deleted');
+    finally Response.Free; end;
+  finally Query.Free; end;
+  Response := Client.ListTeams('');
+  try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Team absent');
+  finally Response.Free; end;
+  Body := JSONObj(['end_date', '2031-01-01', 'auto_renew', False]);
+  try Client.SetDocumentContract('', 'document', Body).Free; finally Body.Free; end;
+  Response := Client.GetDocumentContract('', 'document');
+  try Term := JSONInteger(JSONFind(Response.Data, 'term')); finally Response.Free; end;
+  Body := JSONObj(['term', Term, 'end_date', '2032-01-01']);
+  try
+    Response := Client.RenewDocumentContract('', 'document', Body);
+    try Check(JSONInteger(JSONFind(Response.Data, 'term')) = Term + 1, 'Contract renewal');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Body := JSONObj(['reason', 'Complete']);
+  try
+    Response := Client.TerminateDocumentContract('', 'document', Body);
+    try Check(JSONString(JSONFind(Response.Data, 'status')) = 'terminated', 'Contract termination');
+    finally Response.Free; end;
+  finally Body.Free; end;
+end;
+
 var
   Client, TLSClient: TAssinafyClient;
   Response: TAssinafyResponse;
@@ -35,6 +111,7 @@ begin
   Body := JSONObj(['name', 'João 😀 & space', 'enabled', False]);
   Query := TStringList.Create;
   try
+    TestWorkspace(Client);
     Response := Client.GetAccount('');
     try
       Check(JSONString(JSONFind(Response.Data, 'key')) = 'test-key', 'API key reaches HTTP server');
@@ -122,6 +199,12 @@ begin
     finally FlowBody.Free; end;
     Response := Client.GetDocumentAsSigner('document', Mode);
     Response.Free;
+    FlowBody := JSONObj(['language', 'en']);
+    try
+      Response := Client.SetSignerLanguage(Mode, FlowBody);
+      try Check(JSONString(JSONFind(Response.Data, 'language')) = 'en', 'Saved signer language');
+      finally Response.Free; end;
+    finally FlowBody.Free; end;
     Response := Client.StopAutomaticReminders(Mode);
     try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Signer reminder opt-out response');
     finally Response.Free; end;
@@ -137,7 +220,7 @@ begin
     Response := Client.DeleteDocument('unassigned', Query);
     try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Conditional document deletion response');
     finally Response.Free; end;
-    FlowBody := JSONObj(['name', 'template document']);
+    FlowBody := JSONObj(['name', 'template document', 'team_id', 'legal']);
     try
       Response := Client.CreateDocumentFromTemplate('account', 'template', FlowBody, 'template-key');
       Response.Free;
@@ -211,9 +294,11 @@ begin
       Check(JSONBoolean(JSONFind(Response.Data, 'valid_file')), 'Multipart binary bytes');
       Check(JSONString(JSONFind(Response.Data, 'file_name')) = 'fixture.pdf', 'Multipart filename retained');
       Check(JSONString(JSONFind(Response.Data, 'file_media')) = 'application/pdf', 'Document part content type');
+      Check(JSONFind(Response.Data, 'team_id') = nil, 'Default upload omits team');
     finally Response.Free; end;
-    Response := Client.UploadDocument('account', ParamStr(2), 'application/vnd.oasis.opendocument.text');
+    Response := Client.UploadDocument('account', ParamStr(2), 'application/vnd.oasis.opendocument.text', 'team+1');
     try
+      Check(JSONString(JSONFind(Response.Data, 'team_id')) = 'team+1', 'Multipart team ID');
       Check(JSONString(JSONFind(Response.Data, 'file_media')) = 'application/vnd.oasis.opendocument.text', 'Office document part content type');
       Check(JSONBoolean(JSONFind(Response.Data, 'valid_file')), 'Office media type preserves upload snapshot');
     finally Response.Free; end;

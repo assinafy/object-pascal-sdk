@@ -91,8 +91,7 @@ for path in ROOT.rglob('*'):
     text = path.read_text(encoding='utf-8')
     require(all(line.rstrip() == line for line in text.splitlines()), f'Trailing whitespace: {path}')
     if path.suffix in {'.md', '.json', '.pas', '.inc'}:
-        for address in re.findall(r'[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}', text):
-            domain = address.rsplit('@', 1)[1]
+        for domain in re.findall(r'[\w.+-]+(?:@|%40)((?:[\w-]+\.)+[A-Za-z]{2,})', text):
             require(domain in {'example.com', 'example.net', 'example.org'} or domain.endswith(('.example.com', '.example.net', '.example.org', '.example')), f'Use reserved email domain in {path}')
     if path.name not in {'openapi.json', 'API.md', 'SCHEMAS.md'}:
         require(not re.search(r'\bstaging\b', text, re.IGNORECASE), f'Internal environment reference in {path}')

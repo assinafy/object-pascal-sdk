@@ -86,6 +86,9 @@ begin
           '"; filename="' + QuotedMultipart(ExtractFileName(Request.FileName)) + '"' + #13#10 +
           'Content-Type: ' + ContentType + #13#10#13#10);
         if Length(Payload) > 0 then Source.WriteBuffer(Payload[1], Length(Payload));
+        if Request.TeamID <> '' then
+          WriteText(#13#10 + '--' + Boundary + #13#10 +
+            'Content-Disposition: form-data; name="team_id"' + #13#10#13#10 + Request.TeamID);
         WriteText(#13#10 + '--' + Boundary + '--' + #13#10);
         ContentType := 'multipart/form-data; boundary="' + Boundary + '"';
         Payload := '';

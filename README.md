@@ -37,7 +37,7 @@ OAuthClient := TAssinafyClient.Create;
 OAuthClient.AccessToken := GetEnvironmentVariable('ASSINAFY_ACCESS_TOKEN');
 ```
 
-Métodos públicos omitem credenciais. Métodos de signatário enviam somente o `signer-access-code`; use `ListSignerDocumentsAsWorkspace` e `SearchSignerDocumentsAsWorkspace` quando a mesma rota precisar de credenciais do workspace.
+Não passe chaves ou tokens pela query. Métodos públicos omitem credenciais. Métodos de signatário enviam somente o `signer-access-code`; use `ListSignerDocumentsAsWorkspace` e `SearchSignerDocumentsAsWorkspace` quando a mesma rota precisar de credenciais do workspace.
 
 `GetDocument`, downloads de documento/página/miniatura e validação de campos mantêm a autenticação do workspace; suas variantes `AsSigner` exigem o código e omitem credenciais do workspace. `DownloadSignerDocumentArtifact` exige `SignerAccessCode`.
 
@@ -46,7 +46,7 @@ Métodos públicos omitem credenciais. Métodos de signatário enviam somente o 
 1. Envie um PDF, DOC, DOCX ou ODT de até 25 MiB/2.000 páginas e guarde seu ID; arquivos Office são convertidos em PDF. `UploadDocument` aceita `ContentType` opcional, mantendo `application/pdf` por padrão. Uma atribuição `virtual` pode ser criada durante o processamento; `collect` exige `metadata_ready` para posicionar campos.
 2. Crie ou reutilize signatários. Guarde seus IDs e informe CPF/CNPJ em `government_id` quando o método exigir.
 3. Escolha verificação e notificação, estime o custo e confira `has_sufficient_resources`.
-4. Crie a atribuição. Preserve etapas contíguas; entregue cada URL de assinatura apenas ao destinatário correto e nunca a registre em logs.
+4. Crie a atribuição com etapas contíguas. Em `signing_urls`, o link de e-mail permite solicitar o reenvio do convite. Para WhatsApp ou assinatura incorporada, `url` é nulo. O campo `signing_urls` pode faltar para membros com acesso somente de leitura. Nunca registre os links em logs.
 5. Acompanhe webhooks/estado até conclusão, rejeição ou expiração; `CancelDocument` cancela um documento pendente e preserva arquivos e histórico. Baixe os artefatos disponíveis; prefira `pades` para manter assinaturas ICP-Brasil.
 
 ```pascal
@@ -61,11 +61,11 @@ try
 finally SignerBody.Free; end;
 
 AssignmentBody := JSONObj(['method', 'virtual']);
-JSONAdd(AssignmentBody, 'signers', JSONArr([
-  JSONObj(['id', SignerID, 'verification_method', 'Email',
-    'notification_methods', JSONArr(['Email'])])
-]));
 try
+  JSONAdd(AssignmentBody, 'signers', JSONArr([
+    JSONObj(['id', SignerID, 'verification_method', 'Email',
+      'notification_methods', JSONArr(['Email'])])
+  ]));
   Response := Client.EstimateAssignmentCost(DocumentID, AssignmentBody);
   try
     if not JSONBoolean(JSONFind(Response.Data, 'has_sufficient_resources')) then
@@ -87,7 +87,9 @@ finally AssignmentBody.Free; end;
 
 Envie exatamente um canal. A API pode inferi-lo quando omitido. A1/A3 ocorre na página de assinatura da Assinafy; o SDK não inventa nem transporta a cerimônia do dispositivo. `collect` com certificado é rejeitado antes da rede. Templates aceitam certificado somente quando não geram campos de signatário.
 
-Antes de assinar, confirme os dados com `ConfirmSignerData`, registre a aceitação dos termos e valide o OTP com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`; a assinatura concluída preserva a imagem daquele momento. O limite do SDK é 25 MiB por imagem.
+Antes da verificação, o signatário pode escolher o idioma com `SetSignerLanguage(SignerAccessCode, Body)` e `{"language":"en"}` ou `{"language":"pt-BR"}`. A escolha vale para a página e as próximas mensagens no workspace.
+
+Confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para e-mail e WhatsApp, valide o código recebido com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`; a assinatura concluída preserva a imagem daquele momento. O limite do SDK é 25 MiB por imagem.
 
 ### Verificação biométrica e análise de identidade
 
@@ -103,7 +105,7 @@ Registre uma aplicação pública ou confidencial em **Integrações → Apps OA
 2. Gere `state` e PKCE S256; salve estado, verifier, emissor e redirect na sessão local.
 3. Abra `AuthorizationURL`, valide callback único com `ValidateOAuthCallback` e consuma o código uma vez.
 4. Use `ExchangeCode`; salve tokens com o workspace de `ListMyAccounts`. `openid` pode retornar `id_token`, cuja assinatura e claims devem ser validadas pela aplicação.
-5. Serialize `RefreshToken`, persista o refresh token rotacionado antes de usar o novo access token e nunca repita resultado incerto automaticamente. Use `RevokeToken` ao desconectar.
+5. O access token dura uma hora. Com `offline_access`, cada refresh renova o prazo de 30 dias. Serialize `RefreshToken`, persista o refresh token rotacionado antes de usar o novo access token e nunca repita resultado incerto automaticamente. Use `RevokeToken` ao desconectar.
 
 ```pascal
 PKCE := GeneratePKCE;
@@ -115,12 +117,21 @@ Response := ExchangeCode(OAuthClient, Config, Code, PKCE.Verifier);
 
 [examples/oauth_connect.pas](examples/oauth_connect.pas) demonstra PKCE e troca do código sem persistir credenciais. O SDK não abre navegador/callback, agenda refresh, armazena segredos nem valida JWT.
 
+## Equipes e acesso aos documentos
+
+1. Consulte `ListTeams` com `teams:read`. Em planos com equipes, o proprietário pode usar `CreateTeam`, `UpdateTeam`, `AddTeamMembers` e `RemoveTeamMember` com `teams:write`. A visibilidade `team` permite acesso aos membros. Com `sender`, só o remetente e os proprietários veem cada documento.
+2. Para restringir o acesso desde o envio, use `Client.UploadDocument(AccountID, 'contrato.pdf', 'application/pdf', TeamID)`. Em `CreateDocumentFromTemplate`, envie `team_id` no JSON. **Sem equipe, todo o workspace vê o documento.**
+3. Use `MoveDocumentToTeam` ou `MoveEnvelopeToTeam` com `{"team_id":"destino"}`. O envelope e seus documentos se movem juntos. Para retirar a equipe, o proprietário envia `{"team_id":null}`.
+4. `MoveTeamContents` move todo o conteúdo. `DeleteTeam` sem destino retorna `409` se a equipe ainda tiver documentos ou envelopes. Para transferi-los ao excluir, use `Query.Add('team_id=destino')`. O valor vazio em `Query.Add('team_id=')` libera o conteúdo para todo o workspace.
+
+O proprietário usa uma chave de API existente para consultar ou alterar o alcance das credenciais de um membro com `GetMemberCredentialReach` e `SetMemberCredentialReach`. Essas operações e os dados cadastrais do workspace (`GetAccountIdentity` e `UpdateAccountIdentity`) não estão disponíveis para aplicativos OAuth. Confira os [campos exigidos no primeiro cadastro](docs/API.md#updateaccountidentity).
+
 ## Envelopes e assinatura incorporada
 
 1. Envie os PDFs e aguarde `metadata_ready`. Monte `documents` com IDs e `signer_ids`, e `signers` com os IDs, métodos de verificação e canais. Envelopes aceitam até 20 documentos e 20 signatários, sem etapas; certificado exige documento virtual com um signatário.
 2. Chame `EstimateEnvelopeCost` e depois `CreateEnvelope(AccountID, Body, IdempotencyKey)`, com uma chave única por envelope e `max_total_credits` se precisar limitar gastos. A criação envia convites; `200` não garante entrega: confira `notification_history`. `CreateDocumentFromTemplate` também aceita `IdempotencyKey` opcional.
 3. Use `GetEnvelope`, `UpdateEnvelope`, `ListEnvelopeActivities` e `DownloadEnvelopeArtifacts`. Adicionar/remover documentos e cancelar podem notificar destinatários. `DeleteEnvelope` exige documentos encerrados e preserva os documentos individuais.
-4. Para incorporar assinatura, configure origens HTTPS exatas com `AddEmbedOrigin` e envie `embedded: true` no signatário. `signing_urls[].url` será nulo. Crie `CreateEmbedSession` e use sua URL privada no iframe; a página da Assinafy faz a troca única do token (`ExchangeEmbedSession`). Preserve a verificação do canal e as origens permitidas; não exponha a API key ao navegador.
+4. Para incorporar assinatura, configure origens HTTPS exatas com `AddEmbedOrigin` e envie `embedded: true` no signatário com verificação por e-mail ou WhatsApp. Certificado e biometria não aceitam essa opção. `signing_urls[].url` será nulo. Crie `CreateEmbedSession` e use sua URL privada no iframe; a página da Assinafy faz a troca única do token (`ExchangeEmbedSession`). Preserve a verificação do canal e as origens permitidas; não exponha a API key ao navegador.
 
 `GetNotificationPolicy`/`UpdateNotificationPolicy` configuram avisos do workspace; `GetPushPreferences`/`UpdatePushPreferences` tratam preferências push. `SendCertifiedCopy` e `ResendCertifiedCopy` enviam novas cópias ao destinatário. `DownloadCertifiedCopy(Token, True)` baixa a versão PAdES; sem o segundo argumento, baixa o PDF certificado. O método pode retornar `302`: leia `Response.Header('Location')`; o SDK não segue o redirecionamento. Contratos completos e restrições OAuth estão em [docs/API.md](docs/API.md).
 
@@ -133,11 +144,11 @@ if not VerifyWebhookHeaders(EndpointSecret, RequestHeaders, RawRequestBody) then
   raise Exception.Create('Webhook inválido');
 ```
 
-Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco minutos, deduplique `webhook-id`, enfileire o processamento e responda `2xx` rapidamente. Todos os eventos, headers e payloads estão em [Webhook deliveries](docs/API.md#webhook-deliveries).
+Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco minutos, deduplique `webhook-id`, enfileire o processamento e responda `2xx` rapidamente. Para convites e lembretes por e-mail, `signature_request_delivered` indica entrega e `signature_request_opened` indica uma possível abertura ou clique. A abertura pode ser automática. Consulte todos os eventos, headers e payloads em [Webhook deliveries](docs/API.md#webhook-deliveries).
 
 ## Contratos, modelos e demais recursos
 
-O SDK inclui documentos, contratos e termos, renovação/encerramento, relações entre contratos, templates, campos, etiquetas, usuários, preferências, workspaces, webhooks e artefatos. Não há modelos Pascal que descartem campos: requisições/respostas usam JSON nativo e preservam nulos, arrays, números e extensões futuras. Consulte [docs/API.md](docs/API.md) para cada operação e [docs/SCHEMAS.md](docs/SCHEMAS.md) para os modelos compartilhados.
+Defina os termos com `SetDocumentContract`. Consulte `GetDocumentContract` antes de renovar e envie o `term` atual em `RenewDocumentContract` para evitar repetir a renovação. Use `ListRelatedDocumentContracts` para acompanhar aditivos e `TerminateDocumentContract` para encerrar o contrato. Veja [exemplos completos e alterações parciais](docs/API.md#setdocumentcontract).
 
 `ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
 

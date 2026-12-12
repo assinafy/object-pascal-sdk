@@ -1,6 +1,6 @@
 # API reference
 
-Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 144 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
+Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 158 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
 
 Shared request/response models are defined in [Schemas](SCHEMAS.md).
 
@@ -37,6 +37,8 @@ Payload examples show the documented fields, including optional fields. They ill
 | [DownloadSignerIdentityReviewImage](#downloadsigneridentityreviewimage) | `GET /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/identity-verification/images/{name}` |
 | [DecideSignerIdentityReview](#decidesigneridentityreview) | `POST /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/identity-verification/review` |
 | [GetSignerCapacities](#getsignercapacities) | `GET /v1/documents/{documentId}/signer-capacities` |
+| [GetAccountIdentity](#getaccountidentity) | `GET /v1/accounts/{accountId}/customer` |
+| [UpdateAccountIdentity](#updateaccountidentity) | `PUT /v1/accounts/{accountId}/customer` |
 | [ListContracts](#listcontracts) | `GET /v1/accounts/{accountId}/contracts` |
 | [GetDocumentContract](#getdocumentcontract) | `GET /v1/accounts/{accountId}/documents/{documentId}/contract` |
 | [SetDocumentContract](#setdocumentcontract) | `PUT /v1/accounts/{accountId}/documents/{documentId}/contract` |
@@ -55,6 +57,7 @@ Payload examples show the documented fields, including optional fields. They ill
 | [DownloadDocumentArtifact](#downloaddocumentartifact) | `GET /v1/documents/{documentId}/download/{artifactName}` |
 | [DownloadDocumentArtifactAsSigner](#downloaddocumentartifactassigner) | `GET /v1/documents/{documentId}/download/{artifactName}` |
 | [VerifyASignedDocument](#verifyasigneddocument) | `GET /v1/documents/{documentSignatureHash}/verify` |
+| [MoveDocumentToTeam](#movedocumenttoteam) | `PUT /v1/documents/{documentId}/team` |
 | [ListDocumentTags](#listdocumenttags) | `GET /v1/accounts/{accountId}/documents/{documentId}/tags` |
 | [ReplaceDocumentTags](#replacedocumenttags) | `PUT /v1/accounts/{accountId}/documents/{documentId}/tags` |
 | [AttachDocumentTags](#attachdocumenttags) | `POST /v1/accounts/{accountId}/documents/{documentId}/tags` |
@@ -80,6 +83,7 @@ Payload examples show the documented fields, including optional fields. They ill
 | [EstimateEnvelopeReminderCost](#estimateenveloperemindercost) | `POST /v1/accounts/{accountId}/envelopes/{envelopeId}/signers/{signerId}/estimate-resend-cost` |
 | [AddDocumentToEnvelope](#adddocumenttoenvelope) | `POST /v1/accounts/{accountId}/envelopes/{envelopeId}/documents` |
 | [RemoveDocumentFromEnvelope](#removedocumentfromenvelope) | `DELETE /v1/accounts/{accountId}/envelopes/{envelopeId}/documents/{documentId}` |
+| [MoveEnvelopeToTeam](#moveenvelopetoteam) | `PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/team` |
 | [ListFields](#listfields) | `GET /v1/accounts/{accountId}/fields` |
 | [CreateField](#createfield) | `POST /v1/accounts/{accountId}/fields` |
 | [GetField](#getfield) | `GET /v1/accounts/{accountId}/fields/{fieldId}` |
@@ -130,6 +134,7 @@ Payload examples show the documented fields, including optional fields. They ill
 | [VerifySignerCode](#verifysignercode) | `POST /v1/verify` |
 | [ConfirmSignerData](#confirmsignerdata) | `PUT /v1/documents/{documentId}/signers/confirm-data` |
 | [AcceptTerms](#acceptterms) | `PUT /v1/signers/accept-terms` |
+| [SetSignerLanguage](#setsignerlanguage) | `PUT /v1/signers/language` |
 | [StopAutomaticReminders](#stopautomaticreminders) | `PUT /v1/signers/stop-reminders` |
 | [UploadSignatureImage](#uploadsignatureimage) | `POST /v1/signature` |
 | [DownloadSignatureImage](#downloadsignatureimage) | `GET /v1/signature/{signatureType}` |
@@ -147,6 +152,15 @@ Payload examples show the documented fields, including optional fields. They ill
 | [CreateTag](#createtag) | `POST /v1/accounts/{accountId}/tags` |
 | [UpdateTag](#updatetag) | `PUT /v1/accounts/{accountId}/tags/{tagId}` |
 | [DeleteTag](#deletetag) | `DELETE /v1/accounts/{accountId}/tags/{tagId}` |
+| [ListTeams](#listteams) | `GET /v1/accounts/{accountId}/teams` |
+| [CreateTeam](#createteam) | `POST /v1/accounts/{accountId}/teams` |
+| [UpdateTeam](#updateteam) | `PUT /v1/accounts/{accountId}/teams/{teamId}` |
+| [DeleteTeam](#deleteteam) | `DELETE /v1/accounts/{accountId}/teams/{teamId}` |
+| [MoveTeamContents](#moveteamcontents) | `PUT /v1/accounts/{accountId}/teams/{teamId}/move` |
+| [AddTeamMembers](#addteammembers) | `POST /v1/accounts/{accountId}/teams/{teamId}/members` |
+| [RemoveTeamMember](#removeteammember) | `DELETE /v1/accounts/{accountId}/teams/{teamId}/members/{userId}` |
+| [GetMemberCredentialReach](#getmembercredentialreach) | `GET /v1/accounts/{accountId}/members/{userId}/credentials` |
+| [SetMemberCredentialReach](#setmembercredentialreach) | `PUT /v1/accounts/{accountId}/members/{userId}/credentials` |
 | [ListTemplates](#listtemplates) | `GET /v1/accounts/{accountId}/templates` |
 | [CreateDocumentFromTemplate](#createdocumentfromtemplate) | `POST /v1/accounts/{accountId}/templates/{templateId}/documents` |
 | [EstimateDocumentFromTemplateCost](#estimatedocumentfromtemplatecost) | `POST /v1/accounts/{accountId}/templates/{templateId}/documents/estimate-cost` |
@@ -1173,7 +1187,7 @@ function GetAccountUsage(const AAccountId: string): TAssinafyResponse;
 
 `GET /v1/accounts/{accountId}/usage`
 
-The workspace's plan and what is left of it, for a plan and credit meter. Nothing about prices or payments: those stay in **Get current subscription**. Not available to third-party OAuth applications (`403`), whatever their scopes: this is billing data. Assinafy's own apps can read it with the `account:read` scope.
+The workspace's plan, what is left of it and the features it includes, for a plan and credit meter. Every member can read it, a read-only member too. Nothing about prices or payments: those stay in **Get current subscription**. Not available to third-party OAuth applications (`403`), whatever their scopes: this is billing data. Assinafy's own apps can read it with the `account:read` scope.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -1220,6 +1234,7 @@ Content type: `application/json`
   "message": "",
   "data": {
     "plan": "Pro",
+    "type": "plan",
     "documents_renewal_date": "2026-12-01",
     "balances": {
       "documents": {
@@ -1232,7 +1247,14 @@ Content type: `application/json`
         "limit": 100,
         "spent": 0
       }
-    }
+    },
+    "features": [
+      {
+        "id": "101b6d67a254d4235db42b7942b7",
+        "code": "WhatsappNotification",
+        "name": "WhatsApp Notification"
+      }
+    ]
   }
 }
 ```
@@ -2430,7 +2452,7 @@ function ListDocumentActivities(const DocumentId: string; Query: TStrings = nil)
 
 `GET /v1/documents/{documentId}/activities`
 
-List the activities recorded for a document, newest first (`sort=id` for oldest first). Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`. Each entry carries an event-specific `payload` snapshot (keys vary per event) and the request `origin` (`ip`, `user-agent`).
+List the activities recorded for a document, newest first (`sort=id` for oldest first). Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`. Each entry carries an event-specific `payload` snapshot (keys vary per event) and the request `origin` (`ip`, `user-agent`). The e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) go to the webhooks subscribed to them only, not into this list.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -2444,7 +2466,7 @@ List the activities recorded for a document, newest first (`sort=id` for oldest 
 ```
 
 
-- `sort` (query, optional): `-id` (default, newest first) or `id`.
+- `sort` (query, optional): `-id` (default, newest first) or `id`; `event` or `-event` orders by event name.
 ```json
 {
   "type": "string"
@@ -2819,6 +2841,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -2869,7 +2892,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -3150,13 +3173,9 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 
 ```json
 {
-  "required": [
-    "method",
-    "signers"
-  ],
   "properties": {
     "method": {
-      "description": "`virtual` signs without input fields; `collect` places input fields on pages. Signers with `DigitalCertificate` verification need `virtual` (`collect` returns `400`).",
+      "description": "`virtual` (the default) signs without input fields; `collect` places input fields on pages. Signers with `DigitalCertificate` verification need `virtual` (`collect` returns `400`).",
       "type": "string",
       "enum": [
         "virtual",
@@ -3165,6 +3184,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       "example": "virtual"
     },
     "signers": {
+      "description": "Required for `virtual`, with at least one signer. For `collect` it may be left out: the signers are the ones on the placed fields, and one listed here, to set its methods, step, capacity or `embedded`, must own a field (`400` otherwise).",
       "type": "array",
       "items": {
         "required": [
@@ -3172,6 +3192,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
         ],
         "properties": {
           "id": {
+            "description": "The contact's id. A contact listed twice answers `400`, also when the second id differs only in letter case or a trailing space.",
             "type": "string",
             "example": "615605f50e968054a5b7c9b8"
           },
@@ -3187,7 +3208,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
             "example": "Email"
           },
           "notification_methods": {
-            "description": "How the signer is told a signature is being requested. **Exactly one method per signer** — the array shape is historical, and sending two returns `400`. The method must also be compatible with `verification_method`: `Email` verification takes `Email`, `Whatsapp` verification takes `Whatsapp`, and `DigitalCertificate` and `IdDocumentFaceMatchBasic` take either. WhatsApp incurs an additional cost and is available only on paid subscriptions. Omit it to have it inferred from `verification_method`, or `{\"Email\"}` when neither is sent. See **Verification & Notification Methods** for the full pairing table.",
+            "description": "How the signer is told a signature is being requested. **Exactly one method per signer** — the array shape is historical, and sending two returns `400`. The method must also be compatible with `verification_method`: `Email` verification takes `Email`, `Whatsapp` verification takes `Whatsapp`, and `DigitalCertificate` and `IdDocumentFaceMatchBasic` take either. WhatsApp incurs an additional cost and is available only on paid subscriptions. Omit it, or send an empty array, to have it inferred from `verification_method`, or `{\"Email\"}` when neither is sent. See **Verification & Notification Methods** for the full pairing table.",
             "type": "array",
             "items": {
               "type": "string",
@@ -3196,17 +3217,19 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
                 "Whatsapp"
               ]
             },
+            "maxItems": 1,
             "example": [
               "Email"
             ]
           },
           "embedded": {
-            "description": "Mark this signer as embedded: they sign inside an iframe in your application through a short-lived embed session, and your backend gets no signing link for them (`signing_urls` returns `url: null, embedded: true`). They still receive the normal invitation with their code, and can also sign from it. Requires the Embed plan feature (`403 PlanRestricted` otherwise) and works with Email or Whatsapp verification. Defaults to `false`.",
+            "description": "Mark this signer as embedded: they sign inside an iframe in your application through a short-lived embed session, and your backend gets no signing link for them (`signing_urls` returns `url: null, embedded: true`). They still receive the normal invitation with their code, and can also sign from it. Requires the Embed plan feature (`403 PlanRestricted` otherwise); not with `DigitalCertificate` or `IdDocumentFaceMatchBasic` verification (`400`). Defaults to `false`.",
             "type": "boolean",
             "example": false
           },
           "step": {
             "type": "integer",
+            "minimum": 1,
             "example": 1
           },
           "sign_as": {
@@ -3248,9 +3271,13 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       }
     },
     "entries": {
-      "description": "Required for `collect`: field placements per page. In `collect`, every signer listed in `signers` must appear once and own at least one field here; otherwise `400`.",
+      "description": "Required for `collect`: field placements per page, at least one field in all (`400` otherwise). In `collect`, every signer listed in `signers` must appear once and own at least one field here; otherwise `400`.",
       "type": "array",
       "items": {
+        "required": [
+          "page_id",
+          "fields"
+        ],
         "properties": {
           "page_id": {
             "type": "string"
@@ -3258,6 +3285,11 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
           "fields": {
             "type": "array",
             "items": {
+              "required": [
+                "signer_id",
+                "field_id",
+                "display_settings"
+              ],
               "properties": {
                 "signer_id": {
                   "type": "string"
@@ -3277,13 +3309,22 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       }
     },
     "message": {
-      "description": "Text included in the invitation email.",
+      "description": "Text included in the invitation, by e-mail or WhatsApp.",
       "type": "string"
     },
     "expires_at": {
-      "description": "ISO 8601; default is no expiration. Must be at least one hour in the future. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.",
-      "type": "string",
-      "format": "date-time"
+      "description": "An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "copy_receiver_ids": {
       "description": "IDs of the workspace's signers who receive a copy of the signed document. An empty or unknown ID answers `400`.",
@@ -3306,8 +3347,12 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       "example": "weekly"
     },
     "max_total_credits": {
-      "description": "Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.",
-      "type": "number",
+      "description": "Optional ceiling on what this request may spend (`null` or left out, none): refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
       "example": 1.5
     }
   },
@@ -3315,7 +3360,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 }
 ```
 
-**Payload shape:**
+**Create without input (method: virtual, with verification & notification methods)**
 
 ```json
 {
@@ -3327,38 +3372,145 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       "notification_methods": [
         "Email"
       ],
-      "embedded": false,
-      "step": 1,
-      "sign_as": "Witness"
+      "step": 1
+    },
+    {
+      "id": "615605f50e968054a5b7c9b9",
+      "verification_method": "Whatsapp",
+      "notification_methods": [
+        "Whatsapp"
+      ],
+      "step": 2
+    }
+  ]
+}
+```
+
+**Create with input fields (method: collect, with verification & notification methods)**
+
+```json
+{
+  "method": "collect",
+  "signers": [
+    {
+      "id": "61521202f665dffcef5f6b24",
+      "verification_method": "Email",
+      "notification_methods": [
+        "Email"
+      ],
+      "step": 1
+    },
+    {
+      "id": "615212039529a822e24b6913",
+      "verification_method": "Whatsapp",
+      "notification_methods": [
+        "Whatsapp"
+      ],
+      "step": 2
     }
   ],
   "entries": [
     {
-      "page_id": "<string>",
+      "page_id": "615213ed81b071f4293b2fc2",
       "fields": [
         {
-          "signer_id": "<string>",
-          "field_id": "<string>",
+          "signer_id": "61521202f665dffcef5f6b24",
+          "field_id": "6152120297080d55bdd13197",
           "display_settings": {
             "left": 69,
             "top": 282,
             "width": 421,
             "height": 45.86,
             "fontFamily": "Arial",
-            "fontSize": 22,
-            "backgroundColor": "#D5EBFF"
+            "fontSize": 18,
+            "backgroundColor": "rgb(185, 218, 255)"
+          }
+        },
+        {
+          "signer_id": "615212039529a822e24b6913",
+          "field_id": "6152120297080d55bdd13197",
+          "display_settings": {
+            "left": 639,
+            "top": 285,
+            "width": 421,
+            "height": 45.86,
+            "fontFamily": "Arial",
+            "fontSize": 18,
+            "backgroundColor": "rgb(195, 230, 203)"
           }
         }
       ]
     }
+  ]
+}
+```
+
+**Create without input (method: virtual)**
+
+```json
+{
+  "method": "virtual",
+  "signers": [
+    {
+      "id": "615605f50e968054a5b7c9b8",
+      "step": 1
+    },
+    {
+      "id": "615605f50e968054a5b7c9b9",
+      "step": 2
+    }
+  ]
+}
+```
+
+**Create with input fields (method: collect)**
+
+```json
+{
+  "method": "collect",
+  "signers": [
+    {
+      "id": "61521202f665dffcef5f6b24",
+      "step": 1
+    },
+    {
+      "id": "615212039529a822e24b6913",
+      "step": 2
+    }
   ],
-  "message": "<string>",
-  "expires_at": "2030-01-01T12:00:00Z",
-  "copy_receiver_ids": [
-    "<string>"
-  ],
-  "reminder": "weekly",
-  "max_total_credits": 1.5
+  "entries": [
+    {
+      "page_id": "615213ed81b071f4293b2fc2",
+      "fields": [
+        {
+          "signer_id": "61521202f665dffcef5f6b24",
+          "field_id": "6152120297080d55bdd13197",
+          "display_settings": {
+            "left": 69,
+            "top": 282,
+            "width": 421,
+            "height": 45.86,
+            "fontFamily": "Arial",
+            "fontSize": 18,
+            "backgroundColor": "rgb(185, 218, 255)"
+          }
+        },
+        {
+          "signer_id": "615212039529a822e24b6913",
+          "field_id": "6152120297080d55bdd13197",
+          "display_settings": {
+            "left": 639,
+            "top": 285,
+            "width": 421,
+            "height": 45.86,
+            "fontFamily": "Arial",
+            "fontSize": 18,
+            "backgroundColor": "rgb(195, 230, 203)"
+          }
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -3386,7 +3538,159 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**Virtual assignment created**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "resource": "assignment",
+    "id": "615605f8f0cc742d680c62c5",
+    "document_id": "615213edf8a58f132e1b2384",
+    "created_at": "2021-09-30T18:46:16Z",
+    "sender_email": "developer@example.com",
+    "method": "virtual",
+    "expires_at": null,
+    "message": null,
+    "signers": [
+      {
+        "id": "615605f50e968054a5b7c9b8",
+        "full_name": "John Dove",
+        "email": "developer@example.com",
+        "whatsapp_phone_number": null,
+        "government_id": null,
+        "has_accepted_terms": false,
+        "completed": false,
+        "notification_history": [
+          {
+            "event": "signature_request",
+            "status": "sent",
+            "error_code": null,
+            "error_message": null,
+            "sent_at": "2021-09-30T18:46:16Z",
+            "failed_at": null
+          }
+        ],
+        "verification_method": "Email",
+        "notification_methods": [
+          "Email"
+        ],
+        "step": 1,
+        "notified": true,
+        "identity_verification_status": null
+      },
+      {
+        "id": "615605f50e968054a5b7c9b9",
+        "full_name": "Jane Doe",
+        "email": "developer@example.com",
+        "whatsapp_phone_number": "+5548999990000",
+        "government_id": null,
+        "has_accepted_terms": false,
+        "completed": false,
+        "notification_history": [],
+        "verification_method": "Whatsapp",
+        "notification_methods": [
+          "Whatsapp"
+        ],
+        "step": 2,
+        "notified": false,
+        "identity_verification_status": null
+      }
+    ],
+    "copy_receivers": [],
+    "items": [
+      {
+        "id": "615605f8e4a097c44247bd8e",
+        "page": null,
+        "signer": {
+          "id": "615605f50e968054a5b7c9b8",
+          "full_name": "John Dove",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": null,
+          "government_id": null,
+          "has_accepted_terms": false
+        },
+        "field": {
+          "id": "61521202f2f86152752c6a1b",
+          "name": "Virtual",
+          "type": "virtual",
+          "regex": null,
+          "is_pre_defined": true,
+          "is_active": true,
+          "is_required": false,
+          "is_standard": false,
+          "is_read_only": false,
+          "is_visible": true
+        },
+        "display_settings": [],
+        "value": null,
+        "completed": false
+      },
+      {
+        "id": "615605f8e4a097c44247bd8f",
+        "page": null,
+        "signer": {
+          "id": "615605f50e968054a5b7c9b9",
+          "full_name": "Jane Doe",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false
+        },
+        "field": {
+          "id": "61521202f2f86152752c6a1b",
+          "name": "Virtual",
+          "type": "virtual",
+          "regex": null,
+          "is_pre_defined": true,
+          "is_active": true,
+          "is_required": false,
+          "is_standard": false,
+          "is_read_only": false,
+          "is_visible": true
+        },
+        "display_settings": [],
+        "value": null,
+        "completed": false
+      }
+    ],
+    "summary": {
+      "signer_count": 2,
+      "completed_count": 0,
+      "signers": [
+        {
+          "id": "615605f50e968054a5b7c9b8",
+          "full_name": "John Dove",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": null,
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false
+        },
+        {
+          "id": "615605f50e968054a5b7c9b9",
+          "full_name": "Jane Doe",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false
+        }
+      ]
+    },
+    "signing_urls": [
+      {
+        "signer_id": "615605f50e968054a5b7c9b8",
+        "url": "https://app.assinafy.com.br/sign/615213edf8a58f132e1b2384?email=joe%40example.com",
+        "embedded": false
+      }
+    ]
+  }
+}
+```
+
+**Collect assignment created**
 
 ```json
 {
@@ -3395,72 +3699,170 @@ Content type: `application/json`
   "data": {
     "resource": "assignment",
     "id": "615606ef81d199996981dbce",
-    "document_id": "615601fab04c0a3147bb1246",
-    "created_at": "2026-06-03T03:54:16Z",
+    "document_id": "615213edf8a58f132e1b2384",
+    "created_at": "2021-09-30T18:50:23Z",
     "sender_email": "developer@example.com",
-    "method": "virtual",
+    "method": "collect",
     "expires_at": null,
-    "message": "<string>",
+    "message": null,
     "signers": [
       {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
+        "id": "61521202f665dffcef5f6b24",
+        "full_name": "Kennith Kuphal",
         "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
+        "whatsapp_phone_number": null,
+        "government_id": null,
         "has_accepted_terms": false,
+        "completed": false,
+        "notification_history": [
+          {
+            "event": "signature_request",
+            "status": "sent",
+            "error_code": null,
+            "error_message": null,
+            "sent_at": "2021-09-30T18:50:23Z",
+            "failed_at": null
+          }
+        ],
         "verification_method": "Email",
         "notification_methods": [
           "Email"
         ],
         "step": 1,
-        "notified": false,
-        "identity_verification_status": "InReview",
+        "notified": true,
+        "identity_verification_status": null
+      },
+      {
+        "id": "615212039529a822e24b6913",
+        "full_name": "Sonny Bayer",
+        "email": "developer@example.com",
+        "whatsapp_phone_number": "+5548999990001",
+        "government_id": null,
+        "has_accepted_terms": false,
         "completed": false,
-        "notification_history": [
-          {
-            "event": "signature_request",
-            "status": "failed",
-            "error_code": "MailboxFull",
-            "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-            "sent_at": "2026-07-07T12:00:00Z",
-            "failed_at": "2026-07-07T12:05:00Z"
-          }
-        ]
+        "notification_history": [],
+        "verification_method": "Whatsapp",
+        "notification_methods": [
+          "Whatsapp"
+        ],
+        "step": 2,
+        "notified": false,
+        "identity_verification_status": null
       }
     ],
-    "copy_receivers": [
-      {}
-    ],
+    "copy_receivers": [],
     "items": [
       {
-        "id": "<string>",
+        "id": "615606efbb67641186c12330",
         "page": {
-          "id": "615601faf166d6d1d8e7dc30",
+          "id": "615213ed81b071f4293b2fc2",
           "number": 1,
           "height": 2100,
           "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+          "download_url": "https://api.assinafy.com.br/v1/documents/615213edf8a58f132e1b2384/pages/615213ed81b071f4293b2fc2/download"
         },
-        "signer": {},
-        "field": {},
-        "display_settings": "<string>",
-        "value": "<string>",
+        "signer": {
+          "id": "61521202f665dffcef5f6b24",
+          "full_name": "Kennith Kuphal",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": null,
+          "government_id": null,
+          "has_accepted_terms": false
+        },
+        "field": {
+          "id": "6152120297080d55bdd13197",
+          "name": "Signature",
+          "type": "signature",
+          "regex": null,
+          "is_pre_defined": true,
+          "is_active": true,
+          "is_required": true,
+          "is_standard": true,
+          "is_read_only": false,
+          "is_visible": true
+        },
+        "display_settings": {
+          "top": 282,
+          "left": 69,
+          "width": 421,
+          "height": 45.86,
+          "fontSize": 18,
+          "fontFamily": "Arial",
+          "backgroundColor": "rgb(185, 218, 255)"
+        },
+        "value": null,
+        "completed": false
+      },
+      {
+        "id": "615606efcde1a39c9d21e30e",
+        "page": {
+          "id": "615213ed81b071f4293b2fc2",
+          "number": 1,
+          "height": 2100,
+          "width": 1275,
+          "download_url": "https://api.assinafy.com.br/v1/documents/615213edf8a58f132e1b2384/pages/615213ed81b071f4293b2fc2/download"
+        },
+        "signer": {
+          "id": "615212039529a822e24b6913",
+          "full_name": "Sonny Bayer",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990001",
+          "government_id": null,
+          "has_accepted_terms": false
+        },
+        "field": {
+          "id": "6152120297080d55bdd13197",
+          "name": "Signature",
+          "type": "signature",
+          "regex": null,
+          "is_pre_defined": true,
+          "is_active": true,
+          "is_required": true,
+          "is_standard": true,
+          "is_read_only": false,
+          "is_visible": true
+        },
+        "display_settings": {
+          "top": 285,
+          "left": 639,
+          "width": 421,
+          "height": 45.86,
+          "fontSize": 18,
+          "fontFamily": "Arial",
+          "backgroundColor": "rgb(195, 230, 203)"
+        },
+        "value": null,
         "completed": false
       }
     ],
     "summary": {
-      "signer_count": 1,
-      "completed_count": 1,
+      "signer_count": 2,
+      "completed_count": 0,
       "signers": [
-        {}
+        {
+          "id": "61521202f665dffcef5f6b24",
+          "full_name": "Kennith Kuphal",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": null,
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false
+        },
+        {
+          "id": "615212039529a822e24b6913",
+          "full_name": "Sonny Bayer",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990001",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false
+        }
       ]
     },
     "signing_urls": [
       {
-        "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "signer_id": "61521202f665dffcef5f6b24",
+        "url": "https://app.assinafy.com.br/sign/615213edf8a58f132e1b2384?email=developer%40example.com",
         "embedded": false
       }
     ]
@@ -3469,7 +3871,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, field, expiration or reminder is missing or invalid, the document is not ready or already has one, or the workspace lacks the documents or credits it needs (e.g. `At least one signer is required.`).
+**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, the document is not ready or already has one, or the workspace lacks the documents or credits it needs (e.g. `At least one signer is required.`).
 
 Content type: `application/json`
 
@@ -3567,22 +3969,67 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "This request costs 1.5 credits, more than the max_total_credits of 1.",
-  "data": null,
   "code": "CreditCeilingExceeded",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ],
   "total_credits": 1.5,
   "max_total_credits": 1
 }
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `429`:** On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code: send to fewer signers at a time. Nothing is kept or charged.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 429
+        },
+        "message": {
+          "type": "string",
+          "example": "The free plan has reached its daily signer email limit. Try again in 3 hours."
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "FreePlanEmailLimit"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 429,
+  "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
+  "data": null,
+  "code": "FreePlanEmailLimit",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a workspace scheduled for deletion, or a role.
 
 Content type: `application/json`
 
@@ -3672,6 +4119,53 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `503`:** On the free plan, the daily signer email limit could not be checked just now. Nothing is kept or charged; try again in a moment.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 503
+        },
+        "message": {
+          "type": "string",
+          "example": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 503,
+  "message": "Could not reserve email sending capacity. Try again in a moment.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -4651,6 +5145,53 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -4853,6 +5394,7 @@ Content type: `application/json`
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
         "has_accepted_terms": false,
+        "language": null,
         "verification_method": "Email",
         "notification_methods": [
           "Email"
@@ -4903,7 +5445,7 @@ Content type: `application/json`
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ]
@@ -5173,7 +5715,6 @@ Content type: `application/json`
   "data": {
     "id": "104c267f8e1e8c6855d7788b76a8",
     "status": "InReview",
-    "provider": "AssinafyVerify",
     "verification_method": "IdDocumentFaceMatchBasic",
     "reason_codes": [
       {
@@ -5710,7 +6251,6 @@ Content type: `application/json`
   "data": {
     "id": "104c267f8e1e8c6855d7788b76a8",
     "status": "InReview",
-    "provider": "AssinafyVerify",
     "verification_method": "IdDocumentFaceMatchBasic",
     "reason_codes": [
       {
@@ -6167,8 +6707,589 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
+  "status": 404,
+  "message": "Document not found."
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## GetAccountIdentity
+
+```pascal
+function GetAccountIdentity(const AAccountId: string): TAssinafyResponse;
+```
+
+`GET /v1/accounts/{accountId}/customer`
+
+Retrieve the workspace's identity: the person or company behind it (CPF or CNPJ, legal name, address and contact). Before an identity is saved, every field is null, and so is every field of `address`. Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The account identity
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/AccountIdentity"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "id": "c1a",
+    "taxpayer_id": "12345678000195",
+    "name": "Clínica Sorriso",
+    "phone_number": "48999999999",
+    "email": "developer@example.com",
+    "municipal_inscription": "123456",
+    "state_inscription": "ISENTO",
+    "company": "Clínica Sorriso LTDA",
+    "address": {
+      "line1": "Av. Paulista",
+      "line2": "Sala 201",
+      "house_number": "150",
+      "neighborhood": "Centro",
+      "city": "São Paulo",
+      "state": "SP",
+      "postal_code": "01310000"
+    },
+    "created_at": "2026-06-03T03:54:16Z",
+    "updated_at": "2026-06-03T03:54:16Z"
+  }
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## UpdateAccountIdentity
+
+```pascal
+function UpdateAccountIdentity(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/customer`
+
+Save the workspace's identity: the person or company behind it (CPF or CNPJ, legal name, address and contact).
+
+The first call creates the identity and must send `name`, `taxpayer_id`, `phone_number`, `email` and `address` (`line1`, `house_number`, `neighborhood` and `postal_code`). Later calls can send only the fields that change.
+
+Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "properties": {
+    "name": {
+      "description": "Full name of the person, or the trading name of the company.",
+      "type": "string",
+      "example": "Clínica Sorriso"
+    },
+    "taxpayer_id": {
+      "description": "CPF (11 digits) or CNPJ (14 chars, may be alphanumeric: A-Z in positions 1–12, numeric check digits).",
+      "type": "string",
+      "example": "12.345.678/0001-95"
+    },
+    "phone_number": {
+      "type": "string",
+      "example": "48999999999"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "example": "developer@example.com"
+    },
+    "municipal_inscription": {
+      "description": "Municipal registration.",
+      "type": "string",
+      "example": "123456"
+    },
+    "state_inscription": {
+      "description": "State registration.",
+      "type": "string",
+      "example": "ISENTO"
+    },
+    "company": {
+      "description": "Legal name of the company.",
+      "type": "string",
+      "example": "Clínica Sorriso LTDA"
+    },
+    "address": {
+      "properties": {
+        "line1": {
+          "type": "string",
+          "example": "Rua das Flores"
+        },
+        "line2": {
+          "type": "string",
+          "example": "Sala 2"
+        },
+        "house_number": {
+          "type": "string",
+          "example": "123"
+        },
+        "neighborhood": {
+          "type": "string",
+          "example": "Centro"
+        },
+        "city": {
+          "description": "",
+          "type": "string",
+          "example": "Criciúma"
+        },
+        "state": {
+          "description": "",
+          "type": "string",
+          "example": "SC"
+        },
+        "postal_code": {
+          "type": "string",
+          "example": "88800-000"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "name": "Clínica Sorriso",
+  "taxpayer_id": "12.345.678/0001-95",
+  "phone_number": "48999999999",
+  "email": "developer@example.com",
+  "municipal_inscription": "123456",
+  "state_inscription": "ISENTO",
+  "company": "Clínica Sorriso LTDA",
+  "address": {
+    "line1": "Rua das Flores",
+    "line2": "Sala 2",
+    "house_number": "123",
+    "neighborhood": "Centro",
+    "city": "Criciúma",
+    "state": "SC",
+    "postal_code": "88800-000"
+  }
+}
+```
+
+
+**Response `200`:** The updated account identity
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/AccountIdentity"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "id": "c1a",
+    "taxpayer_id": "12345678000195",
+    "name": "Clínica Sorriso",
+    "phone_number": "48999999999",
+    "email": "developer@example.com",
+    "municipal_inscription": "123456",
+    "state_inscription": "ISENTO",
+    "company": "Clínica Sorriso LTDA",
+    "address": {
+      "line1": "Av. Paulista",
+      "line2": "Sala 201",
+      "house_number": "150",
+      "neighborhood": "Centro",
+      "city": "São Paulo",
+      "state": "SP",
+      "postal_code": "01310000"
+    },
+    "created_at": "2026-06-03T03:54:16Z",
+    "updated_at": "2026-06-03T03:54:16Z"
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -6444,7 +7565,7 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**A page of contracts**
 
 ```json
 {
@@ -6452,7 +7573,6 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document_contract",
       "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
       "status": "active",
       "counterparty_name": "Acme Ltda",
@@ -6475,165 +7595,64 @@ Content type: `application/json`
           "id": "98765"
         }
       ],
-      "document": {
-        "resource": "document",
-        "id": "615601fab04c0a3147bb1246",
-        "account_id": "d199996981dbd199996981db",
-        "template_id": null,
-        "name": "document.pdf",
-        "status": "metadata_ready",
-        "artifacts": {
-          "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-        },
-        "is_closed": false,
-        "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
-        "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-        "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-        "decline_reason": null,
-        "declined_by": {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false
-        },
-        "tags": [
-          {
-            "id": "<string>",
-            "name": "<string>",
-            "color": "ff8800"
-          }
-        ],
-        "assignment": {
-          "resource": "assignment",
-          "id": "615606ef81d199996981dbce",
-          "document_id": "615601fab04c0a3147bb1246",
-          "created_at": "2026-06-03T03:54:16Z",
-          "sender_email": "developer@example.com",
-          "method": "virtual",
-          "expires_at": null,
-          "message": "<string>",
-          "signers": [
-            {
-              "resource": "signer",
-              "id": "62d6ee35c7741ca4006b9e11",
-              "full_name": "John Signer",
-              "email": "developer@example.com",
-              "whatsapp_phone_number": "+5548999990000",
-              "government_id": "39053344705",
-              "has_accepted_terms": false,
-              "verification_method": "Email",
-              "notification_methods": [
-                "Email"
-              ],
-              "step": 1,
-              "notified": false,
-              "identity_verification_status": "InReview",
-              "completed": false,
-              "notification_history": [
-                {
-                  "event": "signature_request",
-                  "status": "failed",
-                  "error_code": "MailboxFull",
-                  "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                  "sent_at": "2026-07-07T12:00:00Z",
-                  "failed_at": "2026-07-07T12:05:00Z"
-                }
-              ]
-            }
-          ],
-          "copy_receivers": [
-            {}
-          ],
-          "items": [
-            {
-              "id": "<string>",
-              "page": {
-                "id": "615601faf166d6d1d8e7dc30",
-                "number": 1,
-                "height": 2100,
-                "width": 1275,
-                "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-              },
-              "signer": {},
-              "field": {},
-              "display_settings": "<string>",
-              "value": "<string>",
-              "completed": false
-            }
-          ],
-          "summary": {
-            "signer_count": 1,
-            "completed_count": 1,
-            "signers": [
-              {}
-            ]
-          },
-          "signing_urls": [
-            {
-              "signer_id": "<string>",
-              "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
-              "embedded": false
-            }
-          ]
-        },
-        "pages": [
-          {
-            "id": "615601faf166d6d1d8e7dc30",
-            "number": 1,
-            "height": 2100,
-            "width": 1275,
-            "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-          }
-        ],
-        "envelope_id": null,
-        "envelope": {
-          "id": "fe1c140cb49b79f940aab95fddd",
-          "name": "Contrato de prestação de serviços"
-        },
-        "has_contract": true,
-        "created_at": "2026-06-03T03:54:16Z",
-        "updated_at": "2026-06-03T03:54:16Z"
+      "created_at": "2026-10-23T12:00:00Z",
+      "updated_at": "2026-10-23T12:00:00Z"
+    }
+  ]
+}
+```
+
+**A page of contracts with their documents (expand=document)**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": [
+    {
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "status": "active",
+      "counterparty_name": "Acme Ltda",
+      "counterparty_taxpayer_id": "11222333000181",
+      "value": 120000.5,
+      "currency": "BRL",
+      "start_date": "2026-11-01",
+      "end_date": "2027-10-31",
+      "auto_renew": true,
+      "renewal_term_months": 12,
+      "notice_period_days": 30,
+      "term": 1,
+      "owner_id": "d6zqpbyog2v3xvxerwn8la94",
+      "metadata": {
+        "crm_stage": "won"
       },
-      "amendments": [
+      "external_references": [
         {
-          "resource": "document_contract_amendment",
-          "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
-          "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-          "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
-          "relation_type": "amendment",
-          "number": 1,
-          "status": "pending",
-          "document_status": "pending_signature",
-          "apply_error": "<string>",
-          "currency": "BRL",
-          "terms": {
-            "value": 130000,
-            "end_date": "2028-06-30"
-          },
-          "changes": {
-            "value": {
-              "from": 120000.5,
-              "to": 130000
-            },
-            "end_date": {
-              "from": "2027-10-31",
-              "to": "2028-06-30"
-            },
-            "term": {
-              "from": 1,
-              "to": 2
-            }
-          },
-          "applied_at": "2030-01-01T12:00:00Z",
-          "created_at": "2026-10-23T12:00:00Z",
-          "updated_at": "2026-10-23T12:00:00Z"
+          "system": "hubspot",
+          "id": "98765"
         }
       ],
       "created_at": "2026-10-23T12:00:00Z",
-      "updated_at": "2026-10-23T12:00:00Z"
+      "updated_at": "2026-10-23T12:00:00Z",
+      "document": {
+        "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+        "account_id": "d199996981dbd199996981db",
+        "template_id": null,
+        "name": "Contrato de prestação de serviços.pdf",
+        "status": "certificated",
+        "artifacts": {
+          "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original"
+        },
+        "is_closed": true,
+        "signing_url": "https://api.assinafy.com.br/v1/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+        "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+        "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+        "decline_reason": null,
+        "declined_by": null,
+        "tags": [],
+        "created_at": "2026-10-20T14:00:00Z",
+        "updated_at": "2026-10-22T09:00:00Z"
+      }
     }
   ]
 }
@@ -6750,13 +7769,16 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "value must be no less than 0.",
-  "data": null,
-  "code": "PlanRestricted",
   "errors": [
     {
       "field": "value",
       "code": "TooSmall",
       "message": "value must be no less than 0."
+    },
+    {
+      "field": "currency",
+      "code": "Invalid",
+      "message": "currency is invalid."
     }
   ]
 }
@@ -6922,7 +7944,7 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**The contract terms with their amendments**
 
 ```json
 {
@@ -6934,14 +7956,14 @@ Content type: `application/json`
     "status": "active",
     "counterparty_name": "Acme Ltda",
     "counterparty_taxpayer_id": "11222333000181",
-    "value": 120000.5,
+    "value": 130000,
     "currency": "BRL",
     "start_date": "2026-11-01",
-    "end_date": "2027-10-31",
+    "end_date": "2028-06-30",
     "auto_renew": true,
     "renewal_term_months": 12,
     "notice_period_days": 30,
-    "term": 1,
+    "term": 2,
     "owner_id": "d6zqpbyog2v3xvxerwn8la94",
     "metadata": {
       "crm_stage": "won"
@@ -6952,139 +7974,18 @@ Content type: `application/json`
         "id": "98765"
       }
     ],
-    "document": {
-      "resource": "document",
-      "id": "615601fab04c0a3147bb1246",
-      "account_id": "d199996981dbd199996981db",
-      "template_id": null,
-      "name": "document.pdf",
-      "status": "metadata_ready",
-      "artifacts": {
-        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-      },
-      "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false
-      },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
-      "assignment": {
-        "resource": "assignment",
-        "id": "615606ef81d199996981dbce",
-        "document_id": "615601fab04c0a3147bb1246",
-        "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "developer@example.com",
-        "method": "virtual",
-        "expires_at": null,
-        "message": "<string>",
-        "signers": [
-          {
-            "resource": "signer",
-            "id": "62d6ee35c7741ca4006b9e11",
-            "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
-            "has_accepted_terms": false,
-            "verification_method": "Email",
-            "notification_methods": [
-              "Email"
-            ],
-            "step": 1,
-            "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
-          }
-        ],
-        "copy_receivers": [
-          {}
-        ],
-        "items": [
-          {
-            "id": "<string>",
-            "page": {
-              "id": "615601faf166d6d1d8e7dc30",
-              "number": 1,
-              "height": 2100,
-              "width": 1275,
-              "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-            },
-            "signer": {},
-            "field": {},
-            "display_settings": "<string>",
-            "value": "<string>",
-            "completed": false
-          }
-        ],
-        "summary": {
-          "signer_count": 1,
-          "completed_count": 1,
-          "signers": [
-            {}
-          ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
-            "embedded": false
-          }
-        ]
-      },
-      "pages": [
-        {
-          "id": "615601faf166d6d1d8e7dc30",
-          "number": 1,
-          "height": 2100,
-          "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-        }
-      ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
-      "created_at": "2026-06-03T03:54:16Z",
-      "updated_at": "2026-06-03T03:54:16Z"
-    },
+    "created_at": "2026-10-23T12:00:00Z",
+    "updated_at": "2027-05-12T18:20:00Z",
     "amendments": [
       {
-        "resource": "document_contract_amendment",
         "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
         "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
         "relation_type": "amendment",
         "number": 1,
-        "status": "pending",
-        "document_status": "pending_signature",
-        "apply_error": "<string>",
+        "status": "applied",
+        "document_status": "certificated",
+        "apply_error": null,
         "currency": "BRL",
         "terms": {
           "value": 130000,
@@ -7104,13 +8005,53 @@ Content type: `application/json`
             "to": 2
           }
         },
-        "applied_at": "2030-01-01T12:00:00Z",
-        "created_at": "2026-10-23T12:00:00Z",
-        "updated_at": "2026-10-23T12:00:00Z"
+        "applied_at": "2027-05-12T18:20:00Z",
+        "created_at": "2027-05-10T15:00:00Z",
+        "updated_at": "2027-05-12T18:20:00Z"
       }
-    ],
-    "created_at": "2026-10-23T12:00:00Z",
-    "updated_at": "2026-10-23T12:00:00Z"
+    ]
+  }
+}
+```
+
+**The amendment, waiting for its signature**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "resource": "document_contract_amendment",
+    "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
+    "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "relation_type": "amendment",
+    "number": null,
+    "status": "pending",
+    "document_status": "pending_signature",
+    "apply_error": null,
+    "currency": "BRL",
+    "terms": {
+      "value": 130000,
+      "end_date": "2028-06-30"
+    },
+    "changes": {
+      "value": {
+        "from": 120000.5,
+        "to": 130000
+      },
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-06-30"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
+    "applied_at": null,
+    "created_at": "2027-05-10T15:00:00Z",
+    "updated_at": "2027-05-10T15:00:00Z"
   }
 }
 ```
@@ -7158,15 +8099,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "This document has no contract terms.",
-  "data": null,
-  "code": "NoContractTerms",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "NoContractTerms"
 }
 ```
 
@@ -7456,31 +8389,67 @@ Creates the document's contract terms, or changes only the attributes sent (see 
 }
 ```
 
-**Payload shape:**
+**Set every term**
 
 ```json
 {
-  "status": "draft",
-  "counterparty_name": "<string>",
-  "counterparty_taxpayer_id": "<string>",
-  "value": 0,
+  "status": "active",
+  "counterparty_name": "Acme Ltda",
+  "counterparty_taxpayer_id": "11.222.333/0001-81",
+  "value": 120000.5,
   "currency": "BRL",
-  "start_date": "<string>",
-  "end_date": "<string>",
-  "auto_renew": false,
-  "renewal_term_months": 1,
-  "notice_period_days": 0,
-  "owner_id": "<string>",
-  "metadata": {},
+  "start_date": "2026-11-01",
+  "end_date": "2027-10-31",
+  "auto_renew": true,
+  "renewal_term_months": 12,
+  "notice_period_days": 30,
+  "owner_id": "d6zqpbyog2v3xvxerwn8la94",
+  "metadata": {
+    "crm_stage": "won"
+  },
   "external_references": [
     {
       "system": "hubspot",
       "id": "98765"
     }
-  ],
-  "parent_document_id": "<string>",
+  ]
+}
+```
+
+**Change one term, clear another**
+
+```json
+{
+  "notice_period_days": 60,
+  "counterparty_name": null
+}
+```
+
+**Replace the external references**
+
+```json
+{
+  "external_references": [
+    {
+      "system": "hubspot",
+      "id": "98765"
+    },
+    {
+      "system": "erp",
+      "id": "C-1042"
+    }
+  ]
+}
+```
+
+**Link an aditivo that changes the value and the end date**
+
+```json
+{
+  "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
   "relation_type": "amendment",
-  "updated_at": "2026-10-23T12:00:00Z"
+  "value": 130000,
+  "end_date": "2028-06-30"
 }
 ```
 
@@ -7518,7 +8487,7 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**The contract terms**
 
 ```json
 {
@@ -7548,165 +8517,92 @@ Content type: `application/json`
         "id": "98765"
       }
     ],
-    "document": {
-      "resource": "document",
-      "id": "615601fab04c0a3147bb1246",
-      "account_id": "d199996981dbd199996981db",
-      "template_id": null,
-      "name": "document.pdf",
-      "status": "metadata_ready",
-      "artifacts": {
-        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-      },
-      "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false
-      },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
-      "assignment": {
-        "resource": "assignment",
-        "id": "615606ef81d199996981dbce",
-        "document_id": "615601fab04c0a3147bb1246",
-        "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "developer@example.com",
-        "method": "virtual",
-        "expires_at": null,
-        "message": "<string>",
-        "signers": [
-          {
-            "resource": "signer",
-            "id": "62d6ee35c7741ca4006b9e11",
-            "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
-            "has_accepted_terms": false,
-            "verification_method": "Email",
-            "notification_methods": [
-              "Email"
-            ],
-            "step": 1,
-            "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
-          }
-        ],
-        "copy_receivers": [
-          {}
-        ],
-        "items": [
-          {
-            "id": "<string>",
-            "page": {
-              "id": "615601faf166d6d1d8e7dc30",
-              "number": 1,
-              "height": 2100,
-              "width": 1275,
-              "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-            },
-            "signer": {},
-            "field": {},
-            "display_settings": "<string>",
-            "value": "<string>",
-            "completed": false
-          }
-        ],
-        "summary": {
-          "signer_count": 1,
-          "completed_count": 1,
-          "signers": [
-            {}
-          ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
-            "embedded": false
-          }
-        ]
-      },
-      "pages": [
-        {
-          "id": "615601faf166d6d1d8e7dc30",
-          "number": 1,
-          "height": 2100,
-          "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-        }
-      ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
-      "created_at": "2026-06-03T03:54:16Z",
-      "updated_at": "2026-06-03T03:54:16Z"
-    },
-    "amendments": [
-      {
-        "resource": "document_contract_amendment",
-        "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
-        "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
-        "relation_type": "amendment",
-        "number": 1,
-        "status": "pending",
-        "document_status": "pending_signature",
-        "apply_error": "<string>",
-        "currency": "BRL",
-        "terms": {
-          "value": 130000,
-          "end_date": "2028-06-30"
-        },
-        "changes": {
-          "value": {
-            "from": 120000.5,
-            "to": 130000
-          },
-          "end_date": {
-            "from": "2027-10-31",
-            "to": "2028-06-30"
-          },
-          "term": {
-            "from": 1,
-            "to": 2
-          }
-        },
-        "applied_at": "2030-01-01T12:00:00Z",
-        "created_at": "2026-10-23T12:00:00Z",
-        "updated_at": "2026-10-23T12:00:00Z"
-      }
-    ],
     "created_at": "2026-10-23T12:00:00Z",
     "updated_at": "2026-10-23T12:00:00Z"
+  }
+}
+```
+
+**The amendment, waiting for its signature**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "resource": "document_contract_amendment",
+    "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
+    "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "relation_type": "amendment",
+    "number": null,
+    "status": "pending",
+    "document_status": "pending_signature",
+    "apply_error": null,
+    "currency": "BRL",
+    "terms": {
+      "value": 130000,
+      "end_date": "2028-06-30"
+    },
+    "changes": {
+      "value": {
+        "from": 120000.5,
+        "to": 130000
+      },
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-06-30"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
+    "applied_at": null,
+    "created_at": "2027-05-10T15:00:00Z",
+    "updated_at": "2027-05-10T15:00:00Z"
+  }
+}
+```
+
+**The amendment, applied to the parent**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "resource": "document_contract_amendment",
+    "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
+    "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "relation_type": "amendment",
+    "number": 1,
+    "status": "applied",
+    "document_status": "certificated",
+    "apply_error": null,
+    "currency": "BRL",
+    "terms": {
+      "value": 130000,
+      "end_date": "2028-06-30"
+    },
+    "changes": {
+      "value": {
+        "from": 120000.5,
+        "to": 130000
+      },
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-06-30"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
+    "applied_at": "2027-05-12T18:20:00Z",
+    "created_at": "2027-05-10T15:00:00Z",
+    "updated_at": "2027-05-12T18:20:00Z"
   }
 }
 ```
@@ -7822,13 +8718,16 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "value must be no less than 0.",
-  "data": null,
-  "code": "PlanRestricted",
   "errors": [
     {
       "field": "value",
       "code": "TooSmall",
       "message": "value must be no less than 0."
+    },
+    {
+      "field": "currency",
+      "code": "Invalid",
+      "message": "currency is invalid."
     }
   ]
 }
@@ -7876,15 +8775,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "Contract tracking is not available for your current plan.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -7930,15 +8821,7 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "The contract changed after it was read; read it again and resend the change.",
-  "data": null,
-  "code": "ContractChanged",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "ContractChanged"
 }
 ```
 
@@ -7976,16 +8859,7 @@ Content type: `application/json`
 ```json
 {
   "status": 404,
-  "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Document not found."
 }
 ```
 
@@ -8157,7 +9031,7 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**The contract terms with their amendments**
 
 ```json
 {
@@ -8169,14 +9043,14 @@ Content type: `application/json`
     "status": "active",
     "counterparty_name": "Acme Ltda",
     "counterparty_taxpayer_id": "11222333000181",
-    "value": 120000.5,
+    "value": 130000,
     "currency": "BRL",
     "start_date": "2026-11-01",
-    "end_date": "2027-10-31",
+    "end_date": "2028-06-30",
     "auto_renew": true,
     "renewal_term_months": 12,
     "notice_period_days": 30,
-    "term": 1,
+    "term": 2,
     "owner_id": "d6zqpbyog2v3xvxerwn8la94",
     "metadata": {
       "crm_stage": "won"
@@ -8187,139 +9061,18 @@ Content type: `application/json`
         "id": "98765"
       }
     ],
-    "document": {
-      "resource": "document",
-      "id": "615601fab04c0a3147bb1246",
-      "account_id": "d199996981dbd199996981db",
-      "template_id": null,
-      "name": "document.pdf",
-      "status": "metadata_ready",
-      "artifacts": {
-        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-      },
-      "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false
-      },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
-      "assignment": {
-        "resource": "assignment",
-        "id": "615606ef81d199996981dbce",
-        "document_id": "615601fab04c0a3147bb1246",
-        "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "developer@example.com",
-        "method": "virtual",
-        "expires_at": null,
-        "message": "<string>",
-        "signers": [
-          {
-            "resource": "signer",
-            "id": "62d6ee35c7741ca4006b9e11",
-            "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
-            "has_accepted_terms": false,
-            "verification_method": "Email",
-            "notification_methods": [
-              "Email"
-            ],
-            "step": 1,
-            "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
-          }
-        ],
-        "copy_receivers": [
-          {}
-        ],
-        "items": [
-          {
-            "id": "<string>",
-            "page": {
-              "id": "615601faf166d6d1d8e7dc30",
-              "number": 1,
-              "height": 2100,
-              "width": 1275,
-              "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-            },
-            "signer": {},
-            "field": {},
-            "display_settings": "<string>",
-            "value": "<string>",
-            "completed": false
-          }
-        ],
-        "summary": {
-          "signer_count": 1,
-          "completed_count": 1,
-          "signers": [
-            {}
-          ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
-            "embedded": false
-          }
-        ]
-      },
-      "pages": [
-        {
-          "id": "615601faf166d6d1d8e7dc30",
-          "number": 1,
-          "height": 2100,
-          "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-        }
-      ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
-      "created_at": "2026-06-03T03:54:16Z",
-      "updated_at": "2026-06-03T03:54:16Z"
-    },
+    "created_at": "2026-10-23T12:00:00Z",
+    "updated_at": "2027-05-12T18:20:00Z",
     "amendments": [
       {
-        "resource": "document_contract_amendment",
         "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
         "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
         "relation_type": "amendment",
         "number": 1,
-        "status": "pending",
-        "document_status": "pending_signature",
-        "apply_error": "<string>",
+        "status": "applied",
+        "document_status": "certificated",
+        "apply_error": null,
         "currency": "BRL",
         "terms": {
           "value": 130000,
@@ -8339,13 +9092,11 @@ Content type: `application/json`
             "to": 2
           }
         },
-        "applied_at": "2030-01-01T12:00:00Z",
-        "created_at": "2026-10-23T12:00:00Z",
-        "updated_at": "2026-10-23T12:00:00Z"
+        "applied_at": "2027-05-12T18:20:00Z",
+        "created_at": "2027-05-10T15:00:00Z",
+        "updated_at": "2027-05-12T18:20:00Z"
       }
-    ],
-    "created_at": "2026-10-23T12:00:00Z",
-    "updated_at": "2026-10-23T12:00:00Z"
+    ]
   }
 }
 ```
@@ -8393,15 +9144,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "This document has no contract terms.",
-  "data": null,
-  "code": "NoContractTerms",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "NoContractTerms"
 }
 ```
 
@@ -8567,14 +9310,21 @@ Starts the contract's next term: `end_date` moves by `renewal_term_months` (12 w
 }
 ```
 
-**Payload shape:**
+**Renew from term 1 by the renewal term, with a new value: safe to repeat**
 
 ```json
 {
-  "end_date": "<string>",
-  "value": 1,
   "term": 1,
-  "updated_at": "2026-10-23T12:00:00Z"
+  "value": 126000
+}
+```
+
+**Renew to a date with a new value**
+
+```json
+{
+  "end_date": "2029-06-30",
+  "value": 130000
 }
 ```
 
@@ -8609,7 +9359,7 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**The renewed contract**
 
 ```json
 {
@@ -8621,14 +9371,14 @@ Content type: `application/json`
     "status": "active",
     "counterparty_name": "Acme Ltda",
     "counterparty_taxpayer_id": "11222333000181",
-    "value": 120000.5,
+    "value": 130000,
     "currency": "BRL",
     "start_date": "2026-11-01",
-    "end_date": "2027-10-31",
+    "end_date": "2029-06-30",
     "auto_renew": true,
     "renewal_term_months": 12,
     "notice_period_days": 30,
-    "term": 1,
+    "term": 2,
     "owner_id": "d6zqpbyog2v3xvxerwn8la94",
     "metadata": {
       "crm_stage": "won"
@@ -8639,165 +9389,8 @@ Content type: `application/json`
         "id": "98765"
       }
     ],
-    "document": {
-      "resource": "document",
-      "id": "615601fab04c0a3147bb1246",
-      "account_id": "d199996981dbd199996981db",
-      "template_id": null,
-      "name": "document.pdf",
-      "status": "metadata_ready",
-      "artifacts": {
-        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-      },
-      "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false
-      },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
-      "assignment": {
-        "resource": "assignment",
-        "id": "615606ef81d199996981dbce",
-        "document_id": "615601fab04c0a3147bb1246",
-        "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "developer@example.com",
-        "method": "virtual",
-        "expires_at": null,
-        "message": "<string>",
-        "signers": [
-          {
-            "resource": "signer",
-            "id": "62d6ee35c7741ca4006b9e11",
-            "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
-            "has_accepted_terms": false,
-            "verification_method": "Email",
-            "notification_methods": [
-              "Email"
-            ],
-            "step": 1,
-            "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
-          }
-        ],
-        "copy_receivers": [
-          {}
-        ],
-        "items": [
-          {
-            "id": "<string>",
-            "page": {
-              "id": "615601faf166d6d1d8e7dc30",
-              "number": 1,
-              "height": 2100,
-              "width": 1275,
-              "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-            },
-            "signer": {},
-            "field": {},
-            "display_settings": "<string>",
-            "value": "<string>",
-            "completed": false
-          }
-        ],
-        "summary": {
-          "signer_count": 1,
-          "completed_count": 1,
-          "signers": [
-            {}
-          ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
-            "embedded": false
-          }
-        ]
-      },
-      "pages": [
-        {
-          "id": "615601faf166d6d1d8e7dc30",
-          "number": 1,
-          "height": 2100,
-          "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-        }
-      ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
-      "created_at": "2026-06-03T03:54:16Z",
-      "updated_at": "2026-06-03T03:54:16Z"
-    },
-    "amendments": [
-      {
-        "resource": "document_contract_amendment",
-        "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
-        "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
-        "relation_type": "amendment",
-        "number": 1,
-        "status": "pending",
-        "document_status": "pending_signature",
-        "apply_error": "<string>",
-        "currency": "BRL",
-        "terms": {
-          "value": 130000,
-          "end_date": "2028-06-30"
-        },
-        "changes": {
-          "value": {
-            "from": 120000.5,
-            "to": 130000
-          },
-          "end_date": {
-            "from": "2027-10-31",
-            "to": "2028-06-30"
-          },
-          "term": {
-            "from": 1,
-            "to": 2
-          }
-        },
-        "applied_at": "2030-01-01T12:00:00Z",
-        "created_at": "2026-10-23T12:00:00Z",
-        "updated_at": "2026-10-23T12:00:00Z"
-      }
-    ],
     "created_at": "2026-10-23T12:00:00Z",
-    "updated_at": "2026-10-23T12:00:00Z"
+    "updated_at": "2027-10-15T09:30:00Z"
   }
 }
 ```
@@ -8913,13 +9506,16 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "value must be no less than 0.",
-  "data": null,
-  "code": "PlanRestricted",
   "errors": [
     {
       "field": "value",
       "code": "TooSmall",
       "message": "value must be no less than 0."
+    },
+    {
+      "field": "currency",
+      "code": "Invalid",
+      "message": "currency is invalid."
     }
   ]
 }
@@ -8967,15 +9563,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "Contract tracking is not available for your current plan.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -9021,15 +9609,7 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "The contract changed after it was read; read it again and resend the change.",
-  "data": null,
-  "code": "ContractChanged",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "ContractChanged"
 }
 ```
 
@@ -9076,15 +9656,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "This document has no contract terms.",
-  "data": null,
-  "code": "NoContractTerms",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "NoContractTerms"
 }
 ```
 
@@ -9237,12 +9809,11 @@ Closes the contract: its status becomes `terminated` and the lifecycle job stops
 }
 ```
 
-**Payload shape:**
+**Terminate with a reason**
 
 ```json
 {
-  "reason": "<string>",
-  "updated_at": "2026-10-23T12:00:00Z"
+  "reason": "Fornecedor substituído"
 }
 ```
 
@@ -9277,7 +9848,7 @@ Content type: `application/json`
 }
 ```
 
-**Payload shape:**
+**The terminated contract**
 
 ```json
 {
@@ -9286,7 +9857,7 @@ Content type: `application/json`
   "data": {
     "resource": "document_contract",
     "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
-    "status": "active",
+    "status": "terminated",
     "counterparty_name": "Acme Ltda",
     "counterparty_taxpayer_id": "11222333000181",
     "value": 120000.5,
@@ -9307,165 +9878,8 @@ Content type: `application/json`
         "id": "98765"
       }
     ],
-    "document": {
-      "resource": "document",
-      "id": "615601fab04c0a3147bb1246",
-      "account_id": "d199996981dbd199996981db",
-      "template_id": null,
-      "name": "document.pdf",
-      "status": "metadata_ready",
-      "artifacts": {
-        "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
-      },
-      "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false
-      },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
-      "assignment": {
-        "resource": "assignment",
-        "id": "615606ef81d199996981dbce",
-        "document_id": "615601fab04c0a3147bb1246",
-        "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "developer@example.com",
-        "method": "virtual",
-        "expires_at": null,
-        "message": "<string>",
-        "signers": [
-          {
-            "resource": "signer",
-            "id": "62d6ee35c7741ca4006b9e11",
-            "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
-            "has_accepted_terms": false,
-            "verification_method": "Email",
-            "notification_methods": [
-              "Email"
-            ],
-            "step": 1,
-            "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
-          }
-        ],
-        "copy_receivers": [
-          {}
-        ],
-        "items": [
-          {
-            "id": "<string>",
-            "page": {
-              "id": "615601faf166d6d1d8e7dc30",
-              "number": 1,
-              "height": 2100,
-              "width": 1275,
-              "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-            },
-            "signer": {},
-            "field": {},
-            "display_settings": "<string>",
-            "value": "<string>",
-            "completed": false
-          }
-        ],
-        "summary": {
-          "signer_count": 1,
-          "completed_count": 1,
-          "signers": [
-            {}
-          ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
-            "embedded": false
-          }
-        ]
-      },
-      "pages": [
-        {
-          "id": "615601faf166d6d1d8e7dc30",
-          "number": 1,
-          "height": 2100,
-          "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-        }
-      ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
-      "created_at": "2026-06-03T03:54:16Z",
-      "updated_at": "2026-06-03T03:54:16Z"
-    },
-    "amendments": [
-      {
-        "resource": "document_contract_amendment",
-        "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
-        "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
-        "relation_type": "amendment",
-        "number": 1,
-        "status": "pending",
-        "document_status": "pending_signature",
-        "apply_error": "<string>",
-        "currency": "BRL",
-        "terms": {
-          "value": 130000,
-          "end_date": "2028-06-30"
-        },
-        "changes": {
-          "value": {
-            "from": 120000.5,
-            "to": 130000
-          },
-          "end_date": {
-            "from": "2027-10-31",
-            "to": "2028-06-30"
-          },
-          "term": {
-            "from": 1,
-            "to": 2
-          }
-        },
-        "applied_at": "2030-01-01T12:00:00Z",
-        "created_at": "2026-10-23T12:00:00Z",
-        "updated_at": "2026-10-23T12:00:00Z"
-      }
-    ],
     "created_at": "2026-10-23T12:00:00Z",
-    "updated_at": "2026-10-23T12:00:00Z"
+    "updated_at": "2027-03-02T14:00:00Z"
   }
 }
 ```
@@ -9581,13 +9995,16 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "value must be no less than 0.",
-  "data": null,
-  "code": "PlanRestricted",
   "errors": [
     {
       "field": "value",
       "code": "TooSmall",
       "message": "value must be no less than 0."
+    },
+    {
+      "field": "currency",
+      "code": "Invalid",
+      "message": "currency is invalid."
     }
   ]
 }
@@ -9635,15 +10052,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "Contract tracking is not available for your current plan.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -9689,15 +10098,7 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "The contract changed after it was read; read it again and resend the change.",
-  "data": null,
-  "code": "ContractChanged",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "ContractChanged"
 }
 ```
 
@@ -9744,15 +10145,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "This document has no contract terms.",
-  "data": null,
-  "code": "NoContractTerms",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "NoContractTerms"
 }
 ```
 
@@ -9988,6 +10381,7 @@ Content type: `application/json`
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
+      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -10005,7 +10399,8 @@ Content type: `application/json`
         "email": "developer@example.com",
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
       },
       "tags": [
         {
@@ -10032,6 +10427,7 @@ Content type: `application/json`
             "whatsapp_phone_number": "+5548999990000",
             "government_id": "39053344705",
             "has_accepted_terms": false,
+            "language": null,
             "verification_method": "Email",
             "notification_methods": [
               "Email"
@@ -10082,7 +10478,7 @@ Content type: `application/json`
         "signing_urls": [
           {
             "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+            "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
             "embedded": false
           }
         ]
@@ -10129,14 +10525,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "Give envelope_id as text.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "envelope_id",
+      "code": "Invalid",
+      "message": "Give envelope_id as text."
     }
   ]
 }
@@ -10334,12 +10728,14 @@ Content type: `application/json`
 ## UploadDocument
 
 ```pascal
-function UploadDocument(const AAccountId: string; const FileName: string; const ContentType: string = 'application/pdf'): TAssinafyResponse;
+function UploadDocument(const AAccountId: string; const FileName: string; const ContentType: string = 'application/pdf'; const TeamID: string = ''): TAssinafyResponse;
 ```
 
 `POST /v1/accounts/{accountId}/documents`
 
 Create a document from an uploaded file: PDF, or a Word or OpenDocument text file (`.doc`, `.docx`, `.odt`), which is converted to PDF. Maximum file size 25MB; maximum 2000 pages.
+
+Pass `TeamID` to send a separate `team_id` multipart field. An empty argument omits it and makes the document visible to the whole workspace.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -10367,6 +10763,10 @@ Create a document from an uploaded file: PDF, or a Word or OpenDocument text fil
       "description": "The file to upload: PDF, DOC, DOCX or ODT.",
       "type": "string",
       "format": "binary"
+    },
+    "team_id": {
+      "description": "Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out or `null`, no team: everyone in the workspace sees it, as before.",
+      "type": "string"
     }
   },
   "type": "object"
@@ -10377,7 +10777,8 @@ Create a document from an uploaded file: PDF, or a Word or OpenDocument text fil
 
 ```json
 {
-  "file": "<binary bytes>"
+  "file": "<binary bytes>",
+  "team_id": "<string>"
 }
 ```
 
@@ -10416,6 +10817,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -10433,7 +10835,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -10460,6 +10863,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -10510,7 +10914,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -10795,6 +11199,7 @@ Content type: `application/json`
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
+      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -10812,7 +11217,8 @@ Content type: `application/json`
         "email": "developer@example.com",
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
       },
       "tags": [
         {
@@ -10839,6 +11245,7 @@ Content type: `application/json`
             "whatsapp_phone_number": "+5548999990000",
             "government_id": "39053344705",
             "has_accepted_terms": false,
+            "language": null,
             "verification_method": "Email",
             "notification_methods": [
               "Email"
@@ -10889,7 +11296,7 @@ Content type: `application/json`
         "signing_urls": [
           {
             "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+            "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
             "embedded": false
           }
         ]
@@ -10936,14 +11343,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "Give envelope_id as text.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "envelope_id",
+      "code": "Invalid",
+      "message": "Give envelope_id as text."
     }
   ]
 }
@@ -11382,6 +11787,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -11399,7 +11805,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -11426,6 +11833,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -11476,7 +11884,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -11860,6 +12268,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -11877,7 +12286,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -11904,6 +12314,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -11954,7 +12365,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -12699,6 +13110,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -12716,7 +13128,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -12743,6 +13156,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -12793,7 +13207,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -13066,6 +13480,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -13083,7 +13498,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -13110,6 +13526,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -13160,7 +13577,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -14262,6 +14679,449 @@ Content type: `application/json`
 ```
 
 
+## MoveDocumentToTeam
+
+```pascal
+function MoveDocumentToTeam(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/documents/{documentId}/team`
+
+Files the document under a team (`team_id`), or under none (`null`, owners only). An owner moves any document; its sender moves it into a team they belong to. A document of an envelope moves with its envelope.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `documentId` (path, required): Document ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "team_id"
+  ],
+  "properties": {
+    "team_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "team_id": "<string>"
+}
+```
+
+
+**Response `200`:** The document
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/Document"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "resource": "document",
+    "id": "615601fab04c0a3147bb1246",
+    "account_id": "d199996981dbd199996981db",
+    "template_id": null,
+    "team_id": null,
+    "name": "document.pdf",
+    "status": "metadata_ready",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
+    },
+    "is_closed": false,
+    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "decline_reason": null,
+    "declined_by": {
+      "resource": "signer",
+      "id": "62d6ee35c7741ca4006b9e11",
+      "full_name": "John Signer",
+      "email": "developer@example.com",
+      "whatsapp_phone_number": "+5548999990000",
+      "government_id": "39053344705",
+      "has_accepted_terms": false,
+      "language": null
+    },
+    "tags": [
+      {
+        "id": "<string>",
+        "name": "<string>",
+        "color": "ff8800"
+      }
+    ],
+    "assignment": {
+      "resource": "assignment",
+      "id": "615606ef81d199996981dbce",
+      "document_id": "615601fab04c0a3147bb1246",
+      "created_at": "2026-06-03T03:54:16Z",
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": null,
+      "message": "<string>",
+      "signers": [
+        {
+          "resource": "signer",
+          "id": "62d6ee35c7741ca4006b9e11",
+          "full_name": "John Signer",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": "39053344705",
+          "has_accepted_terms": false,
+          "language": null,
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": false,
+          "identity_verification_status": "InReview",
+          "completed": false,
+          "notification_history": [
+            {
+              "event": "signature_request",
+              "status": "failed",
+              "error_code": "MailboxFull",
+              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
+              "sent_at": "2026-07-07T12:00:00Z",
+              "failed_at": "2026-07-07T12:05:00Z"
+            }
+          ]
+        }
+      ],
+      "copy_receivers": [
+        {}
+      ],
+      "items": [
+        {
+          "id": "<string>",
+          "page": {
+            "id": "615601faf166d6d1d8e7dc30",
+            "number": 1,
+            "height": 2100,
+            "width": 1275,
+            "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+          },
+          "signer": {},
+          "field": {},
+          "display_settings": "<string>",
+          "value": "<string>",
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 1,
+        "signers": [
+          {}
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "<string>",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+          "embedded": false
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "615601faf166d6d1d8e7dc30",
+        "number": 1,
+        "height": 2100,
+        "width": 1275,
+        "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
+      }
+    ],
+    "envelope_id": null,
+    "envelope": {
+      "id": "fe1c140cb49b79f940aab95fddd",
+      "name": "Contrato de prestação de serviços"
+    },
+    "has_contract": true,
+    "created_at": "2026-06-03T03:54:16Z",
+    "updated_at": "2026-06-03T03:54:16Z"
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 ## ListDocumentTags
 
 ```pascal
@@ -14334,6 +15194,53 @@ Content type: `application/json`
       "color": "ff8800",
       "created_at": "2026-05-14T12:00:00Z",
       "updated_at": "2026-05-14T12:00:00Z"
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
     }
   ]
 }
@@ -14538,6 +15445,53 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -14736,6 +15690,53 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -14912,6 +15913,53 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -15070,7 +16118,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     }
   ]
 }
@@ -15142,17 +16191,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Document not found."
 }
 ```
 
@@ -15349,7 +16389,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     }
   ]
 }
@@ -15375,16 +16416,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "A document takes at most 10 watchers."
 }
 ```
 
@@ -15454,17 +16486,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Document not found."
 }
 ```
 
@@ -17144,6 +18167,7 @@ Content type: `application/json`
       "resource": "envelope",
       "id": "1a2f3c4d5e6f708192a3b4c5d6e",
       "name": "Contrato de prestação de serviços",
+      "team_id": null,
       "message": "Segue o contrato e seus anexos.",
       "documents": [
         {
@@ -17174,7 +18198,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ],
@@ -17204,14 +18228,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "Give status as open or closed.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "status",
+      "code": "Invalid",
+      "message": "Give status as open or closed."
     }
   ]
 }
@@ -17637,6 +18659,7 @@ Content type: `application/json`
     "resource": "envelope",
     "id": "1a2f3c4d5e6f708192a3b4c5d6e",
     "name": "Contrato de prestação de serviços",
+    "team_id": null,
     "message": "Segue o contrato e seus anexos.",
     "documents": [
       {
@@ -17667,7 +18690,7 @@ Content type: `application/json`
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ],
@@ -17696,14 +18719,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "This signer is on no document.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "signers[1].id",
+      "code": "Invalid",
+      "message": "This signer is on no document."
     }
   ]
 }
@@ -18224,14 +19245,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "Add at least one item to documents.",
   "errors": [
     {
-      "field": "full_name",
+      "field": "documents",
       "code": "Required",
-      "message": "Full Name cannot be blank."
+      "message": "Add at least one item to documents."
     }
   ]
 }
@@ -18495,6 +19514,7 @@ Content type: `application/json`
     "resource": "envelope",
     "id": "1a2f3c4d5e6f708192a3b4c5d6e",
     "name": "Contrato de prestação de serviços",
+    "team_id": null,
     "message": "Segue o contrato e seus anexos.",
     "documents": [
       {
@@ -18525,7 +19545,7 @@ Content type: `application/json`
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ],
@@ -19146,6 +20166,7 @@ Content type: `application/json`
     "resource": "envelope",
     "id": "1a2f3c4d5e6f708192a3b4c5d6e",
     "name": "Contrato de prestação de serviços",
+    "team_id": null,
     "message": "Segue o contrato e seus anexos.",
     "documents": [
       {
@@ -19176,7 +20197,7 @@ Content type: `application/json`
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ],
@@ -19205,14 +20226,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "List each of the envelope's documents once, in their new order.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "document_ids",
+      "code": "Invalid",
+      "message": "List each of the envelope's documents once, in their new order."
     }
   ]
 }
@@ -19417,7 +20436,7 @@ function ListEnvelopeActivities(const AAccountId: string; const EnvelopeId: stri
 
 `GET /v1/accounts/{accountId}/envelopes/{envelopeId}/activities`
 
-The envelope's trail: the activities of every document it has had, one taken out included (not one deleted, whose own list answers 404), newest first (`sort=id` for oldest first), each naming its document (`document_id`, `document_name`). Each entry is otherwise a document activity, as `GET /v1/documents/{documentId}/activities` answers it. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`.
+The envelope's trail: the activities of every document it has had, one taken out included (not one deleted, whose own list answers 404), newest first (`sort=id` for oldest first), each naming its document (`document_id`, `document_name`). Each entry is otherwise a document activity, as `GET /v1/documents/{documentId}/activities` answers it, and the e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) are left out as there. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -19439,7 +20458,7 @@ The envelope's trail: the activities of every document it has had, one taken out
 ```
 
 
-- `sort` (query, optional): `-id` (default, newest first) or `id`.
+- `sort` (query, optional): `-id` (default, newest first) or `id`; `event` or `-event` orders by event name.
 ```json
 {
   "type": "string"
@@ -20362,16 +21381,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "This signer has nothing left to sign in this envelope."
 }
 ```
 
@@ -20443,17 +21453,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Signer not found."
 }
 ```
 
@@ -20753,17 +21754,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Signer not found."
 }
 ```
 
@@ -20987,6 +21979,7 @@ Content type: `application/json`
     "resource": "envelope",
     "id": "1a2f3c4d5e6f708192a3b4c5d6e",
     "name": "Contrato de prestação de serviços",
+    "team_id": null,
     "message": "Segue o contrato e seus anexos.",
     "documents": [
       {
@@ -21017,7 +22010,7 @@ Content type: `application/json`
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ],
@@ -21046,14 +22039,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "Each of a document's signers must be listed once in the envelope's signers.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "signer_ids",
+      "code": "Invalid",
+      "message": "Each of a document's signers must be listed once in the envelope's signers."
     }
   ]
 }
@@ -21387,6 +22378,7 @@ Content type: `application/json`
     "resource": "envelope",
     "id": "1a2f3c4d5e6f708192a3b4c5d6e",
     "name": "Contrato de prestação de serviços",
+    "team_id": null,
     "message": "Segue o contrato e seus anexos.",
     "documents": [
       {
@@ -21417,7 +22409,7 @@ Content type: `application/json`
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
         "embedded": false
       }
     ],
@@ -21561,6 +22553,373 @@ Content type: `application/json`
   "message": "Bad request.",
   "data": null,
   "code": "DocumentClosed",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## MoveEnvelopeToTeam
+
+```pascal
+function MoveEnvelopeToTeam(const AAccountId: string; const EnvelopeId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/team`
+
+Files the envelope and its documents under a team (`team_id`), or under none (`null`, owners only). An owner moves any envelope; its sender moves it into a team they belong to when every document it has held, taken-out ones included, is theirs (`403` otherwise).
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `envelopeId` (path, required): The envelope ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "team_id"
+  ],
+  "properties": {
+    "team_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "team_id": "<string>"
+}
+```
+
+
+**Response `200`:** The envelope
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/DocumentEnvelope"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "resource": "envelope",
+    "id": "1a2f3c4d5e6f708192a3b4c5d6e",
+    "name": "Contrato de prestação de serviços",
+    "team_id": null,
+    "message": "Segue o contrato e seus anexos.",
+    "documents": [
+      {
+        "id": "615601fab04c0a3147bb1246",
+        "position": 1,
+        "name": "contrato.pdf",
+        "status": "pending_signature",
+        "artifacts": {
+          "original": "https://api.assinafy.com.br/v1/documents/615601fab04c0a3147bb1246/download/original",
+          "thumbnail": "https://api.assinafy.com.br/v1/documents/615601fab04c0a3147bb1246/thumbnail"
+        },
+        "signers": [
+          {
+            "id": "fa8c140cb49b79f940aab95fddd",
+            "full_name": "Ana Souza",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990001",
+            "completed": false,
+            "signed_at": "2026-11-06T14:30:00Z"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "certificated": 1,
+      "pending_signature": 2
+    },
+    "signing_urls": [
+      {
+        "signer_id": "<string>",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+        "embedded": false
+      }
+    ],
+    "created_at": "2026-11-04T12:00:00Z"
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
   "errors": [
     {
       "field": "full_name",
@@ -24660,17 +26019,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Document not found."
 }
 ```
 
@@ -28026,6 +29376,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -28043,7 +29394,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -28070,6 +29422,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -28120,7 +29473,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -28997,7 +30350,7 @@ function ScheduleAssignment(const DocumentId: string; Body: TJSONData): TAssinaf
 
 `POST /v1/documents/{documentId}/scheduled-sends`
 
-Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit).
+Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Only an active paid plan or a contract schedules: any other workspace gets `403 PlanRestricted` once the request passes the checks above. A send kept before the workspace left its plan still goes, and can still be listed, cancelled or sent now.
 
 `DigitalCertificate` signers require `method: virtual`; certificate completion handles the signer's virtual item, while the ordinary field-signing endpoint rejects certificate signers. The SDK rejects `method: collect` before transport with `EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.
 
@@ -29155,21 +30508,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "The scheduled send must be at least one hour ahead."
 }
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the workspace is on no active paid plan or contract, or the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending.
 
 Content type: `application/json`
 
@@ -29224,7 +30568,7 @@ Content type: `application/json`
 ```
 
 
-**Response `404`:** The document is not in the workspace, or a signer named is not a contact of it.
+**Response `404`:** The document is not in the workspace or is filed under a team the member does not reach on their own (scheduling takes its member's own reach, regardless of the app's; once scheduled, a send goes at its time whatever changes in teams since), or a signer named is not a contact of it.
 
 Content type: `application/json`
 
@@ -29242,17 +30586,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Document not found."
 }
 ```
 
@@ -29479,14 +30814,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
+  "message": "Give document_id as a document id.",
   "errors": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "field": "document_id",
+      "code": "Invalid",
+      "message": "Give document_id as a document id."
     }
   ]
 }
@@ -29691,7 +31024,7 @@ function ScheduleEnvelope(const AAccountId: string; Body: TJSONData): TAssinafyR
 
 `POST /v1/accounts/{accountId}/scheduled-sends`
 
-Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
+Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. One of several moves to another team only with the others (moving everything its team holds), not alone. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**). Only an active paid plan or a contract schedules, as for **Schedule an assignment**.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -29863,21 +31196,12 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "The scheduled send must be at least one hour ahead."
 }
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace is on no active paid plan or contract, its plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a role, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -29893,6 +31217,10 @@ Content type: `application/json`
         "status": {
           "type": "integer",
           "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "Scheduled sends are not available for your current plan."
         },
         "code": {
           "type": "string",
@@ -29914,7 +31242,7 @@ Content type: `application/json`
 ```json
 {
   "status": 403,
-  "message": "Bad request.",
+  "message": "Scheduled sends are not available for your current plan.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -29928,29 +31256,15 @@ Content type: `application/json`
 ```
 
 
-**Response `404`:** The requested resource does not exist.
+**Response `404`:** The workspace does not exist, or a document is filed under a team the member does not reach on their own though the app does: scheduling takes its member's own reach, regardless of the app's. Once scheduled, a send goes at its time whatever changes in teams since.
 
 Content type: `application/json`
 
 ```json
 {
-  "type": "object",
   "allOf": [
     {
       "$ref": "#/components/schemas/ErrorEnvelope"
-    },
-    {
-      "properties": {
-        "status": {
-          "type": "integer",
-          "example": 404
-        },
-        "message": {
-          "type": "string",
-          "example": "The requested resource was not found."
-        }
-      },
-      "type": "object"
     }
   ]
 }
@@ -29961,16 +31275,7 @@ Content type: `application/json`
 ```json
 {
   "status": 404,
-  "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Document not found."
 }
 ```
 
@@ -30217,17 +31522,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Scheduled send not found."
 }
 ```
 
@@ -30250,17 +31546,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 409,
+  "message": "Only a pending scheduled send can be cancelled."
 }
 ```
 
@@ -30459,16 +31746,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Account does not have enough documents."
 }
 ```
 
@@ -30546,17 +31824,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "status": 404,
+  "message": "Scheduled send not found."
 }
 ```
 
@@ -30602,19 +31871,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "CreditCeilingExceeded",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ],
-  "total_credits": 1.5,
-  "max_total_credits": 1
+  "status": 409,
+  "message": "Only a pending scheduled send can be sent now."
 }
 ```
 
@@ -30860,7 +32118,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     }
   ]
 }
@@ -31063,7 +32322,8 @@ Content type: `application/json`
     "email": "developer@example.com",
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
-    "has_accepted_terms": false
+    "has_accepted_terms": false,
+    "language": null
   }
 }
 ```
@@ -31278,7 +32538,8 @@ Content type: `application/json`
     "email": "developer@example.com",
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
-    "has_accepted_terms": false
+    "has_accepted_terms": false,
+    "language": null
   }
 }
 ```
@@ -31537,7 +32798,8 @@ Content type: `application/json`
     "email": "developer@example.com",
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
-    "has_accepted_terms": false
+    "has_accepted_terms": false,
+    "language": null
   }
 }
 ```
@@ -32089,6 +33351,7 @@ Content type: `application/json`
     "whatsapp_phone_number": "+5548999990000",
     "government_id": "39053344705",
     "has_accepted_terms": false,
+    "language": null,
     "has_signature": true,
     "has_initial": false,
     "is_signature_reusable": false,
@@ -33354,6 +34617,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -33371,7 +34635,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -33398,6 +34663,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -33448,7 +34714,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -33478,6 +34744,7 @@ Content type: `application/json`
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
       "has_accepted_terms": false,
+      "language": null,
       "verification_method": "Email",
       "notification_methods": [
         "Email"
@@ -33765,6 +35032,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -33782,7 +35050,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -33809,6 +35078,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -33859,7 +35129,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -33889,6 +35159,7 @@ Content type: `application/json`
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
       "has_accepted_terms": false,
+      "language": null,
       "verification_method": "Email",
       "notification_methods": [
         "Email"
@@ -36498,6 +37769,290 @@ Content type: `application/json`
 ```
 
 
+## SetSignerLanguage
+
+```pascal
+function SetSignerLanguage(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/signers/language`
+
+Save the language the signer reads the signing page and their messages in. It stays on the signer, so their later signature requests in the same workspace use it too. Uses the signer access code. Available before verification, so the signer can choose it on the first screen.
+
+**Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
+
+**Parameters:**
+
+No path or query parameters.
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "language"
+  ],
+  "properties": {
+    "language": {
+      "description": "Regional variants are accepted (`en-US` is saved as `en`).",
+      "type": "string",
+      "enum": [
+        "pt-BR",
+        "en"
+      ],
+      "example": "en"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "language": "en"
+}
+```
+
+
+**Response `410`:** With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This signing link is closed. The signed document can be sent again from the signing page."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `200`:** The saved language
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "required": [
+            "language"
+          ],
+          "properties": {
+            "language": {
+              "type": "string",
+              "enum": [
+                "pt-BR",
+                "en"
+              ],
+              "example": "en"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "language": "en"
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 ## StopAutomaticReminders
 
 ```pascal
@@ -37403,6 +38958,7 @@ Content type: `application/json`
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
+      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -37420,7 +38976,8 @@ Content type: `application/json`
         "email": "developer@example.com",
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
       },
       "tags": [
         {
@@ -37447,6 +39004,7 @@ Content type: `application/json`
             "whatsapp_phone_number": "+5548999990000",
             "government_id": "39053344705",
             "has_accepted_terms": false,
+            "language": null,
             "verification_method": "Email",
             "notification_methods": [
               "Email"
@@ -37497,7 +39055,7 @@ Content type: `application/json`
         "signing_urls": [
           {
             "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+            "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
             "embedded": false
           }
         ]
@@ -37655,16 +39213,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "This signer is in a pending step and has not been notified yet."
 }
 ```
 
@@ -37904,6 +39453,7 @@ Content type: `application/json`
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
+      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -37921,7 +39471,8 @@ Content type: `application/json`
         "email": "developer@example.com",
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
       },
       "tags": [
         {
@@ -37948,6 +39499,7 @@ Content type: `application/json`
             "whatsapp_phone_number": "+5548999990000",
             "government_id": "39053344705",
             "has_accepted_terms": false,
+            "language": null,
             "verification_method": "Email",
             "notification_methods": [
               "Email"
@@ -37998,7 +39550,7 @@ Content type: `application/json`
         "signing_urls": [
           {
             "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+            "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
             "embedded": false
           }
         ]
@@ -38156,16 +39708,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "This signer is in a pending step and has not been notified yet."
 }
 ```
 
@@ -38389,6 +39932,7 @@ Content type: `application/json`
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
+      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -38406,7 +39950,8 @@ Content type: `application/json`
         "email": "developer@example.com",
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
       },
       "tags": [
         {
@@ -38433,6 +39978,7 @@ Content type: `application/json`
             "whatsapp_phone_number": "+5548999990000",
             "government_id": "39053344705",
             "has_accepted_terms": false,
+            "language": null,
             "verification_method": "Email",
             "notification_methods": [
               "Email"
@@ -38483,7 +40029,7 @@ Content type: `application/json`
         "signing_urls": [
           {
             "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+            "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
             "embedded": false
           }
         ]
@@ -38641,16 +40187,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "This signer is in a pending step and has not been notified yet."
 }
 ```
 
@@ -38876,6 +40413,7 @@ Content type: `application/json`
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
+      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -38893,7 +40431,8 @@ Content type: `application/json`
         "email": "developer@example.com",
         "whatsapp_phone_number": "+5548999990000",
         "government_id": "39053344705",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
       },
       "tags": [
         {
@@ -38920,6 +40459,7 @@ Content type: `application/json`
             "whatsapp_phone_number": "+5548999990000",
             "government_id": "39053344705",
             "has_accepted_terms": false,
+            "language": null,
             "verification_method": "Email",
             "notification_methods": [
               "Email"
@@ -38970,7 +40510,7 @@ Content type: `application/json`
         "signing_urls": [
           {
             "signer_id": "<string>",
-            "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+            "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
             "embedded": false
           }
         ]
@@ -39128,16 +40668,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Bad request.",
-  "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "This signer is in a pending step and has not been notified yet."
 }
 ```
 
@@ -40243,7 +41774,7 @@ function GetAccountStats(const AAccountId: string; Query: TStrings = nil): TAssi
 
 `GET /v1/accounts/{accountId}/stats`
 
-Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Requires the `account:read` OAuth scope.
+Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. In a workspace with teams, only a member who sees every team reads them (an owner, or a credential an owner made workspace-wide); anyone else gets `403`. Requires the `account:read` OAuth scope.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -40379,6 +41910,53 @@ Content type: `application/json`
 ```
 
 
+**Response `403`:** A workspace with teams, for a member who does not see every team.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -40481,7 +42059,7 @@ function GetUserStats(Query: TStrings = nil): TAssinafyResponse;
 
 `GET /v1/users/self/stats`
 
-The authenticated user's document-funnel KPIs summed across all accounts they currently belong to. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Not available to OAuth access tokens (`403`): a token is bound to one workspace, so an OAuth app reads that workspace's figures from **Account document KPIs** instead.
+The authenticated user's document-funnel KPIs summed across all accounts they currently belong to, but those with teams where they do not see every team. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Not available to OAuth access tokens (`403`): a token is bound to one workspace, so an OAuth app reads that workspace's figures from **Account document KPIs** instead.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -41456,7 +43034,7 @@ function DeleteTag(const AAccountId: string; const TagId: string; Query: TString
 
 `DELETE /v1/accounts/{accountId}/tags/{tagId}`
 
-Delete a tag. Pass `?force=true` to detach it from any documents/templates it is attached to.
+Delete a tag. Pass `?force=true` to detach it from any documents/templates it is attached to. In a workspace with teams, only a member who sees every team deletes a tag (`403` otherwise); a tag's `documents_count` and `in_use` (`expand`) are read the same way on every tag route.
 
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
@@ -41526,6 +43104,2794 @@ Content type: `application/json`
   "data": {
     "deleted": true
   }
+}
+```
+
+
+**Response `403`:** A workspace with teams, for a member who does not see every team; or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## ListTeams
+
+```pascal
+function ListTeams(const AAccountId: string): TAssinafyResponse;
+```
+
+`GET /v1/accounts/{accountId}/teams`
+
+The workspace's teams, by name. A document or envelope filed under a team is seen by its members (or only by its sender, as the team is set up) and by owners. Requires the `teams:read` OAuth scope.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The teams
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Team"
+          }
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": [
+    {
+      "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+      "name": "Legal",
+      "visibility": "team",
+      "member_ids": [
+        "<string>"
+      ],
+      "created_at": "2030-01-01T12:00:00Z",
+      "updated_at": "2030-01-01T12:00:00Z"
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not a member of the workspace.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## CreateTeam
+
+```pascal
+function CreateTeam(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`POST /v1/accounts/{accountId}/teams`
+
+Owners only. Requires the `teams:write` OAuth scope.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 64,
+      "example": "Legal"
+    },
+    "visibility": {
+      "description": "`team` (default): its members see its documents; `sender`: each document is seen by its sender only (and by owners).",
+      "type": "string",
+      "enum": [
+        "team",
+        "sender"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "name": "Legal",
+  "visibility": "team"
+}
+```
+
+
+**Response `200`:** The created team
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/Team"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+    "name": "Legal",
+    "visibility": "team",
+    "member_ids": [
+      "<string>"
+    ],
+    "created_at": "2030-01-01T12:00:00Z",
+    "updated_at": "2030-01-01T12:00:00Z"
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or the plan does not include Teams (`PlanRestricted`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## UpdateTeam
+
+```pascal
+function UpdateTeam(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/teams/{teamId}`
+
+Owners only. Requires the `teams:write` OAuth scope.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `teamId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "team",
+        "sender"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "name": "<string>",
+  "visibility": "team"
+}
+```
+
+
+**Response `200`:** The updated team
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/Team"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+    "name": "Legal",
+    "visibility": "team",
+    "member_ids": [
+      "<string>"
+    ],
+    "created_at": "2030-01-01T12:00:00Z",
+    "updated_at": "2030-01-01T12:00:00Z"
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or the plan does not include Teams (`PlanRestricted`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## DeleteTeam
+
+```pascal
+function DeleteTeam(const AAccountId: string; const TeamId: string; Query: TStrings = nil): TAssinafyResponse;
+```
+
+`DELETE /v1/accounts/{accountId}/teams/{teamId}`
+
+Owners only. A team that still has documents or envelopes answers 409: move them first, or give `team_id` to move them in the same call. Requires the `teams:write` OAuth scope.
+
+Omit `Query` to refuse deletion of a nonempty team. Use `Query.Add('team_id=')` only to make its contents visible to the whole workspace.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `teamId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `team_id` (query, optional): Where everything the team holds goes before it is deleted: another team's id, or empty for none (the whole workspace sees them). Moving into a team needs the plan's Teams.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** Team deleted
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "properties": {
+            "deleted": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "deleted": true
+  }
+}
+```
+
+
+**Response `400`:** `team_id` names no team of the workspace, or this team.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or `team_id` names a team and the plan does not include Teams (`PlanRestricted`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `409`:** The team still has documents or envelopes, and no `team_id` was given.
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## MoveTeamContents
+
+```pascal
+function MoveTeamContents(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/teams/{teamId}/move`
+
+Owners only. Files every document and envelope of the team under another team (`team_id`), or under none (`null`, never an empty string), where the whole workspace sees them. Moving into a team needs the plan's Teams; taking them out does not. Scheduled sends of the moved documents still go at their time. Requires the `teams:write` OAuth scope.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `teamId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "team_id"
+  ],
+  "properties": {
+    "team_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "team_id": "<string>"
+}
+```
+
+
+**Response `200`:** How many moved
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "properties": {
+            "documents": {
+              "type": "integer",
+              "example": 12
+            },
+            "envelopes": {
+              "type": "integer",
+              "example": 2
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "documents": 12,
+    "envelopes": 2
+  }
+}
+```
+
+
+**Response `400`:** `team_id` missing, or naming no team of the workspace, or this team.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or `team_id` names a team and the plan does not include Teams (`PlanRestricted`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## AddTeamMembers
+
+```pascal
+function AddTeamMembers(const AAccountId: string; const TeamId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`POST /v1/accounts/{accountId}/teams/{teamId}/members`
+
+Owners only. Answers the team and, for each member added, their credentials and whether each sees every team (their API key in this workspace, their integrations' OAuth grants to it), to widen or narrow with Set a member's credential reach. Requires the `teams:write` OAuth scope; an OAuth application gets an empty `credentials` list.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `teamId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "user_ids"
+  ],
+  "properties": {
+    "user_ids": {
+      "description": "Member ids, as the member list gives them.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "user_ids": [
+    "<string>"
+  ]
+}
+```
+
+
+**Response `200`:** The team and the added members' credentials
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "properties": {
+            "team": {
+              "$ref": "#/components/schemas/Team"
+            },
+            "credentials": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TeamCredentialReach"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "team": {
+      "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+      "name": "Legal",
+      "visibility": "team",
+      "member_ids": [
+        "<string>"
+      ],
+      "created_at": "2030-01-01T12:00:00Z",
+      "updated_at": "2030-01-01T12:00:00Z"
+    },
+    "credentials": [
+      {
+        "user_id": "<string>",
+        "api_key": false,
+        "oauth_grants": [
+          {
+            "id": "<string>",
+            "client": "<string>",
+            "workspace_wide": false
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or the plan does not include Teams (`PlanRestricted`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## RemoveTeamMember
+
+```pascal
+function RemoveTeamMember(const AAccountId: string; const TeamId: string; const UserId: string): TAssinafyResponse;
+```
+
+`DELETE /v1/accounts/{accountId}/teams/{teamId}/members/{userId}`
+
+Owners only. Requires the `teams:write` OAuth scope.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `teamId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `userId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The team
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/Team"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+    "name": "Legal",
+    "visibility": "team",
+    "member_ids": [
+      "<string>"
+    ],
+    "created_at": "2030-01-01T12:00:00Z",
+    "updated_at": "2030-01-01T12:00:00Z"
+  }
+}
+```
+
+
+**Response `403`:** Not an owner.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## GetMemberCredentialReach
+
+```pascal
+function GetMemberCredentialReach(const AAccountId: string; const UserId: string): TAssinafyResponse;
+```
+
+`GET /v1/accounts/{accountId}/members/{userId}/credentials`
+
+Owners only. The member's API key in this workspace and their integrations' active OAuth grants to it, each with whether it sees every team. Not available to OAuth applications (`403`), whatever their scopes.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `userId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The reach
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/TeamCredentialReach"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "user_id": "<string>",
+    "api_key": false,
+    "oauth_grants": [
+      {
+        "id": "<string>",
+        "client": "<string>",
+        "workspace_wide": false
+      }
+    ]
+  }
+}
+```
+
+
+**Response `403`:** Not an owner.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## SetMemberCredentialReach
+
+```pascal
+function SetMemberCredentialReach(const AAccountId: string; const UserId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/members/{userId}/credentials`
+
+Owners only. `true` lets the credential see every team; `false` narrows it to what the member sees. An API key keeps its reach when its member rotates it; a member who leaves the workspace has their apps' grants narrowed again. Widening (`true`) needs the Teams plan feature; narrowing never does. Not available to OAuth applications (`403`), whatever their scopes.
+
+**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `userId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "properties": {
+    "api_key": {
+      "type": "boolean"
+    },
+    "oauth_grants": {
+      "description": "Grant id to `true` or `false`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "api_key": false,
+  "oauth_grants": {}
+}
+```
+
+
+**Response `200`:** The reach
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/TeamCredentialReach"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "user_id": "<string>",
+    "api_key": false,
+    "oauth_grants": [
+      {
+        "id": "<string>",
+        "client": "<string>",
+        "workspace_wide": false
+      }
+    ]
+  }
+}
+```
+
+
+**Response `400`:** One or more fields failed validation.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 422
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 422,
+  "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or widening without the Teams plan feature (`PlanRestricted`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
 }
 ```
 
@@ -42079,6 +46445,13 @@ Generate a new document from a template. The request is checked (roles, fields, 
         "type": "string"
       }
     },
+    "team_id": {
+      "description": "Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out or `null`, no team: everyone in the workspace sees it, as before.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "max_total_credits": {
       "description": "Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. If the cost rises after the request is accepted, as when the plan's documents run out, nothing is charged, the document ends `failed` and `document_processing_failed` carries the reason in `error_message`.",
       "type": "number",
@@ -42120,6 +46493,7 @@ Generate a new document from a template. The request is checked (roles, fields, 
   "tags": [
     "<string>"
   ],
+  "team_id": "<string>",
   "max_total_credits": 1.5
 }
 ```
@@ -42159,6 +46533,7 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
+    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -42176,7 +46551,8 @@ Content type: `application/json`
       "email": "developer@example.com",
       "whatsapp_phone_number": "+5548999990000",
       "government_id": "39053344705",
-      "has_accepted_terms": false
+      "has_accepted_terms": false,
+      "language": null
     },
     "tags": [
       {
@@ -42203,6 +46579,7 @@ Content type: `application/json`
           "whatsapp_phone_number": "+5548999990000",
           "government_id": "39053344705",
           "has_accepted_terms": false,
+          "language": null,
           "verification_method": "Email",
           "notification_methods": [
             "Email"
@@ -42253,7 +46630,7 @@ Content type: `application/json`
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://api.assinafy.com.br/v1/sign/doc1?email=developer@example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
           "embedded": false
         }
       ]
@@ -42992,6 +47369,8 @@ function GetUser: TAssinafyResponse;
 
 Returns the profile of the user owning the access token. Not available to OAuth access tokens (`403`); an OAuth app reads the user's identity from `GET /v1/oauth/userinfo`.
 
+The current user can also be returned as `data.user` alongside `data.accounts`. Read `JSONFind(Response.Data, 'user.id')`, falling back to `JSONFind(Response.Data, 'id')` for the flat user object. Use `ListMyAccounts` for OAuth workspace discovery.
+
 **Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
 
 **Parameters:**
@@ -43037,6 +47416,7 @@ Content type: `application/json`
     "government_id": "15774136604",
     "is_email_verified": false,
     "has_accepted_terms": true,
+    "language": "en",
     "created_at": "2023-03-03T11:51:34Z",
     "to_be_deleted_at": null
   }
@@ -44026,6 +48406,53 @@ Content type: `application/json`
       "error": null,
       "created_at": "2024-01-15T10:30:00Z",
       "updated_at": "2024-01-15T10:30:00Z"
+    }
+  ]
+}
+```
+
+
+**Response `403`:** A workspace with teams, for a member who does not see every team; or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
     }
   ]
 }
@@ -46944,6 +51371,53 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -47124,6 +51598,7 @@ A user uploaded a document. **Subject:** User · **Object:** Document · **Paylo
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -47133,6 +51608,7 @@ A user uploaded a document. **Subject:** User · **Object:** Document · **Paylo
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "uploaded",
     "artifacts": {
@@ -47237,6 +51713,7 @@ The document was normalized to PDF and its pages are available, so it can be pre
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -47246,6 +51723,7 @@ The document was normalized to PDF and its pages are available, so it can be pre
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -47366,6 +51844,7 @@ A user prepared the document (assigned its fields to signers). **Subject:** User
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -47375,6 +51854,7 @@ A user prepared the document (assigned its fields to signers). **Subject:** User
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -47579,6 +52059,7 @@ A user created an assignment (a signature request) for the document. The payload
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -47588,6 +52069,7 @@ A user created an assignment (a signature request) for the document. The payload
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -47790,6 +52272,7 @@ A signer was invited to sign the document: when the assignment is created, or fo
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -47799,6 +52282,7 @@ A signer was invited to sign the document: when the assignment is created, or fo
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -47996,6 +52480,7 @@ A reminder went out to a signer with `PUT /v1/documents/{documentId}/assignments
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -48017,6 +52502,7 @@ A reminder went out to a signer with `PUT /v1/documents/{documentId}/assignments
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -48137,7 +52623,378 @@ A reminder went out to a signer with `PUT /v1/documents/{documentId}/assignments
 
 ### signature_request_delivery_failed
 
-WhatsApp reported that an invitation or a reminder to the signer could not be delivered; sent once per message, with the number it went to. For an envelope, it is sent on the document the invitation went from. E-mail bounces, and a send WhatsApp refuses at once (the notification history shows it), are not reported. **Subject:** Signer · **Object:** Document · **Payload:** `signer_full_name`, `signer_email`, `signer_whatsapp_phone_number`, `notification_method` (`whatsapp`).
+WhatsApp or the e-mail service reported that an invitation or a reminder to the signer could not be delivered: an e-mail bounced or was rejected, or was marked as spam once delivered (so it can follow the message's `signature_request_delivered`). Sent once per message, with the number or address it went to; the signer's `notification_history` in the object gives the reason as an `error_code`. For an envelope, it is sent on the document the invitation went from. A send refused at once, before it left (the notification history shows it), is not reported. **Subject:** Signer · **Object:** Document · **Payload:** `signer_full_name`, `signer_email`, `signer_whatsapp_phone_number`, `notification_method` (`whatsapp` or `email`).
+
+**Request headers:**
+
+```json
+[
+  {
+    "name": "User-Agent",
+    "in": "header",
+    "required": true,
+    "description": "Always `Assinafy-Webhooks/1.0`.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "Assinafy-Webhooks/1.0"
+  },
+  {
+    "name": "webhook-id",
+    "in": "header",
+    "required": true,
+    "description": "Message ID: the same on every attempt of this event to this endpoint. Use it to deduplicate retries.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "9f86d081884c7d659a2feaa0c55ad015"
+  },
+  {
+    "name": "webhook-timestamp",
+    "in": "header",
+    "required": true,
+    "description": "Unix timestamp (seconds) of this attempt.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "1790000000"
+  },
+  {
+    "name": "webhook-signature",
+    "in": "header",
+    "required": false,
+    "description": "Sent only when signing is enabled on the endpoint: `v1,<base64 HMAC-SHA256>`; for 24 hours after a rotation with `keep_previous`, one such entry per secret, space-separated. See **Verifying signatures**.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+  }
+]
+```
+
+
+**Request: `application/json`**
+
+```json
+{
+  "$ref": "#/components/schemas/WebhookEvent"
+}
+```
+
+**Default**
+
+```json
+{
+  "id": 184421,
+  "event": "signature_request_delivery_failed",
+  "message": null,
+  "payload": {
+    "signer_full_name": "João da Silva",
+    "signer_email": "developer@example.com",
+    "signer_whatsapp_phone_number": "+5548999990000",
+    "notification_method": "whatsapp"
+  },
+  "origin": null,
+  "created_at": 1790000362,
+  "subject": {
+    "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+    "full_name": "João da Silva",
+    "email": "developer@example.com",
+    "whatsapp_phone_number": "+5548999990000",
+    "government_id": null,
+    "has_accepted_terms": false,
+    "language": null,
+    "type": "Signer"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790000300,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000301,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [
+            {
+              "event": "signature_request",
+              "status": "failed",
+              "error_code": "NotOnWhatsapp",
+              "error_message": "The phone number is not on WhatsApp or cannot receive messages.",
+              "sent_at": 1790000301,
+              "failed_at": 1790000362
+            }
+          ],
+          "verification_method": "Whatsapp",
+          "notification_methods": [
+            "Whatsapp"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+**Email**
+
+```json
+{
+  "id": 184424,
+  "event": "signature_request_delivery_failed",
+  "message": null,
+  "payload": {
+    "signer_full_name": "João da Silva",
+    "signer_email": "developer@example.com",
+    "signer_whatsapp_phone_number": "+5548999990000",
+    "notification_method": "email"
+  },
+  "origin": null,
+  "created_at": 1790000308,
+  "subject": {
+    "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+    "full_name": "João da Silva",
+    "email": "developer@example.com",
+    "whatsapp_phone_number": "+5548999990000",
+    "government_id": null,
+    "has_accepted_terms": false,
+    "language": null,
+    "type": "Signer"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790000300,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000301,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [
+            {
+              "event": "signature_request",
+              "status": "failed",
+              "error_code": "AddressNotFound",
+              "error_message": "The email address does not exist. Check that it is spelled correctly.",
+              "sent_at": 1790000301,
+              "failed_at": 1790000307
+            }
+          ],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+
+**Response `2XX`:** Any `2xx` response acknowledges the delivery. Any other status, a connection error or a timeout counts as a failed attempt.
+
+### signature_request_delivered
+
+The e-mail service reported an e-mailed invitation or reminder delivered to the signer's mailbox. Sent once per message, with the address it went to; for an envelope, on the document the invitation went from. Not listed in the document's activities. **Subject:** Signer · **Object:** Document · **Payload:** `signer_full_name`, `signer_email`, `signer_whatsapp_phone_number`, `notification_method` (`email`).
 
 **Request headers:**
 
@@ -48199,17 +53056,17 @@ WhatsApp reported that an invitation or a reminder to the signer could not be de
 
 ```json
 {
-  "id": 184421,
-  "event": "signature_request_delivery_failed",
+  "id": 184422,
+  "event": "signature_request_delivered",
   "message": null,
   "payload": {
     "signer_full_name": "João da Silva",
     "signer_email": "developer@example.com",
     "signer_whatsapp_phone_number": "+5548999990000",
-    "notification_method": "whatsapp"
+    "notification_method": "email"
   },
   "origin": null,
-  "created_at": 1790000362,
+  "created_at": 1790000305,
   "subject": {
     "id": "66b2f0c9a1b2c3d4e5f6a7b8",
     "full_name": "João da Silva",
@@ -48217,12 +53074,14 @@ WhatsApp reported that an invitation or a reminder to the signer could not be de
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": false,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -48258,16 +53117,233 @@ WhatsApp reported that an invitation or a reminder to the signer could not be de
           "notification_history": [
             {
               "event": "signature_request",
-              "status": "failed",
-              "error_code": "NotOnWhatsapp",
-              "error_message": "The phone number is not on WhatsApp or cannot receive messages.",
+              "status": "delivered",
+              "error_code": null,
+              "error_message": null,
               "sent_at": 1790000301,
-              "failed_at": 1790000362
+              "failed_at": null
             }
           ],
-          "verification_method": "Whatsapp",
+          "verification_method": "Email",
           "notification_methods": [
-            "Whatsapp"
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+
+**Response `2XX`:** Any `2xx` response acknowledges the delivery. Any other status, a connection error or a timeout counts as a failed attempt.
+
+### signature_request_opened
+
+An e-mailed invitation or reminder to the signer was opened, or a link in it clicked when the opening went unseen. Approximate: images loaded ahead of time or a link scanner can count as an opening, and blocked images hide one. Sent once per message, with the address it went to; for an envelope, on the document the invitation went from. Not listed in the document's activities, and never on the certificate. **Subject:** Signer · **Object:** Document · **Payload:** `signer_full_name`, `signer_email`, `signer_whatsapp_phone_number`, `notification_method` (`email`).
+
+**Request headers:**
+
+```json
+[
+  {
+    "name": "User-Agent",
+    "in": "header",
+    "required": true,
+    "description": "Always `Assinafy-Webhooks/1.0`.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "Assinafy-Webhooks/1.0"
+  },
+  {
+    "name": "webhook-id",
+    "in": "header",
+    "required": true,
+    "description": "Message ID: the same on every attempt of this event to this endpoint. Use it to deduplicate retries.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "9f86d081884c7d659a2feaa0c55ad015"
+  },
+  {
+    "name": "webhook-timestamp",
+    "in": "header",
+    "required": true,
+    "description": "Unix timestamp (seconds) of this attempt.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "1790000000"
+  },
+  {
+    "name": "webhook-signature",
+    "in": "header",
+    "required": false,
+    "description": "Sent only when signing is enabled on the endpoint: `v1,<base64 HMAC-SHA256>`; for 24 hours after a rotation with `keep_previous`, one such entry per secret, space-separated. See **Verifying signatures**.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+  }
+]
+```
+
+
+**Request: `application/json`**
+
+```json
+{
+  "$ref": "#/components/schemas/WebhookEvent"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": 184423,
+  "event": "signature_request_opened",
+  "message": null,
+  "payload": {
+    "signer_full_name": "João da Silva",
+    "signer_email": "developer@example.com",
+    "signer_whatsapp_phone_number": "+5548999990000",
+    "notification_method": "email"
+  },
+  "origin": null,
+  "created_at": 1790003600,
+  "subject": {
+    "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+    "full_name": "João da Silva",
+    "email": "developer@example.com",
+    "whatsapp_phone_number": "+5548999990000",
+    "government_id": null,
+    "has_accepted_terms": false,
+    "language": null,
+    "type": "Signer"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790000300,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000301,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [
+            {
+              "event": "signature_request",
+              "status": "opened",
+              "error_code": null,
+              "error_message": null,
+              "sent_at": 1790000301,
+              "failed_at": null
+            }
+          ],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
           ],
           "step": 1,
           "notified": true
@@ -48434,6 +53510,7 @@ A user created a signer. **Subject:** User · **Object:** Signer · **Payload:**
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -48446,6 +53523,7 @@ A user created a signer. **Subject:** User · **Object:** Signer · **Payload:**
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": false,
+    "language": null,
     "has_signature": false,
     "has_initial": false,
     "is_signature_reusable": false,
@@ -48541,12 +53619,14 @@ The signer confirmed their email with the verification code sent for this docume
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -48748,12 +53828,14 @@ The signer confirmed their WhatsApp number with the verification code sent for t
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -48957,12 +54039,14 @@ The signer confirmed their data before signing. **Subject:** Signer · **Object:
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -49163,12 +54247,14 @@ The signer opened the document for the first time. **Subject:** Signer · **Obje
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -49390,12 +54476,14 @@ The signer passed identity-document verification (directly, or approved by the a
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -49594,12 +54682,14 @@ The signer's identity-document verification ended without approval. **Subject:**
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -49801,12 +54891,14 @@ The provider could not decide the signer's identity verification and it awaits t
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -50010,12 +55102,14 @@ A user of the account approved the signer's identity after review. `reason_codes
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -50216,12 +55310,14 @@ A user of the account rejected the signer's identity after review. The document 
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "rejected_by_user",
     "artifacts": {
@@ -50422,12 +55518,14 @@ The signer signed the document. **Subject:** Signer · **Object:** Document · *
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "certificating",
     "artifacts": {
@@ -50628,12 +55726,14 @@ The signer declined to sign the document. **Subject:** Signer · **Object:** Doc
     "whatsapp_phone_number": "+5548999990000",
     "government_id": null,
     "has_accepted_terms": true,
+    "language": null,
     "type": "Signer"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "rejected_by_signer",
     "artifacts": {
@@ -50836,6 +55936,7 @@ A user of the account cancelled the document. **Subject:** User · **Object:** D
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -50845,6 +55946,7 @@ A user of the account cancelled the document. **Subject:** User · **Object:** D
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "rejected_by_user",
     "artifacts": {
@@ -51037,6 +56139,7 @@ The signing deadline is less than 24 hours away and the signers still to sign we
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -51058,6 +56161,7 @@ The signing deadline is less than 24 hours away and the signers still to sign we
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "pending_signature",
     "artifacts": {
@@ -51250,6 +56354,7 @@ The signing deadline passed with signatures missing; the document's status is no
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "expired",
     "artifacts": {
@@ -51271,6 +56376,7 @@ The signing deadline passed with signatures missing; the document's status is no
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "expired",
     "artifacts": {
@@ -51466,26 +56572,13 @@ The last signer signed and the signed document is available: its status is `cert
     "secondary_color": null,
     "notification_sender_type": "User",
     "created_at": 1772720000,
-    "users": [
-      {
-        "id": "d6zqpbyog2v3xvxerwn8la94",
-        "name": "Mariana Costa",
-        "email": "developer@example.com",
-        "telephone": "+5511987654321",
-        "government_id": "12345678909",
-        "is_email_verified": true,
-        "has_accepted_terms": true,
-        "is_password_set": true,
-        "created_at": 1772720000,
-        "to_be_deleted_at": null
-      }
-    ],
     "type": "Account"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "certificated",
     "artifacts": {
@@ -51675,7 +56768,7 @@ The document could not be processed: an invalid or unreadable file, or a templat
   "event": "document_processing_failed",
   "message": null,
   "payload": {
-    "error_message": "The file could not be converted to PDF."
+    "error_message": "The file could not be processed."
   },
   "origin": null,
   "created_at": 1790000015,
@@ -51686,26 +56779,13 @@ The document could not be processed: an invalid or unreadable file, or a templat
     "secondary_color": null,
     "notification_sender_type": "User",
     "created_at": 1772720000,
-    "users": [
-      {
-        "id": "d6zqpbyog2v3xvxerwn8la94",
-        "name": "Mariana Costa",
-        "email": "developer@example.com",
-        "telephone": "+5511987654321",
-        "government_id": "12345678909",
-        "is_email_verified": true,
-        "has_accepted_terms": true,
-        "is_password_set": true,
-        "created_at": 1772720000,
-        "to_be_deleted_at": null
-      }
-    ],
     "type": "Account"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "failed",
     "artifacts": {
@@ -51813,6 +56893,7 @@ A user created a template. **Subject:** User · **Object:** Template · **Payloa
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -51918,6 +56999,7 @@ The template was processed and is ready to use. **Subject:** User · **Object:**
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -52029,7 +57111,7 @@ The template could not be processed. **Subject:** Account · **Object:** Templat
   "event": "template_processing_failed",
   "message": null,
   "payload": {
-    "error_message": "The file could not be converted to PDF."
+    "error_message": "The file could not be processed."
   },
   "origin": null,
   "created_at": 1790000060,
@@ -52040,20 +57122,6 @@ The template could not be processed. **Subject:** Account · **Object:** Templat
     "secondary_color": null,
     "notification_sender_type": "User",
     "created_at": 1772720000,
-    "users": [
-      {
-        "id": "d6zqpbyog2v3xvxerwn8la94",
-        "name": "Mariana Costa",
-        "email": "developer@example.com",
-        "telephone": "+5511987654321",
-        "government_id": "12345678909",
-        "is_email_verified": true,
-        "has_accepted_terms": true,
-        "is_password_set": true,
-        "created_at": 1772720000,
-        "to_be_deleted_at": null
-      }
-    ],
     "type": "Account"
   },
   "object": {
@@ -52137,21 +57205,303 @@ A user created or changed the contract terms of the document. Read them with `GE
 }
 ```
 
-**Payload shape:**
+**Default**
 
 ```json
 {
-  "id": 184467,
-  "event": "signer_viewed_document",
+  "id": 184590,
+  "event": "document_contract_updated",
   "message": null,
-  "payload": {},
+  "payload": {
+    "user_name": "Mariana Costa",
+    "end_date": "2027-10-31",
+    "changed": [
+      "value",
+      "end_date",
+      "term"
+    ]
+  },
   "origin": {
     "ip": "203.0.113.7",
-    "user-agent": "Mozilla/5.0"
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
   },
-  "created_at": 1790000000,
-  "subject": {},
-  "object": {},
+  "created_at": 1790090000,
+  "subject": {
+    "id": "d6zqpbyog2v3xvxerwn8la94",
+    "name": "Mariana Costa",
+    "email": "developer@example.com",
+    "telephone": "+5511987654321",
+    "government_id": "12345678909",
+    "is_email_verified": true,
+    "is_mfa_enabled": false,
+    "has_accepted_terms": true,
+    "language": null,
+    "is_password_set": true,
+    "created_at": 1772720000,
+    "to_be_deleted_at": null,
+    "type": "User"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "certificated",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790090000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003900,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+**By system**
+
+```json
+{
+  "id": 184590,
+  "event": "document_contract_updated",
+  "message": null,
+  "payload": {
+    "end_date": "2027-10-31",
+    "changed": [
+      "end_date",
+      "term"
+    ]
+  },
+  "origin": null,
+  "created_at": 1790090000,
+  "subject": {
+    "id": "65f1c2a9b3e4d5f6",
+    "name": "ACME Contabilidade",
+    "primary_color": "1d4ed8",
+    "secondary_color": null,
+    "notification_sender_type": "User",
+    "created_at": 1772720000,
+    "type": "Account"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "certificated",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790090000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003900,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
   "account_id": "65f1c2a9b3e4d5f6"
 }
 ```
@@ -52238,27 +57588,13 @@ The contract's notice period started: its end date minus its notice period is to
     "secondary_color": null,
     "notification_sender_type": "User",
     "created_at": 1772720000,
-    "users": [
-      {
-        "id": "d6zqpbyog2v3xvxerwn8la94",
-        "name": "Mariana Costa",
-        "email": "developer@example.com",
-        "telephone": "+5511987654321",
-        "government_id": "12345678909",
-        "is_email_verified": true,
-        "is_mfa_enabled": false,
-        "has_accepted_terms": true,
-        "is_password_set": true,
-        "created_at": 1772720000,
-        "to_be_deleted_at": null
-      }
-    ],
     "type": "Account"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "certificated",
     "artifacts": {
@@ -52460,27 +57796,13 @@ The contract ends within `days_before` days: 45 and 30. Each is sent once per te
     "secondary_color": null,
     "notification_sender_type": "User",
     "created_at": 1772720000,
-    "users": [
-      {
-        "id": "d6zqpbyog2v3xvxerwn8la94",
-        "name": "Mariana Costa",
-        "email": "developer@example.com",
-        "telephone": "+5511987654321",
-        "government_id": "12345678909",
-        "is_email_verified": true,
-        "is_mfa_enabled": false,
-        "has_accepted_terms": true,
-        "is_password_set": true,
-        "created_at": 1772720000,
-        "to_be_deleted_at": null
-      }
-    ],
     "type": "Account"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "certificated",
     "artifacts": {
@@ -52684,27 +58006,13 @@ The contract ended without auto-renew; its status is now `expired`. Sent on the 
     "secondary_color": null,
     "notification_sender_type": "User",
     "created_at": 1772720000,
-    "users": [
-      {
-        "id": "d6zqpbyog2v3xvxerwn8la94",
-        "name": "Mariana Costa",
-        "email": "developer@example.com",
-        "telephone": "+5511987654321",
-        "government_id": "12345678909",
-        "is_email_verified": true,
-        "is_mfa_enabled": false,
-        "has_accepted_terms": true,
-        "is_password_set": true,
-        "created_at": 1772720000,
-        "to_be_deleted_at": null
-      }
-    ],
     "type": "Account"
   },
   "object": {
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "certificated",
     "artifacts": {
@@ -52886,21 +58194,302 @@ The contract started its next term: by auto-renew on the run after it ended (sub
 }
 ```
 
-**Payload shape:**
+**Default**
 
 ```json
 {
-  "id": 184467,
-  "event": "signer_viewed_document",
+  "id": 184604,
+  "event": "document_contract_renewed",
   "message": null,
-  "payload": {},
+  "payload": {
+    "user_name": "Mariana Costa",
+    "end_date": "2028-10-31",
+    "changed": [
+      "end_date",
+      "term"
+    ]
+  },
   "origin": {
     "ip": "203.0.113.7",
-    "user-agent": "Mozilla/5.0"
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
   },
-  "created_at": 1790000000,
-  "subject": {},
-  "object": {},
+  "created_at": 1790100000,
+  "subject": {
+    "id": "d6zqpbyog2v3xvxerwn8la94",
+    "name": "Mariana Costa",
+    "email": "developer@example.com",
+    "telephone": "+5511987654321",
+    "government_id": "12345678909",
+    "is_email_verified": true,
+    "is_mfa_enabled": false,
+    "has_accepted_terms": true,
+    "language": null,
+    "is_password_set": true,
+    "created_at": 1772720000,
+    "to_be_deleted_at": null,
+    "type": "User"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "certificated",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790100000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003900,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+**By auto renew**
+
+```json
+{
+  "id": 184604,
+  "event": "document_contract_renewed",
+  "message": null,
+  "payload": {
+    "end_date": "2028-10-31",
+    "changed": [
+      "end_date",
+      "term"
+    ]
+  },
+  "origin": null,
+  "created_at": 1790100000,
+  "subject": {
+    "id": "65f1c2a9b3e4d5f6",
+    "name": "ACME Contabilidade",
+    "primary_color": "1d4ed8",
+    "secondary_color": null,
+    "notification_sender_type": "User",
+    "created_at": 1772720000,
+    "type": "Account"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "certificated",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790100000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003900,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
   "account_id": "65f1c2a9b3e4d5f6"
 }
 ```
@@ -52997,6 +58586,7 @@ A user terminated the contract; its status is now `terminated`. **Subject:** Use
     "is_email_verified": true,
     "is_mfa_enabled": false,
     "has_accepted_terms": true,
+    "language": null,
     "is_password_set": true,
     "created_at": 1772720000,
     "to_be_deleted_at": null,
@@ -53006,6 +58596,7 @@ A user terminated the contract; its status is now `terminated`. **Subject:** Use
     "id": "66b2f0e1c3a4d5e6f7a8b9c0",
     "account_id": "65f1c2a9b3e4d5f6",
     "template_id": null,
+    "team_id": null,
     "name": "Contrato de Prestação de Serviços.pdf",
     "status": "certificated",
     "artifacts": {
@@ -53184,21 +58775,344 @@ A signed amendment, renewal or termination document updated the contract terms o
 }
 ```
 
-**Payload shape:**
+**Default**
 
 ```json
 {
-  "id": 184467,
-  "event": "signer_viewed_document",
+  "id": 184613,
+  "event": "document_contract_amended",
   "message": null,
-  "payload": {},
+  "payload": {
+    "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "relation_type": "amendment",
+    "number": 1,
+    "changes": {
+      "value": {
+        "from": 120000.5,
+        "to": 130000
+      },
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-06-30"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
+    "end_date": "2028-06-30",
+    "changed": [
+      "value",
+      "end_date",
+      "term"
+    ]
+  },
+  "origin": null,
+  "created_at": 1790100000,
+  "subject": {
+    "id": "65f1c2a9b3e4d5f6",
+    "name": "ACME Contabilidade",
+    "primary_color": "1d4ed8",
+    "secondary_color": null,
+    "notification_sender_type": "User",
+    "created_at": 1772720000,
+    "type": "Account"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "certificated",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail",
+      "certificated": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/certificated",
+      "certificate-page": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/certificate-page",
+      "bundle": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/bundle"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790100000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003960,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": true,
+          "completed": true,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": true
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": true
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 1,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": true,
+            "completed": true
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+**By user**
+
+```json
+{
+  "id": 184614,
+  "event": "document_contract_amended",
+  "message": null,
+  "payload": {
+    "document_id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "relation_type": "amendment",
+    "number": 1,
+    "changes": {
+      "value": {
+        "from": 120000.5,
+        "to": 130000
+      },
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-06-30"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
+    "end_date": "2028-06-30",
+    "user_name": "Mariana Costa",
+    "changed": [
+      "value",
+      "end_date",
+      "term"
+    ]
+  },
   "origin": {
     "ip": "203.0.113.7",
-    "user-agent": "Mozilla/5.0"
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
   },
-  "created_at": 1790000000,
-  "subject": {},
-  "object": {},
+  "created_at": 1790100000,
+  "subject": {
+    "id": "d6zqpbyog2v3xvxerwn8la94",
+    "name": "Mariana Costa",
+    "email": "developer@example.com",
+    "telephone": "+5511987654321",
+    "government_id": "12345678909",
+    "is_email_verified": true,
+    "is_mfa_enabled": false,
+    "has_accepted_terms": true,
+    "language": null,
+    "is_password_set": true,
+    "created_at": 1772720000,
+    "to_be_deleted_at": null,
+    "type": "User"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "certificated",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail",
+      "certificated": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/certificated",
+      "certificate-page": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/certificate-page",
+      "bundle": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/bundle"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790100000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003960,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": true,
+          "completed": true,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": true
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": true
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 1,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": true,
+            "completed": true
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
   "account_id": "65f1c2a9b3e4d5f6"
 }
 ```
@@ -53266,21 +59180,321 @@ A user linked the document to a contract as its amendment, renewal or terminatio
 }
 ```
 
-**Payload shape:**
+**Default**
 
 ```json
 {
-  "id": 184467,
-  "event": "signer_viewed_document",
+  "id": 184600,
+  "event": "document_contract_amendment_updated",
   "message": null,
-  "payload": {},
+  "payload": {
+    "user_name": "Mariana Costa",
+    "parent_document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "relation_type": "amendment",
+    "terms": {
+      "value": 130000,
+      "end_date": "2028-06-30"
+    },
+    "changed": [
+      "parent_document_id",
+      "relation_type",
+      "terms"
+    ]
+  },
   "origin": {
     "ip": "203.0.113.7",
-    "user-agent": "Mozilla/5.0"
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
   },
-  "created_at": 1790000000,
-  "subject": {},
-  "object": {},
+  "created_at": 1790095000,
+  "subject": {
+    "id": "d6zqpbyog2v3xvxerwn8la94",
+    "name": "Mariana Costa",
+    "email": "developer@example.com",
+    "telephone": "+5511987654321",
+    "government_id": "12345678909",
+    "is_email_verified": true,
+    "is_mfa_enabled": false,
+    "has_accepted_terms": true,
+    "language": null,
+    "is_password_set": true,
+    "created_at": 1772720000,
+    "to_be_deleted_at": null,
+    "type": "User"
+  },
+  "object": {
+    "id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Aditivo ao Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/7c3d1e2f4a5b6c7d8e9f0a1b/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/7c3d1e2f4a5b6c7d8e9f0a1b/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/7c3d1e2f4a5b6c7d8e9f0a1b",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790090000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003900,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+**Unlinked**
+
+```json
+{
+  "id": 184601,
+  "event": "document_contract_amendment_updated",
+  "message": null,
+  "payload": {
+    "user_name": "Mariana Costa",
+    "parent_document_id": null,
+    "relation_type": null,
+    "terms": null,
+    "changed": [
+      "parent_document_id",
+      "relation_type",
+      "terms"
+    ]
+  },
+  "origin": {
+    "ip": "203.0.113.7",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
+  },
+  "created_at": 1790095000,
+  "subject": {
+    "id": "d6zqpbyog2v3xvxerwn8la94",
+    "name": "Mariana Costa",
+    "email": "developer@example.com",
+    "telephone": "+5511987654321",
+    "government_id": "12345678909",
+    "is_email_verified": true,
+    "is_mfa_enabled": false,
+    "has_accepted_terms": true,
+    "language": null,
+    "is_password_set": true,
+    "created_at": 1772720000,
+    "to_be_deleted_at": null,
+    "type": "User"
+  },
+  "object": {
+    "id": "7c3d1e2f4a5b6c7d8e9f0a1b",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Aditivo ao Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/7c3d1e2f4a5b6c7d8e9f0a1b/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/7c3d1e2f4a5b6c7d8e9f0a1b/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/7c3d1e2f4a5b6c7d8e9f0a1b",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790090000,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790003900,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": false
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=joao.silva%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
   "account_id": "65f1c2a9b3e4d5f6"
 }
 ```

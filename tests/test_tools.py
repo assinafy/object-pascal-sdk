@@ -20,6 +20,12 @@ module_spec.loader.exec_module(generate)
 
 
 class GeneratorTests(unittest.TestCase):
+    def test_published_payload_examples_are_in_the_reference(self):
+        docs = generate.generate_docs(list(generate.operations()))['docs/API.md']
+        for name, item in generate.SPEC['components']['examples'].items():
+            with self.subTest(example=name):
+                self.assertTrue(generate.code(item['value']) in docs, name)
+
     def test_reference_preserves_sibling_description(self):
         value = generate.resolve({'$ref': '#/components/responses/ValidationError',
                                   'description': '`url` is missing.'})
@@ -30,10 +36,14 @@ class GeneratorTests(unittest.TestCase):
         docs = generate.generate_docs(list(generate.operations()))['docs/API.md']
         for name, item in generate.SPEC['webhooks'].items():
             with self.subTest(event=name):
-                self.assertIn('\n### ' + name + '\n', docs)
+                section = docs.split('\n### ' + name + '\n', 1)[1].split('\n### ', 1)[0]
                 content = item['post']['requestBody']['content']['application/json']
-                self.assertIn(generate.code(content.get(
-                    'example', generate.example(content.get('schema', {})))), docs)
+                values = [content['example']] if 'example' in content else [
+                    entry['value'] for entry in content['examples'].values()]
+                self.assertTrue(values)
+                for value in values:
+                    self.assertEqual(value['event'], name)
+                    self.assertIn(generate.code(value), section)
 
     def test_query_array_examples_use_wire_format(self):
         checks = generate.generate_methods(list(generate.operations()))['tests/operations.inc']
@@ -134,6 +144,21 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("ContentType: string = 'application/octet-stream'", code['src/resources.inc'])
         self.assertIn("FileName, 'file', ContentType", code['src/methods.inc'])
         self.assertIn("RequireValue(ContentType, 'File content type')", code['src/methods.inc'])
+
+    def test_document_team_is_optional_and_other_parts_are_rejected(self):
+        spec = copy.deepcopy(generate.SPEC)
+        schema = spec['paths']['/v1/accounts/{accountId}/documents']['post']['requestBody'][
+            'content']['multipart/form-data']['schema']
+        with patch.object(generate, 'SPEC', spec):
+            upload = next(op for op in generate.operations() if op['name'] == 'UploadDocument')
+            self.assertEqual(upload['args'][-1], ('TeamID', 'string', "''"))
+            schema['required'].append('team_id')
+            with self.assertRaisesRegex(ValueError, 'optional string team_id'):
+                list(generate.operations())
+            schema['required'].remove('team_id')
+            schema['properties']['extra'] = {'type': 'string'}
+            with self.assertRaisesRegex(ValueError, 'Unsupported multipart fields'):
+                list(generate.operations())
 
     def test_request_media_alternatives_are_rejected(self):
         with self.assertRaises(ValueError):
@@ -255,6 +280,12 @@ class GateTests(unittest.TestCase):
         (self.root / '.env').write_bytes(b'\xff\x00')
         result = self.run_gate()
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_encoded_contact_in_url_fails(self):
+        (self.root / 'docs/contact.md').write_text('?email=person%40invalid.test', encoding='utf-8')
+        result = self.run_gate()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('reserved email domain', result.stderr)
 
     def test_missing_readme_examples_fail_with_optimization(self):
         (self.root / 'README.md').write_text('No snippets.\n', encoding='utf-8')
