@@ -21,10 +21,32 @@ module_spec.loader.exec_module(generate)
 
 class GeneratorTests(unittest.TestCase):
     def test_published_payload_examples_are_in_the_reference(self):
+        operations = list(generate.operations())
+        docs = generate.generate_docs(operations)['docs/API.md']
+        for op in operations:
+            section = docs.split('\n## ' + op['name'] + '\n', 1)[1].split('\n## ', 1)[0]
+            messages = [op['op'].get('requestBody', {}), *op['op']['responses'].values()]
+            for message in messages:
+                for media in generate.resolve(message).get('content', {}).values():
+                    for name, item in media.get('examples', {}).items():
+                        with self.subTest(operation=op['name'], example=name):
+                            self.assertIn(generate.code(generate.resolve(item)['value']), section)
+
+    def test_oauth_scopes_follow_the_workspace_operation(self):
         docs = generate.generate_docs(list(generate.operations()))['docs/API.md']
-        for name, item in generate.SPEC['components']['examples'].items():
-            with self.subTest(example=name):
-                self.assertTrue(generate.code(item['value']) in docs, name)
+        for name, expected in {
+            'ListMyAccounts': 'No specific OAuth scope',
+            'GetOAuthUserInfo': 'Required OAuth scopes: `openid`',
+            'GetDocument': 'Required OAuth scopes: `documents:read`',
+            'GetDocumentAsSigner': 'Workspace credentials are omitted',
+            'ListScheduledSends': 'Required OAuth scopes: `documents:read` and `documents:write`',
+            'GetAccountIdentity': 'No OAuth application grant',
+        }.items():
+            section = docs.split('\n## ' + name + '\n', 1)[1].split('\n## ', 1)[0]
+            auth = section.split('**Authentication:** ', 1)[1].splitlines()[0]
+            self.assertIn(expected, auth)
+            if name == 'GetDocumentAsSigner':
+                self.assertNotIn('OAuth', auth)
 
     def test_reference_preserves_sibling_description(self):
         value = generate.resolve({'$ref': '#/components/responses/ValidationError',
@@ -120,7 +142,7 @@ class GeneratorTests(unittest.TestCase):
         code = generate.generate_methods([operation])
         self.assertIn('PAdES: Boolean = False', code['src/resources.inc'])
         self.assertIn("PathValue(Token, 'Token')", code['src/methods.inc'])
-        self.assertIn("if PAdES then DownloadPath := DownloadPath + '/pades';", code['src/methods.inc'])
+        self.assertIn('DownloadPAdESCopy(Token)', code['src/methods.inc'])
 
     def test_path_parameter_must_exist_in_uri(self):
         with self.assertRaises(ValueError):

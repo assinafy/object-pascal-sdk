@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] - 2026-12-14
+
+- Add `DownloadPAdESCopy(Token)` for a signed PDF and keep `DownloadCertifiedCopy(Token, True)` as an equivalent call.
+- Show the published OAuth scopes for each workspace operation and distinguish signer-only access.
+- Document choice and checkbox fields, typed signing values, assignment expiration options and updated error responses.
+
 ## [0.10.0] - 2026-12-12
 
 - Add workspace team management, membership, credential visibility and document and envelope moves.

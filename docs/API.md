@@ -1,6 +1,6 @@
 # API reference
 
-Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 158 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
+Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 159 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
 
 Shared request/response models are defined in [Schemas](SCHEMAS.md).
 
@@ -145,6 +145,7 @@ Payload examples show the documented fields, including optional fields. They ill
 | [DownloadSignerDocumentArtifact](#downloadsignerdocumentartifact) | `GET /v1/signers/{signerId}/documents/{documentId}/download/{artifactName}` |
 | [SendCertifiedCopy](#sendcertifiedcopy) | `POST /v1/sign/certified-copy` |
 | [DownloadCertifiedCopy](#downloadcertifiedcopy) | `GET /v1/signers/downloads/{token}` |
+| [DownloadPAdESCopy](#downloadpadescopy) | `GET /v1/signers/downloads/{token}/pades` |
 | [ResendCertifiedCopy](#resendcertifiedcopy) | `POST /v1/signers/downloads/{token}/resend` |
 | [GetAccountStats](#getaccountstats) | `GET /v1/accounts/{accountId}/stats` |
 | [GetUserStats](#getuserstats) | `GET /v1/users/self/stats` |
@@ -193,7 +194,7 @@ function GetAccount(const AAccountId: string; Query: TStrings = nil): TAssinafyR
 
 Retrieve a workspace account the user belongs to.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -262,7 +263,8 @@ Content type: `application/json`
       "DigitalCertificate": true,
       "VerificationIdDocumentFaceMatchBasic": false,
       "WhatsappNotification": true,
-      "Embed": false
+      "Embed": false,
+      "Teams": false
     },
     "created_at": "2026-06-03T03:54:16Z"
   }
@@ -350,7 +352,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -421,7 +462,7 @@ function UpdateAccount(const AAccountId: string; Body: TJSONData): TAssinafyResp
 
 Update a workspace account's profile.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -513,7 +554,8 @@ Content type: `application/json`
       "DigitalCertificate": true,
       "VerificationIdDocumentFaceMatchBasic": false,
       "WhatsappNotification": true,
-      "Embed": false
+      "Embed": false,
+      "Teams": false
     },
     "created_at": "2026-06-03T03:54:16Z"
   }
@@ -536,7 +578,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -553,7 +595,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -601,7 +643,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -674,7 +755,7 @@ Delete a workspace account.
 
 By default the request fails with `400` when the workspace has an active paid subscription — the `restrictions` array in the response lists each blocker by code so you can address them individually before retrying. Pass `force: true` to cancel any active paid subscription automatically and proceed with immediate deletion.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -961,16 +1042,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -1032,7 +1105,7 @@ function GetAccountTheme(const AAccountId: string): TAssinafyResponse;
 
 Retrieve account theme information (branding name, colors, and logo URL).
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -1118,7 +1191,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -1189,7 +1301,7 @@ function GetAccountUsage(const AAccountId: string): TAssinafyResponse;
 
 The workspace's plan, what is left of it and the features it includes, for a plan and credit meter. Every member can read it, a read-only member too. Nothing about prices or payments: those stay in **Get current subscription**. Not available to third-party OAuth applications (`403`), whatever their scopes: this is billing data. Assinafy's own apps can read it with the `account:read` scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -1260,7 +1372,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -1387,16 +1499,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -1458,7 +1562,7 @@ function DownloadAccountLogo(const AAccountId: string): TAssinafyResponse;
 
 Download the account logo image binary.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -1565,7 +1669,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -1636,7 +1779,7 @@ function UploadAccountLogo(const AAccountId: string; const FileName: string; con
 
 Upload or replace the account logo image.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -1711,7 +1854,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -1728,7 +1871,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -1776,7 +1919,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -1847,7 +2029,7 @@ function DeleteAccountLogo(const AAccountId: string): TAssinafyResponse;
 
 Remove the account logo image.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -1914,7 +2096,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -1987,7 +2208,7 @@ List the workspace accounts the authenticated user belongs to.
 
 Called with an OAuth application token, this returns exactly one workspace: the one the user chose when they authorized the application. Use its `id` as the `{accountId}` segment of every other endpoint — a token is bound to a single workspace, and any request naming a different one is refused. This endpoint needs no particular scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No specific OAuth scope is required.
 
 **Parameters:**
 
@@ -2046,7 +2267,8 @@ Content type: `application/json`
         "DigitalCertificate": true,
         "VerificationIdDocumentFaceMatchBasic": false,
         "WhatsappNotification": true,
-        "Embed": false
+        "Embed": false,
+        "Teams": false
       },
       "created_at": "2026-06-03T03:54:16Z"
     }
@@ -2088,7 +2310,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -2159,7 +2420,7 @@ function CreateAccount(Body: TJSONData): TAssinafyResponse;
 
 Create a workspace owned by the authenticated user. Additional workspaces require ownership of a workspace with an active paid subscription or an active user contract.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -2248,7 +2509,8 @@ Content type: `application/json`
       "DigitalCertificate": true,
       "VerificationIdDocumentFaceMatchBasic": false,
       "WhatsappNotification": true,
-      "Embed": false
+      "Embed": false,
+      "Teams": false
     },
     "created_at": "2026-06-03T03:54:16Z"
   }
@@ -2271,7 +2533,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -2288,7 +2550,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -2383,16 +2645,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -2452,9 +2706,9 @@ function ListDocumentActivities(const DocumentId: string; Query: TStrings = nil)
 
 `GET /v1/documents/{documentId}/activities`
 
-List the activities recorded for a document, newest first (`sort=id` for oldest first). Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`. Each entry carries an event-specific `payload` snapshot (keys vary per event) and the request `origin` (`ip`, `user-agent`). The e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) go to the webhooks subscribed to them only, not into this list.
+List the activities recorded for a document, newest first (`sort=id` for oldest first). Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`. Each entry carries an event-specific `payload` snapshot (keys vary per event) and the request `origin` (`ip`, `user-agent`). The e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) go to the webhooks subscribed to them only, not into this list. For a `read_only` member, a payload's identity-check `evidence` is left out.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -2674,16 +2928,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -2745,7 +2991,7 @@ function ListAssignments(Query: TStrings = nil): TAssinafyResponse;
 
 List the workspace's assignments, oldest first. With an OAuth token the workspace is the token's; otherwise pass `accountId`. Each assignment carries its `document_id`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -2757,7 +3003,7 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
 ```
 
 
-- `sort` (query, optional): `created_at` (default, oldest first), `expires_at` or `id`; prefix with `-` for descending (`-created_at`, newest first). Unknown values are ignored.
+- `sort` (query, optional): `created_at` (default, oldest first), `expires_at` or `id`, among the assignment's own columns (not its envelope's or its reminders'); prefix with `-` for descending (`-created_at`, newest first). A value that names none of them is ignored.
 ```json
 {
   "type": "string",
@@ -3076,16 +3322,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -3157,7 +3395,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 
 `DigitalCertificate` signers require `method: virtual`; certificate completion handles the signer's virtual item, while the ordinary field-signing endpoint rejects certificate signers. The SDK rejects `method: collect` before transport with `EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -3313,7 +3551,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       "type": "string"
     },
     "expires_at": {
-      "description": "An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.",
+      "description": "An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day. A number, or text that is one, is Unix time in seconds; a value that can't be read as a date, an impossible one such as `2030-02-30` included, answers `400`.",
       "oneOf": [
         {
           "type": "string"
@@ -3334,7 +3572,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       }
     },
     "reminder": {
-      "description": "Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification method is `Email`, and are charged as a manual e-mail reminder. Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when the document closes or its deadline passes, and after an e-mail to the signer bounced for good or was reported as spam. Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.",
+      "description": "Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification methods include `Email` and who have an e-mail address (an invitation that lists no notification method, as older ones may, counts as `Email`), and are charged as a manual e-mail reminder (one the balance can't pay is skipped, and tried again the next hour). Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when the document closes or its deadline passes, and while the last e-mail of their request bounced for good or was reported as spam (a later e-mail sent, as a manual reminder to a corrected address, lets them go on). Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.",
       "type": [
         "string",
         "null"
@@ -3871,7 +4109,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, the document is not ready or already has one, or the workspace lacks the documents or credits it needs (e.g. `At least one signer is required.`).
+**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
 
 Content type: `application/json`
 
@@ -4015,21 +4253,14 @@ Content type: `application/json`
 ```json
 {
   "status": 429,
-  "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
   "data": null,
-  "code": "FreePlanEmailLimit",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
+  "code": "FreePlanEmailLimit"
 }
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a workspace scheduled for deletion, or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or a role.
 
 Content type: `application/json`
 
@@ -4055,7 +4286,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ],
           "example": "PlanRestricted"
         }
@@ -4165,16 +4397,8 @@ Content type: `application/json`
 ```json
 {
   "status": 503,
-  "message": "Could not reserve email sending capacity. Try again in a moment.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Could not reserve email sending capacity. Try again in a moment."
 }
 ```
 
@@ -4212,16 +4436,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -4315,7 +4531,7 @@ Identity document verification, per plan:
 
 `DigitalCertificate` signers require `method: virtual`; certificate completion handles the signer's virtual item, while the ordinary field-signing endpoint rejects certificate signers. The SDK rejects `method: collect` before transport with `EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -4539,7 +4755,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.
 
 Content type: `application/json`
 
@@ -4565,7 +4781,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ],
           "example": "PlanRestricted"
         }
@@ -4675,16 +4892,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -4744,9 +4953,9 @@ function ResendSignatureRequest(const DocumentId: string; const AssignmentId: st
 
 `PUT /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/resend`
 
-Resend the signature-request notification to a signer of the assignment who has not signed yet, while the document is pending signature. Paid notification methods are charged for each message that goes out.
+Resend the signature-request notification to a signer of the assignment who has not signed yet, while the assignment waits for signatures, before its deadline (`expires_at`). A virtual assignment's signers can be reminded while the document's pages are still being made. Paid notification methods are charged for each message that goes out.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -4825,7 +5034,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The document is not pending signature or its deadline (`expires_at`) has passed, the signer is not part of the assignment, has already signed, or waits for an earlier signing step; the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; for a document of an envelope, a reminder through the envelope or any of its documents counts); or the account lacks credits for the reminder.
+**Response `400`:** The assignment no longer waits for signatures, the document is closed (certificated, declined, cancelled, expired or failed) or its deadline (`expires_at`) has passed, the signer is not part of the assignment, has already signed, or waits for an earlier signing step; the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; for a document of an envelope, a reminder through the envelope or any of its documents counts); or the account lacks credits for the reminder.
 
 Content type: `application/json`
 
@@ -4966,6 +5175,106 @@ Content type: `application/json`
 ```
 
 
+**Response `429`:** On the free plan, the daily signer email limit has no room for the e-mail now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until it has). The e-mail does not go out.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 429
+        },
+        "message": {
+          "type": "string",
+          "example": "The free plan has reached its daily signer email limit. Try again in 3 hours."
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "FreePlanEmailLimit"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 429,
+  "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
+  "data": null,
+  "code": "FreePlanEmailLimit",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `503`:** On the free plan, the daily signer email limit could not be checked just now. The e-mail does not go out, but the attempt counts as a reminder, toward both limits under `400`. The next one must meet both: 2 minutes after this one and, if this was the tenth, the end of the 24 hours; it can go at whichever comes later.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 503
+        },
+        "message": {
+          "type": "string",
+          "example": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 503,
+  "message": "Could not reserve email sending capacity. Try again in a moment.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -4999,16 +5308,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -5070,7 +5371,7 @@ function EstimateResendCost(const DocumentId: string; const AssignmentId: string
 
 Estimate the cost of resending the signature request to a signer. The response has its own shape (`total`, not `total_credits`), because a reminder uses no document. It does not check whether the reminder would be accepted now: the reminder itself refuses a document past its deadline, or a signer reminded too recently or too often (`400`).
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -5145,7 +5446,54 @@ Content type: `application/json`
 ```
 
 
-**Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The document is not found (not in the workspace, or of a team the member does not see), or the assignment or signer is not on it.
 
 Content type: `application/json`
 
@@ -5225,16 +5573,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -5294,9 +5634,9 @@ function ResetAssignmentExpiration(const DocumentId: string; const AssignmentId:
 
 `PUT /v1/documents/{documentId}/assignments/{assignmentId}/reset-expiration`
 
-Set a new expiration date for an assignment, or remove its expiration by sending `expires_at: null`. Not allowed once the document is closed.
+Set a new expiration date for an assignment, or remove its expiration by sending `expires_at: null`. Not allowed once the document is closed. `404` when the document is not found, or the assignment is not found on it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -5325,13 +5665,19 @@ Set a new expiration date for an assignment, or remove its expiration by sending
   ],
   "properties": {
     "expires_at": {
-      "description": "New expiration date (ISO 8601). Must be at least one hour in the future. Send `null` to remove the expiration — the key itself is required. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.",
-      "type": [
-        "string",
-        "null"
-      ],
-      "format": "date-time",
-      "example": "2026-12-31T23:59:59Z"
+      "description": "An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, the text `0` or an empty string removes the expiration — the key itself is required. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day. A number, or text that is one, is Unix time in seconds; a value that can't be read as a date, an impossible one such as `2030-02-30` included, answers `400`.",
+      "example": "2099-12-31T23:59:59Z",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "type": "object"
@@ -5342,7 +5688,7 @@ Set a new expiration date for an assignment, or remove its expiration by sending
 
 ```json
 {
-  "expires_at": "2026-12-31T23:59:59Z"
+  "expires_at": "2099-12-31T23:59:59Z"
 }
 ```
 
@@ -5454,6 +5800,53 @@ Content type: `application/json`
 ```
 
 
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `400`:** One or more fields failed validation.
 
 Content type: `application/json`
@@ -5469,7 +5862,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -5486,7 +5879,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -5548,6 +5941,45 @@ Content type: `application/json`
 ```
 
 
+**Response `503`:** On the free plan, the daily signer email limit could not be checked while e-mailing the signers: the new expiration is saved already, and the signers not yet e-mailed are not told. Read the assignment before sending it again.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 503
+        },
+        "message": {
+          "type": "string",
+          "example": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 503,
+  "data": null,
+  "message": "Could not reserve email sending capacity. Try again in a moment."
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -5581,16 +6013,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -5653,7 +6077,7 @@ function GetSignerIdentityReview(const DocumentId: string; const AssignmentId: s
 The signer's identity-document verification as the account's reviewer sees it. When the provider sends a verification to review, the account decides it with **Decide signer identity review**. The signer can still view and sign meanwhile; the review holds the document's certification instead (status `pending_identity_review` once every signer has signed).
 Evidence is a summary kept by Assinafy (no images or biometrics). `evidence_available` is false when the provider keeps none or it could not be fetched yet. While the review is open, `images` lists the evidence images the reviewer can open with **Signer identity review image**. A verification the provider approved directly, without a review, shows no evidence here (`evidence_available` is false); its evidence is on the `signer_identity_verified` activity. For a document of an envelope, the signer's one check of the whole envelope, read from any of its documents they are on. Reachable with the `documents:read` OAuth scope; the images and the decision are not available to third-party OAuth applications (`403`): the review is made by a person, in Assinafy or its apps.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -5766,7 +6190,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -5813,7 +6237,52 @@ Content type: `application/json`
 ```
 
 
-**Response `404`:** Assignment, signer or verification not found.
+**Response `404`:** The assignment is not found on this document, or the signer or verification is not found.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
 
 **Response `401`:** Missing or invalid credentials.
 
@@ -5848,16 +6317,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -5919,7 +6380,7 @@ function DownloadSignerIdentityReviewImage(const DocumentId: string; const Assig
 
 One evidence image of a signer identity verification that is `InReview`, for the account's reviewer: the document photos (or the digital document PDF) and the face photo. Fetched from the verification provider on each request and never stored by Assinafy. Available only while the review is open; once it is decided, every image returns 404. `name` must be one of the review's `images`. Not available to third-party OAuth applications (`403`), whatever their scopes: the images are for the person reviewing. Assinafy's own apps can open them with the `documents:read` scope, for the user signed in to them.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -5998,7 +6459,7 @@ Content type: `application/pdf`
 
 Raw binary bytes; preserved without JSON decoding.
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -6045,7 +6506,52 @@ Content type: `application/json`
 ```
 
 
-**Response `404`:** Assignment, signer or verification not found, the review is not open, or there is no such image.
+**Response `404`:** The assignment is not found on this document, the signer or verification is not found, the review is not open, or there is no such image.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
 
 **Response `401`:** Missing or invalid credentials.
 
@@ -6080,16 +6586,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -6151,7 +6649,7 @@ function DecideSignerIdentityReview(const DocumentId: string; const AssignmentId
 
 Approves or rejects a signer whose identity verification is `InReview`, while the document is `pending_signature` or `pending_identity_review`. Approved: once every signer has signed and no other signer is under review, the document is certificated; the certificate states the approval by review and every difference found. Rejected: the document is cancelled (`rejected_by_user`, with the reviewer as the user) and every signer and copy receiver gets the cancellation notice; the note is never shown to them. The signer gets no message about the decision itself. For a document of an envelope, it decides the signer's one check of the whole envelope, from any of its documents they are on, and is recorded on each of them: approving releases each once signed, and rejecting cancels the whole envelope as its cancel does, each person told once. The decision is also reported to the verification provider. Not available to third-party OAuth applications (`403`), whatever their scopes: the certificate names the person who reviewed. Assinafy's own apps can decide it with the `documents:write` scope, and the reviewer is the user signed in to them.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -6349,7 +6847,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -6396,7 +6894,7 @@ Content type: `application/json`
 ```
 
 
-**Response `404`:** Assignment, signer or verification not found.
+**Response `404`:** The assignment is not found on this document, or the signer or verification is not found.
 
 Content type: `application/json`
 
@@ -6476,16 +6974,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -6547,7 +7037,7 @@ function GetSignerCapacities(const DocumentId: string): TAssinafyResponse;
 
 The capacity each signer of the document's assignment signs in, as the sender gave it with `sign_as` on **Create assignment**: `Sign` for a signer given none. In the order **Get document** lists the assignment's signers; an empty list for a document not sent yet. Reachable with the `documents:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -6642,7 +7132,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -6746,16 +7236,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -6815,9 +7297,9 @@ function GetAccountIdentity(const AAccountId: string): TAssinafyResponse;
 
 `GET /v1/accounts/{accountId}/customer`
 
-Retrieve the workspace's identity: the person or company behind it (CPF or CNPJ, legal name, address and contact). Before an identity is saved, every field is null, and so is every field of `address`. Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
+Retrieve the workspace's identity: the person or company behind it (CPF or CNPJ, legal name, address and contact). Before an identity is saved, every identity field is null, and so is every field of `address`. Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -6861,6 +7343,7 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
+    "resource": "<string>",
     "id": "c1a",
     "taxpayer_id": "12345678000195",
     "name": "Clínica Sorriso",
@@ -6885,7 +7368,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -6965,16 +7448,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -7040,7 +7515,7 @@ The first call creates the identity and must send `name`, `taxpayer_id`, `phone_
 
 Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -7185,6 +7660,7 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
+    "resource": "<string>",
     "id": "c1a",
     "taxpayer_id": "12345678000195",
     "name": "Clínica Sorriso",
@@ -7224,7 +7700,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -7241,7 +7717,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -7256,7 +7732,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -7336,16 +7812,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -7407,7 +7875,7 @@ function ListContracts(const AAccountId: string; Query: TStrings = nil): TAssina
 
 List the contract terms tracked on the workspace's documents, most recently updated first. Every filter is optional and only narrows the list. To catch up after a webhook that never arrived, page this list until the contracts are older than your last sync: every change to the terms, by a user or by the hourly run, moves `updated_at`. Each document's history of contract events is at `GET /v1/documents/{documentId}/activities`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -7818,7 +8286,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -7889,7 +8396,7 @@ function GetDocumentContract(const AAccountId: string; const DocumentId: string)
 
 The contract terms tracked on a document, with `amendments`: the documents that amend, renew or terminate it. For a document that is itself an amendment, its link and delta (`DocumentContractAmendment`) instead. Readable even after the workspace's plan stops including contract tracking.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -8137,7 +8644,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -8208,7 +8754,7 @@ function SetDocumentContract(const AAccountId: string; const DocumentId: string;
 
 Creates the document's contract terms, or changes only the attributes sent (see the request body for what `null` does). `external_references`, when sent, replaces the whole list. Records a `document_contract_updated` event when the terms change; a retry that changes nothing records none. The body must be a JSON object with at least one attribute. With `parent_document_id`, the document is instead linked as an amendment, renewal or termination of that contract (or of any document in its family, resolved to the root) and the other attributes are the terms it changes; a later `PUT` on a pending amendment merges into that delta (a `null` drops a key) and `parent_document_id: null` unlinks it; every change to the link records `document_contract_amendment_updated` on this document. The delta applies to the parent once the document is certificated (at once, if it already is), in signing order (the order the documents' certifications were recorded in, fixed for each once it is; a certificated document with none recorded waits, and is placed by its certification time an hour on): instruments signed earlier apply first, one that cannot holds the later ones back, and an instrument signed before one already applied is blocked instead of applied over it. Applying records `document_contract_amended`; an applied amendment is read-only. A cancelled, declined or expired document takes no new terms and no new link; terms or a link already on one stay and can still change. Send the `updated_at` you read with the write to have it refused (`409`) if the contract or link changed meanwhile. Contract tracking comes with every standard plan, the free plan too; `403` when the workspace's current subscription lacks it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -8734,7 +9280,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Contract tracking is not available to the workspace (`PlanRestricted`): its current subscription lacks it (a custom contract that leaves it out, or an administrator's removal), or it is turned off for the whole service. It comes with every standard plan, the free plan too.
+**Response `403`:** Contract tracking is not available to the workspace (`PlanRestricted`): its current subscription lacks it (a custom contract that leaves it out, or an administrator's removal), or it is turned off for the whole service. It comes with every standard plan, the free plan too. A `read_only` member or another role refusal answers `403` too, without a `code`; a deactivated membership's carries `InactiveWorkspaceMember`, and an OAuth app's token without `documents:write` `InsufficientScope`.
 
 Content type: `application/json`
 
@@ -8758,7 +9304,9 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "PlanRestricted"
+            "PlanRestricted",
+            "InactiveWorkspaceMember",
+            "InsufficientScope"
           ],
           "example": "PlanRestricted"
         }
@@ -8897,16 +9445,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -8968,7 +9508,7 @@ function ListRelatedDocumentContracts(const AAccountId: string; const DocumentId
 
 The family the document belongs to, seen from its root: the contract terms with every amendment, renewal and termination document linked to them (`amendments`). Works from the contract document and from any of its amendments alike.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -9182,7 +9722,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -9253,7 +9832,7 @@ function RenewDocumentContract(const AAccountId: string; const DocumentId: strin
 
 Starts the contract's next term: `end_date` moves by `renewal_term_months` (12 when unset), or to the `end_date` sent, which must be after the current one. A `value` sent replaces the current one. Reopens an expired contract; a terminated one returns `400`. Steps `term`, so the lifecycle alerts run again for the new term. Records a `document_contract_renewed` event. Contract tracking comes with every standard plan, the free plan too; `403` when the workspace's current subscription lacks it. The body names the `term` the renewal starts from (the contract's current one) or the `end_date` it renews to, so a renewal answered with a `5xx` error, or whose answer was lost, is safe to send again: the repeat is refused with `400`, as the contract is then in its next term and that date is no longer after the current one (or with `409`, when it sends the `updated_at` it read).
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -9522,7 +10101,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Contract tracking is not available to the workspace (`PlanRestricted`): its current subscription lacks it (a custom contract that leaves it out, or an administrator's removal), or it is turned off for the whole service. It comes with every standard plan, the free plan too.
+**Response `403`:** Contract tracking is not available to the workspace (`PlanRestricted`): its current subscription lacks it (a custom contract that leaves it out, or an administrator's removal), or it is turned off for the whole service. It comes with every standard plan, the free plan too. A `read_only` member or another role refusal answers `403` too, without a `code`; a deactivated membership's carries `InactiveWorkspaceMember`, and an OAuth app's token without `documents:write` `InsufficientScope`.
 
 Content type: `application/json`
 
@@ -9546,7 +10125,9 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "PlanRestricted"
+            "PlanRestricted",
+            "InactiveWorkspaceMember",
+            "InsufficientScope"
           ],
           "example": "PlanRestricted"
         }
@@ -9694,16 +10275,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -9765,7 +10338,7 @@ function TerminateDocumentContract(const AAccountId: string; const DocumentId: s
 
 Closes the contract: its status becomes `terminated` and the lifecycle job stops alerting on it. Records a `document_contract_terminated` event carrying the `reason`. Contract tracking comes with every standard plan, the free plan too; `403` when the workspace's current subscription lacks it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -10011,7 +10584,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Contract tracking is not available to the workspace (`PlanRestricted`): its current subscription lacks it (a custom contract that leaves it out, or an administrator's removal), or it is turned off for the whole service. It comes with every standard plan, the free plan too.
+**Response `403`:** Contract tracking is not available to the workspace (`PlanRestricted`): its current subscription lacks it (a custom contract that leaves it out, or an administrator's removal), or it is turned off for the whole service. It comes with every standard plan, the free plan too. A `read_only` member or another role refusal answers `403` too, without a `code`; a deactivated membership's carries `InactiveWorkspaceMember`, and an OAuth app's token without `documents:write` `InsufficientScope`.
 
 Content type: `application/json`
 
@@ -10035,7 +10608,9 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "PlanRestricted"
+            "PlanRestricted",
+            "InactiveWorkspaceMember",
+            "InsufficientScope"
           ],
           "example": "PlanRestricted"
         }
@@ -10183,16 +10758,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -10254,7 +10821,7 @@ function ListDocuments(const AAccountId: string; Query: TStrings = nil): TAssina
 
 List documents of the workspace, most recently updated first. Every row includes its `assignment` and `pages`; an `expand` parameter is ignored. For a lighter list without them, use `GET /v1/accounts/{accountId}/documents/search`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -10388,7 +10955,7 @@ Content type: `application/json`
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+      "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "decline_reason": null,
@@ -10664,16 +11231,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -10737,7 +11296,7 @@ Create a document from an uploaded file: PDF, or a Word or OpenDocument text fil
 
 Pass `TeamID` to send a separate `team_id` multipart field. An empty argument omits it and makes the document visible to the whole workspace.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -10765,7 +11324,7 @@ Pass `TeamID` to send a separate `team_id` multipart field. An empty argument om
       "format": "binary"
     },
     "team_id": {
-      "description": "Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out or `null`, no team: everyone in the workspace sees it, as before.",
+      "description": "Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out, `null` or empty, no team: everyone in the workspace sees it, as before.",
       "type": "string"
     }
   },
@@ -10824,7 +11383,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -10956,7 +11515,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -10973,8 +11532,55 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** `team_id` names a team and the plan does not include Teams (`PlanRestricted`); or a role (a `read_only` member), a deactivated membership or an OAuth scope refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -11021,16 +11627,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -11092,7 +11690,7 @@ function SearchDocuments(const AAccountId: string; Query: TStrings = nil): TAssi
 
 Search documents of the workspace, returning a compact representation (no expanded assignment/pages).
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -11206,7 +11804,7 @@ Content type: `application/json`
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+      "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "decline_reason": null,
@@ -11482,16 +12080,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -11568,7 +12158,7 @@ The supported document statuses and whether a document in each status can be del
 | `rejected_by_user` | yes | The signature process was cancelled by a user. |
 | `failed` | yes | The document processing has failed. |
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -11651,7 +12241,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -11724,7 +12353,7 @@ Get a document by its ID. `decline_reason` is only present when the access token
 
 For signer-code access use [GetDocumentAsSigner](#getdocumentassigner). Existing calls keep workspace authentication.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -11794,7 +12423,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -12132,16 +12761,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -12275,7 +12896,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -12613,16 +13234,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -12684,7 +13297,7 @@ function DeleteDocument(const DocumentId: string; Query: TStrings = nil): TAssin
 
 Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`) is cancelled first, as `PUT /v1/documents/{documentId}/cancel` cancels it: its signers and owner are told, and the cancellation is recorded. To cancel it and keep it, use that route instead. A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first. With `unassigned_only=true`, a document with an assignment, whatever its status, is left as it is and answers `409` `DocumentAssigned`; the check and the deletion are one step, so an assignment created at the same moment is either found and the document kept, or refused because the document is gone.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -12966,16 +13579,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -13037,7 +13642,7 @@ function RenameDocument(const DocumentId: string; Body: TJSONData): TAssinafyRes
 
 Update a document's name. Only allowed before any assignment is created (i.e. while the document is in `uploaded` or `metadata_ready` status and has no signers yet); once the signature process has started or the document is certificated, the name is locked. The name is normalized: diacritics are removed and unsupported characters are replaced with dashes.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -13117,7 +13722,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -13249,7 +13854,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -13266,7 +13871,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -13361,7 +13966,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -13432,7 +14076,7 @@ function CancelDocument(const DocumentId: string): TAssinafyResponse;
 
 Cancel a document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`), and keep it: it moves to `rejected_by_user`, its signers and owner are told, the cancellation is recorded, and the document, its files and its history stay. `DELETE /v1/documents/{documentId}` runs this same cancel before it deletes. A document every signer has already signed can't be cancelled by this route: its certification is underway, or it already closed. A document of an envelope can't be cancelled on its own while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`), or take the document out of it (`DELETE /v1/accounts/{accountId}/envelopes/{envelopeId}/documents/{documentId}`), which cancels it and keeps it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -13487,7 +14131,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -13828,16 +14472,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -13901,7 +14537,7 @@ Download a document artifact. With a signer access code only `original` is avail
 
 For signer-code access use [DownloadDocumentArtifactAsSigner](#downloaddocumentartifactassigner). Existing calls keep workspace authentication.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -14164,16 +14800,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -14500,16 +15128,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -14687,9 +15307,9 @@ function MoveDocumentToTeam(const DocumentId: string; Body: TJSONData): TAssinaf
 
 `PUT /v1/documents/{documentId}/team`
 
-Files the document under a team (`team_id`), or under none (`null`, owners only). An owner moves any document; its sender moves it into a team they belong to. A document of an envelope moves with its envelope.
+Files the document under a team (`team_id`), or under none (`null` or an empty string, owners only). An owner moves any document; its sender moves it into a team they belong to. A document of an envelope is not moved here (`400`): moving its envelope moves it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -14770,7 +15390,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -14887,7 +15507,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** One or more fields failed validation.
+**Response `400`:** `team_id` is not text, names no team of the workspace, or a team the sender does not belong to (in `errors`); or the document is in an envelope, or in a scheduled envelope send with other documents, and the team would change.
 
 Content type: `application/json`
 
@@ -14902,7 +15522,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -14919,7 +15539,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -14934,7 +15554,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Not an owner nor the document's sender, or a sender taking it out of its team; `team_id` names a team and the plan does not include Teams (`PlanRestricted`); or a role (a `read_only` member), a deactivated membership or an OAuth scope refuses it.
 
 Content type: `application/json`
 
@@ -15061,16 +15681,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -15132,7 +15744,7 @@ function ListDocumentTags(const AAccountId: string; const DocumentId: string): T
 
 List the tags attached to a document.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -15193,7 +15805,11 @@ Content type: `application/json`
       "name": "Contracts",
       "color": "ff8800",
       "created_at": "2026-05-14T12:00:00Z",
-      "updated_at": "2026-05-14T12:00:00Z"
+      "updated_at": "2026-05-14T12:00:00Z",
+      "in_use": false,
+      "documents_count": 1,
+      "templates_count": 1,
+      "default_for_templates_count": 1
     }
   ]
 }
@@ -15280,7 +15896,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -15351,7 +16006,7 @@ function ReplaceDocumentTags(const AAccountId: string; const DocumentId: string;
 
 Replace the full set of tags attached to a document.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -15438,7 +16093,11 @@ Content type: `application/json`
       "name": "Contracts",
       "color": "ff8800",
       "created_at": "2026-05-14T12:00:00Z",
-      "updated_at": "2026-05-14T12:00:00Z"
+      "updated_at": "2026-05-14T12:00:00Z",
+      "in_use": false,
+      "documents_count": 1,
+      "templates_count": 1,
+      "default_for_templates_count": 1
     }
   ]
 }
@@ -15525,7 +16184,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -15596,7 +16294,7 @@ function AttachDocumentTags(const AAccountId: string; const DocumentId: string; 
 
 Attach one or more tags to a document.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -15683,7 +16381,11 @@ Content type: `application/json`
       "name": "Contracts",
       "color": "ff8800",
       "created_at": "2026-05-14T12:00:00Z",
-      "updated_at": "2026-05-14T12:00:00Z"
+      "updated_at": "2026-05-14T12:00:00Z",
+      "in_use": false,
+      "documents_count": 1,
+      "templates_count": 1,
+      "default_for_templates_count": 1
     }
   ]
 }
@@ -15770,7 +16472,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -15841,7 +16582,7 @@ function DetachDocumentTag(const AAccountId: string; const DocumentId: string; c
 
 Detach a single tag from a document.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -15993,7 +16734,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -16064,7 +16844,7 @@ function ListDocumentWatchers(const DocumentId: string): TAssinafyResponse;
 
 The contacts set with **Set a document's watchers**, in the order they were set. A deleted contact is left out.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -16230,16 +17010,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -16301,7 +17073,7 @@ function SetDocumentWatchers(const DocumentId: string; Body: TJSONData): TAssina
 
 Replaces the document's watchers: up to 10 contacts of the workspace, each with an e-mail address, who follow the document without signing it. Each is e-mailed once the document ends: declined (naming who declined), expired or signed by all. The e-mail names the document and its sender, and nothing else of it: no link, no file. It is queued, so it goes out shortly after. Naming a contact here is what lets them receive it; the workspace's notification settings don't apply to them. A signer named as a watcher gets this e-mail besides their own. They can be set before the document is sent and changed until it ends; an empty list removes them all.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -16525,16 +17297,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -16596,7 +17360,7 @@ function ListEmbedOrigins(const AAccountId: string): TAssinafyResponse;
 
 List the origins allowed to embed the workspace's signing pages, oldest first. Returns `403` with code `PlanRestricted` when the workspace's plan does not include embedded signing. Not available to OAuth applications.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -16653,7 +17417,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -16733,16 +17497,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -16804,7 +17560,7 @@ function AddEmbedOrigin(const AAccountId: string; Body: TJSONData): TAssinafyRes
 
 Allow one more origin to embed the workspace's signing pages. An origin is an exact `scheme://host[:port]`: `https` (or `http` for `localhost` and `127.0.0.1` only), with no path, query, fragment, credentials or wildcard. The host is lowercased and a trailing `/` and the default port are dropped. Returns `400` when the origin is invalid, already registered, or the workspace already has 10 origins. Returns `403` with code `PlanRestricted` when the workspace's plan does not include embedded signing. Not available to OAuth applications.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -16895,7 +17651,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -16912,7 +17668,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -16927,7 +17683,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -17007,16 +17763,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -17078,7 +17826,7 @@ function UpdateEmbedOrigin(const AAccountId: string; const OriginId: string; Bod
 
 Replace one allowed origin with another, keeping its `id`. The same rules as **Add embed origin** apply. Returns `400` when the new origin is invalid or another entry already has it. Returns `403` with code `PlanRestricted` when the workspace's plan does not include embedded signing. Not available to OAuth applications.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -17177,7 +17925,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -17194,7 +17942,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -17209,7 +17957,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -17336,16 +18084,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -17407,7 +18147,7 @@ function RemoveEmbedOrigin(const AAccountId: string; const OriginId: string): TA
 
 Stop allowing an origin to embed the workspace's signing pages. Removing the last origin disables embedding: new sessions return `409` with code `embed_origins_missing`. Returns `403` with code `PlanRestricted` when the workspace's plan does not include embedded signing. Not available to OAuth applications.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -17465,7 +18205,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -17592,16 +18332,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -17663,7 +18395,7 @@ function CreateEmbedSession(const DocumentId: string; const AssignmentId: string
 
 Mint a single-use embed URL for a signer created with `embedded: true`. Load the URL in an iframe on one of the workspace's embed origins within 5 minutes; opening it spends the token, so mint a fresh one each time the signer opens the page. The signer's access code is never returned. Refused with `400` (`embed_not_enabled_for_signer`) for a signer that is not embedded, `409` when the signer already finished (`already_signed`), the document is still being uploaded or processed (`document_not_ready`: retry in a moment), the document can no longer be signed or the signer's step has not started (`document_unavailable`), or the workspace has no embed origin (`embed_origins_missing`), `403` with code `PlanRestricted` when the plan does not include embedded signing, and `429` after 30 sessions for one signer in an hour.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -17777,7 +18509,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -17863,16 +18595,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -18073,7 +18797,7 @@ function ListEnvelopes(const AAccountId: string; Query: TStrings = nil): TAssina
 
 The workspace's envelopes, the most recent first: each with its documents in order, their statuses and signers, and the counts by status.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -18240,7 +18964,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -18260,7 +18984,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -18369,16 +19094,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -18440,7 +19157,7 @@ function CreateEnvelope(const AAccountId: string; Body: TJSONData; const Idempot
 
 Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). Free workspaces can use up to three distinct signers across the envelope by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit). A refused request creates and charges nothing; `errors` names every field at fault.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -18452,7 +19169,7 @@ Send several documents to the same signers at once. Each document gets its own a
 ```
 
 
-- `Idempotency-Key` (header, optional): Any text, case-sensitive and new for each envelope you mean to create (a UUID, say). Retrying with the same key after a lost response answers the envelope the first request created, and creates and charges nothing, whatever the body says. A key belongs to its workspace and doesn't expire. `409` with code `IdempotencyKeyInUse` if the first request is still running: try again. An empty value counts as no key, as on template documents.
+- `Idempotency-Key` (header, optional): Any text, case-sensitive and new for each envelope you mean to create (a UUID, say). Retrying with the same key after a lost response answers the envelope the first request created, and creates and charges nothing, whatever the body says. A key belongs to its workspace and doesn't expire; one used for another member's envelope you don't see answers `409` without a code. `409` with code `IdempotencyKeyInUse` if the first request is still running: try again. An empty value counts as no key, as on template documents.
 ```json
 {
   "type": "string",
@@ -18700,7 +19417,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 Content type: `application/json`
 
@@ -18731,7 +19448,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, a signer's method or embedded signing, or, for a `reminder` sent, automatic reminders (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -18753,7 +19470,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -18829,7 +19547,7 @@ Content type: `application/json`
 ```
 
 
-**Response `409`:** The envelope costs more than `max_total_credits` (`CreditCeilingExceeded`), or another request with this `Idempotency-Key` is still running (`IdempotencyKeyInUse`).
+**Response `409`:** The envelope costs more than `max_total_credits` (`CreditCeilingExceeded`), or another request with this `Idempotency-Key` is still running (`IdempotencyKeyInUse`); or the key was used for another member's envelope the caller doesn't see (no `code`).
 
 Content type: `application/json`
 
@@ -18891,6 +19609,87 @@ Content type: `application/json`
 ```
 
 
+**Response `429`:** On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code: send to fewer signers at a time. Nothing is created or charged.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 429
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "FreePlanEmailLimit"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 429,
+  "data": null,
+  "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
+  "code": "FreePlanEmailLimit"
+}
+```
+
+
+**Response `503`:** On the free plan, the daily signer email limit could not be checked just now. Nothing is created or charged; try again in a moment.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 503
+        },
+        "message": {
+          "type": "string",
+          "example": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 503,
+  "data": null,
+  "message": "Could not reserve email sending capacity. Try again in a moment."
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -18924,16 +19723,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -18995,7 +19786,7 @@ function EstimateEnvelopeCost(const AAccountId: string; Body: TJSONData): TAssin
 
 What creating the envelope would cost, creating and charging nothing. Takes the creation body and checks it as creation does (`max_total_credits` aside); answers as an assignment's estimate: the envelope counts as one document (`documents` is 1, an extra one when the plan's allowance doesn't cover it), each signer's notifications and identity check count once for the whole envelope, and each digital-certificate signature on every document it is made on, as creation charges them.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -19257,7 +20048,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, a signer's method or embedded signing, or, for a `reminder` sent, automatic reminders (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -19279,7 +20070,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -19388,16 +20180,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -19459,7 +20243,7 @@ function GetEnvelope(const AAccountId: string; const EnvelopeId: string): TAssin
 
 One envelope of the workspace: its documents in order, each with its status and signers, and the counts by status.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -19555,7 +20339,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -19575,7 +20359,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -19684,16 +20469,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -19755,7 +20532,7 @@ function DeleteEnvelope(const AAccountId: string; const EnvelopeId: string): TAs
 
 Delete an envelope once every document of it is closed: certificated, declined, cancelled, expired or failed. Before that it answers `409` with code `EnvelopeOpen`: cancel it first. The envelope is gone: it is no longer listed and reads `404`, and a create retried with its `Idempotency-Key` no longer answers it. Its documents stay as ordinary documents, with their certificates, downloads and webhooks; `GET /v1/documents/{documentId}?expand=envelope_id` reads null for them.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -19813,7 +20590,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -19833,7 +20610,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -19991,16 +20769,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -20062,7 +20832,7 @@ function UpdateEnvelope(const AAccountId: string; const EnvelopeId: string; Body
 
 Rename the envelope, change its message or put its documents in a new order; send only what changes. Nothing is sent to anyone: the reads and every notice sent from then on (a reminder, a cancel, a document added) use the new name, message and order. The message is also each document's assignment `message`. Works on a closed envelope too. A refused request changes nothing; `errors` names every field at fault.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -20238,7 +21008,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -20258,7 +21028,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -20367,16 +21138,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -20438,7 +21201,7 @@ function ListEnvelopeActivities(const AAccountId: string; const EnvelopeId: stri
 
 The envelope's trail: the activities of every document it has had, one taken out included (not one deleted, whose own list answers 404), newest first (`sort=id` for oldest first), each naming its document (`document_id`, `document_name`). Each entry is otherwise a document activity, as `GET /v1/documents/{documentId}/activities` answers it, and the e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) are left out as there. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -20541,7 +21304,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -20561,7 +21324,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -20670,16 +21434,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -20741,7 +21497,7 @@ function DownloadEnvelopeArtifacts(const AAccountId: string; const EnvelopeId: s
 
 One zip, named after the envelope, of the chosen artifact of every document of it, in order. Each file is named after its document's position (`1 - contract.pdf`); `bundle` gives each document a folder of its bundle's files (`1 - contract/`). `certificated`, `certificate-page`, `pades` and `bundle` include only the documents certified so far, and `pades` only those that have one; `404` when no document has the artifact. The artifacts are those of `GET /v1/documents/{documentId}/download/{artifactName}`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -20791,7 +21547,7 @@ Content type: `application/zip`
 
 Raw binary bytes; preserved without JSON decoding.
 
-**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -20811,7 +21567,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -20920,16 +21677,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -20991,7 +21740,7 @@ function CancelEnvelope(const AAccountId: string; const EnvelopeId: string): TAs
 
 Cancels every document of the envelope that can still be cancelled, the way deleting a pending document cancels it: the owner, its signers and its copy receivers are told. A document already closed, one every signer has signed (its certification queued), or one being certificated, is left as it is. A notice that fails doesn't stop the other documents. Safe to repeat: a second call cancels nothing and answers each document's status.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -21077,7 +21826,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -21097,7 +21846,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -21206,16 +21956,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -21277,7 +22019,7 @@ function RemindEnvelopeSigner(const AAccountId: string; const EnvelopeId: string
 
 Reminds a signer of the whole envelope at once: one message, the envelope's invitation sent again from their first link, listing the documents they still have to sign and, by e-mail, those they already signed. Paid notification methods are charged once for it, for each message that goes out. Each document they still have to sign records a `signature_requested` event, as the invitation does.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -21386,7 +22128,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -21406,7 +22148,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -21541,16 +22284,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -21612,7 +22347,7 @@ function EstimateEnvelopeReminderCost(const AAccountId: string; const EnvelopeId
 
 What reminding a signer of the whole envelope would cost, sending and charging nothing. The reminder is one message per notification method for all of the envelope's documents, so it costs what one document's reminder costs, whatever the number of documents, at the workspace's reminder prices: nothing by e-mail and the WhatsApp resend price by WhatsApp, unless its plan prices them otherwise. Answers as a document's reminder estimate. It does not check whether a reminder would be accepted now: the reminder itself refuses a closed envelope (`409`), and a signer with nothing left to sign or one reminded too recently or too often (`400`).
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -21687,7 +22422,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -21707,7 +22442,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -21793,16 +22529,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -21864,7 +22592,7 @@ function AddDocumentToEnvelope(const AAccountId: string; const EnvelopeId: strin
 
 Add a document to an open envelope for some of its signers. The document is checked as on creation: a `metadata_ready` document of the workspace with no assignment, signed on its virtual page or, with `collect`, on the fields placed in `entries`, with its own `expires_at` and `copy_receiver_ids`. An envelope holds up to 20 documents, and 60 over its life, ones taken out included: past that, adding answers `400` and sends nothing. It charges only its digital-certificate signatures, the envelope having paid for its document and its signers' notifications and identity checks when it was sent, and goes last in the envelope's order; a signer whose identity check the envelope approved is verified on it too. Each chosen signer is sent the envelope's invitation again, through the methods and with the link of their first invitation, now listing the new document, even once the document that invitation was sent from is taken out; the other signers hear nothing. The signers are the envelope's own: no one new joins once it was sent. Needs the Envelopes feature on the workspace's plan, as creating does. A refused request creates and charges nothing; `errors` names every field at fault.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -22051,7 +22779,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace's plan lacks the Envelopes feature, a signer's method or embedded signing, or, for a `reminder` sent, automatic reminders (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -22073,7 +22801,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -22211,6 +22940,87 @@ Content type: `application/json`
 ```
 
 
+**Response `429`:** On the free plan, the document's invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code. Nothing is added or charged.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 429
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "FreePlanEmailLimit"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 429,
+  "data": null,
+  "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
+  "code": "FreePlanEmailLimit"
+}
+```
+
+
+**Response `503`:** On the free plan, the daily signer email limit could not be checked just now. Nothing is added or charged; try again in a moment.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 503
+        },
+        "message": {
+          "type": "string",
+          "example": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 503,
+  "data": null,
+  "message": "Could not reserve email sending capacity. Try again in a moment."
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -22244,16 +23054,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -22315,7 +23117,7 @@ function RemoveDocumentFromEnvelope(const AAccountId: string; const EnvelopeId: 
 
 Take an open document out of the envelope: it is cancelled as cancelling the envelope cancels it, its owner, signers and copy receivers told in a notice naming the envelope, and it is no longer listed; the other documents carry on. Out of the envelope, `GET /v1/documents/{documentId}?expand=envelope_id` reads null for it; a signer whose invitation link was sent from it keeps reaching the envelope's other documents with that link, so it can't be deleted on its own (`409` with code `EnvelopeOpen`) until every document of the envelope is closed. A document that is not in the envelope, or was taken out already, answers `404`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -22419,7 +23221,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -22439,7 +23241,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -22597,16 +23400,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -22666,9 +23461,9 @@ function MoveEnvelopeToTeam(const AAccountId: string; const EnvelopeId: string; 
 
 `PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/team`
 
-Files the envelope and its documents under a team (`team_id`), or under none (`null`, owners only). An owner moves any envelope; its sender moves it into a team they belong to when every document it has held, taken-out ones included, is theirs (`403` otherwise).
+Files the envelope and its documents under a team (`team_id`), or under none (`null` or an empty string, owners only). An owner moves any envelope; its sender moves it into a team they belong to when every document it has held, taken-out ones included, is theirs (`403` otherwise).
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -22790,7 +23585,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** One or more fields failed validation.
+**Response `400`:** `team_id` is not text, names no team of the workspace, or a team the sender does not belong to (in `errors`).
 
 Content type: `application/json`
 
@@ -22805,7 +23600,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -22822,7 +23617,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -22837,7 +23632,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Not an owner nor the envelope's sender, a sender with another member's document in it, or a sender taking it out of its team; `team_id` names a team and the plan does not include Teams (`PlanRestricted`); or a role (a `read_only` member), a deactivated membership or an OAuth scope refuses it.
 
 Content type: `application/json`
 
@@ -22964,16 +23759,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -23039,7 +23826,7 @@ When `include_standard` is enabled, records of type `signature`, `initial` and `
 
 To find the fields a sender can place on a document or template, list with `include_standard=true`: the result is every active field definition, signature fields included, and each one's `id` is the `field_id` to place.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -23103,10 +23890,15 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "field",
+      "resource": "field_definition",
       "id": "6152120297080d55bdd13197",
       "name": "Signature",
       "type": "signature",
+      "choices": [
+        "Mensal",
+        "Anual"
+      ],
+      "display": "menu",
       "regex": "<string>",
       "is_pre_defined": false,
       "is_active": false,
@@ -23114,6 +23906,103 @@ Content type: `application/json`
       "is_standard": false,
       "is_read_only": false,
       "is_visible": false
+    }
+  ]
+}
+```
+
+
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "Bad request.",
+  "data": null,
+  "code": "InsufficientScope",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
     }
   ]
 }
@@ -23153,16 +24042,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -23224,7 +24105,7 @@ function CreateField(const AAccountId: string; Body: TJSONData): TAssinafyRespon
 
 Create a field definition in the workspace.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -23250,8 +24131,33 @@ Create a field definition in the workspace.
       "example": "Full name"
     },
     "type": {
+      "description": "One of the types `GET /v1/field-types` lists.",
       "type": "string",
       "example": "text"
+    },
+    "choices": {
+      "description": "A pick-one field's options (type `choice`): 2 to 20 different plain texts of up to 100 characters: no line break or other control character, `<`, `>` or HTML entity (`&amp;`), no space at either end, and only characters Windows-1252 has (the certificate prints them in it). Only a `choice` definition has them. Required for a `choice`; ignored for any other type.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "example": [
+        "Mensal",
+        "Anual"
+      ]
+    },
+    "display": {
+      "description": "How a `choice` is shown on the signing page: `menu` (a dropdown, also when left out or `null`) or `radio` (one button per choice, the box placed one line taller per choice). The certificate prints the chosen text either way. Ignored for any other type.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "menu",
+        "radio",
+        null
+      ],
+      "example": "radio"
     },
     "regex": {
       "type": [
@@ -23260,6 +24166,11 @@ Create a field definition in the workspace.
       ]
     },
     "is_required": {
+      "description": "`true` when left out. A required `checkbox` must be ticked.",
+      "type": "boolean"
+    },
+    "is_active": {
+      "description": "`true` when left out.",
       "type": "boolean"
     }
   },
@@ -23273,8 +24184,14 @@ Create a field definition in the workspace.
 {
   "name": "Full name",
   "type": "text",
+  "choices": [
+    "Mensal",
+    "Anual"
+  ],
+  "display": "radio",
   "regex": "<string>",
-  "is_required": false
+  "is_required": false,
+  "is_active": false
 }
 ```
 
@@ -23309,10 +24226,15 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
-    "resource": "field",
+    "resource": "field_definition",
     "id": "6152120297080d55bdd13197",
     "name": "Signature",
     "type": "signature",
+    "choices": [
+      "Mensal",
+      "Anual"
+    ],
+    "display": "menu",
     "regex": "<string>",
     "is_pre_defined": false,
     "is_active": false,
@@ -23325,7 +24247,38 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** One or more fields failed validation.
+**Response `400`:** A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` over 255 characters, an invalid `regex`, a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "message": "Give choices as a list of 2 to 20 different texts of up to 100 characters, without line breaks or < and >.",
+  "errors": [
+    {
+      "field": "choices",
+      "code": "Invalid",
+      "message": "Give choices as a list of 2 to 20 different texts of up to 100 characters, without line breaks or < and >."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner, or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or the workspace's deletion pending.
 
 Content type: `application/json`
 
@@ -23340,11 +24293,11 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 403
         },
         "message": {
           "type": "string",
-          "example": "One or more fields failed validation."
+          "example": "You are not allowed to perform this action."
         }
       },
       "type": "object"
@@ -23357,8 +24310,55 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
-  "message": "One or more fields failed validation.",
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -23405,16 +24405,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -23476,7 +24468,7 @@ function GetField(const AAccountId: string; const FieldId: string): TAssinafyRes
 
 Retrieve a single field definition.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -23528,10 +24520,15 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
-    "resource": "field",
+    "resource": "field_definition",
     "id": "6152120297080d55bdd13197",
     "name": "Signature",
     "type": "signature",
+    "choices": [
+      "Mensal",
+      "Anual"
+    ],
+    "display": "menu",
     "regex": "<string>",
     "is_pre_defined": false,
     "is_active": false,
@@ -23540,6 +24537,56 @@ Content type: `application/json`
     "is_read_only": false,
     "is_visible": false
   }
+}
+```
+
+
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "Bad request.",
+  "data": null,
+  "code": "InsufficientScope",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
 }
 ```
 
@@ -23624,16 +24671,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -23693,9 +24732,9 @@ function UpdateField(const AAccountId: string; const FieldId: string; Body: TJSO
 
 `PUT /v1/accounts/{accountId}/fields/{fieldId}`
 
-Update a field definition.
+Update a field definition: only the keys sent change. A standard field cannot be updated; any other pre-defined field (`is_pre_defined`) changes only `is_active`. A field placed on a document or template cannot become or stop being a `checkbox` or a `choice`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -23723,6 +24762,38 @@ Update a field definition.
     "name": {
       "type": "string"
     },
+    "type": {
+      "description": "One of the types `GET /v1/field-types` lists.",
+      "type": "string",
+      "example": "text"
+    },
+    "is_required": {
+      "description": "A required `checkbox` must be ticked.",
+      "type": "boolean"
+    },
+    "choices": {
+      "description": "A `choice` definition's new options, under the same rules as when created; ignored for any other type.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "example": [
+        "Mensal",
+        "Anual"
+      ]
+    },
+    "display": {
+      "description": "A `choice` definition's look on the signing page: `menu` or `radio` (`null` is `menu`); ignored for any other type.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "menu",
+        "radio",
+        null
+      ]
+    },
     "regex": {
       "type": [
         "string",
@@ -23743,6 +24814,13 @@ Update a field definition.
 ```json
 {
   "name": "<string>",
+  "type": "text",
+  "is_required": false,
+  "choices": [
+    "Mensal",
+    "Anual"
+  ],
+  "display": "menu",
   "regex": "<string>",
   "is_active": false
 }
@@ -23779,10 +24857,15 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
-    "resource": "field",
+    "resource": "field_definition",
     "id": "6152120297080d55bdd13197",
     "name": "Signature",
     "type": "signature",
+    "choices": [
+      "Mensal",
+      "Anual"
+    ],
+    "display": "menu",
     "regex": "<string>",
     "is_pre_defined": false,
     "is_active": false,
@@ -23791,6 +24874,77 @@ Content type: `application/json`
     "is_read_only": false,
     "is_visible": false
   }
+}
+```
+
+
+**Response `400`:** A body that is JSON text, a number or a boolean (`Invalid input.`; a list changes nothing, as an empty object); a standard field (`Standard fields cannot be updated.`); a standard `type` (`A standard field type cannot be assigned.`), or one `GET /v1/field-types` doesn't list (`Invalid field type.`); a field in use turned into or out of a `checkbox` or `choice` (`A field in use cannot become or stop being a checkbox or a choice.`); or, in `errors`, a value refused as when created.
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "message": "A field in use cannot become or stop being a checkbox or a choice."
+}
+```
+
+
+**Response `403`:** Not an owner, or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or the workspace's deletion pending.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
 }
 ```
 
@@ -23875,16 +25029,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -23946,7 +25092,7 @@ function DeleteField(const AAccountId: string; const FieldId: string): TAssinafy
 
 Delete a field definition.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -24084,7 +25230,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -24153,11 +25338,11 @@ function ValidateFieldValue(const AAccountId: string; const FieldId: string; Bod
 
 `POST /v1/accounts/{accountId}/fields/{fieldId}/validate`
 
-Validate an input value against a field definition. Typically called with a signer access code during the signing flow.
+Validate an input value against a field definition. Typically called with a signer access code during the signing flow; with one, a `choice` field is checked against the choices that signer's items were sent with, on any of their documents. Signing checks each item against its own.
 
 For signer-code access use [ValidateFieldValueAsSigner](#validatefieldvalueassigner). Existing calls keep workspace authentication.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -24186,7 +25371,7 @@ For signer-code access use [ValidateFieldValueAsSigner](#validatefieldvalueassig
   ],
   "properties": {
     "value": {
-      "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none.",
+      "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none. A `checkbox` takes only `true`, `false` or null; a `choice` one of its `choices`, null or empty text.",
       "example": "400.676.228-36"
     }
   },
@@ -24462,16 +25647,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -24531,7 +25708,7 @@ function ValidateFieldValueAsSigner(const AAccountId: string; const FieldId: str
 
 `POST /v1/accounts/{accountId}/fields/{fieldId}/validate`
 
-Validate an input value against a field definition. Typically called with a signer access code during the signing flow.
+Validate an input value against a field definition. Typically called with a signer access code during the signing flow; with one, a `choice` field is checked against the choices that signer's items were sent with, on any of their documents. Signing checks each item against its own.
 
 Signer-code form of [ValidateFieldValue](#validatefieldvalue): workspace credentials are omitted.
 
@@ -24564,7 +25741,7 @@ Signer-code form of [ValidateFieldValue](#validatefieldvalue): workspace credent
   ],
   "properties": {
     "value": {
-      "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none.",
+      "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none. A `checkbox` takes only `true`, `false` or null; a `choice` one of its `choices`, null or empty text.",
       "example": "400.676.228-36"
     }
   },
@@ -24840,16 +26017,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -24909,11 +26078,11 @@ function ValidateMultipleFieldValues(const AAccountId: string; Body: TJSONData):
 
 `POST /v1/accounts/{accountId}/fields/validate-multiple`
 
-Validate multiple input values at once. The request body is a JSON array of `{field_id, value}` objects.
+Validate multiple input values at once. The request body is a JSON array of `{field_id, value}` objects. With a signer's access code, a `choice` field is checked against the choices that signer's items were sent with, on any of their documents. Signing checks each item against its own.
 
 For signer-code access use [ValidateMultipleFieldValuesAsSigner](#validatemultiplefieldvaluesassigner). Existing calls keep workspace authentication.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -24942,7 +26111,7 @@ For signer-code access use [ValidateMultipleFieldValuesAsSigner](#validatemultip
         "example": "63488ffb7adf435aba319787"
       },
       "value": {
-        "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none.",
+        "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none. A `checkbox` takes only `true`, `false` or null; a `choice` one of its `choices`, null or empty text.",
         "example": "1111111111111"
       }
     },
@@ -25228,16 +26397,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -25297,7 +26458,7 @@ function ValidateMultipleFieldValuesAsSigner(const AAccountId: string; Body: TJS
 
 `POST /v1/accounts/{accountId}/fields/validate-multiple`
 
-Validate multiple input values at once. The request body is a JSON array of `{field_id, value}` objects.
+Validate multiple input values at once. The request body is a JSON array of `{field_id, value}` objects. With a signer's access code, a `choice` field is checked against the choices that signer's items were sent with, on any of their documents. Signing checks each item against its own.
 
 Signer-code form of [ValidateMultipleFieldValues](#validatemultiplefieldvalues): workspace credentials are omitted.
 
@@ -25330,7 +26491,7 @@ Signer-code form of [ValidateMultipleFieldValues](#validatemultiplefieldvalues):
         "example": "63488ffb7adf435aba319787"
       },
       "value": {
-        "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none.",
+        "description": "The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none. A `checkbox` takes only `true`, `false` or null; a `choice` one of its `choices`, null or empty text.",
         "example": "1111111111111"
       }
     },
@@ -25616,16 +26777,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -25687,7 +26840,7 @@ function ListFieldTypes: TAssinafyResponse;
 
 List the types a workspace can create field definitions with (`POST /v1/accounts/{accountId}/fields`). The built-in `signature`, `initial` and `signatureDate` types are not listed: they can't be created, and their definitions come from `GET /v1/accounts/{accountId}/fields?include_standard=true`. `cpf` expects 11 digits; `cnpj` accepts 14-char values (letters A-Z allowed in positions 1–12 per the CNPJ Alfanumérico rule; check digits 13–14 stay numeric). Punctuation is ignored during validation.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -25737,6 +26890,56 @@ Content type: `application/json`
 ```
 
 
+**Response `403`:** An OAuth app's token lacks `documents:read` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "Bad request.",
+  "data": null,
+  "code": "InsufficientScope",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -25770,16 +26973,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -25841,7 +27036,7 @@ function GetDocumentNotificationHistory(const DocumentId: string): TAssinafyResp
 
 Each signer of the document's assignment, in the order **Get document** lists them, with its `notification_history` as **Get document** gives it, each entry adding `delivered_at` and `opened_at`, `null` until then: an e-mail's first delivery and its first open or click; a WhatsApp message's delivery and read as WhatsApp last reported them. `opened_at` is a hint, not proof: a mail app or a link scanner can open a message before anyone reads it, and blocked images or WhatsApp read receipts turned off hide an open. An empty list for a document not sent yet. Reachable with the `documents:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -25954,7 +27149,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -26058,16 +27253,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -26129,7 +27316,7 @@ function GetNotificationPolicy(const AAccountId: string): TAssinafyResponse;
 
 Which document alerts this workspace sends, set by its owners. Every member can read it; `editable` says whether the requesting user can change it. Not available to third-party OAuth applications (`403`), whatever their scopes. Assinafy's own apps can reach it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -26231,7 +27418,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -26302,7 +27528,7 @@ function UpdateNotificationPolicy(const AAccountId: string; Body: TJSONData): TA
 
 Owners only (`403` for other members). Merges the supplied fields: send only `events` keys you want to change, and/or `owners_receive_all`. An event set to `false` reaches nobody in this workspace, on any channel, whatever each member's own preferences; the identity review e-mail is the exception and is always sent, because the signer cannot continue without it. An unknown field or code, a non-boolean value or an empty body is rejected with `400` and nothing is written. Returns the full policy.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -26428,7 +27654,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -26445,7 +27671,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -26493,7 +27719,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -26564,7 +27829,7 @@ function GetMyNotificationPreferences: TAssinafyResponse;
 
 Which owner-facing document notifications the authenticated user receives by e-mail. All thirteen keys are always returned; everything defaults to `true`. Account and security e-mail (welcome, password reset, invitations, account deletion) is not configurable and never appears here. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -26620,6 +27885,41 @@ Content type: `application/json`
 ```
 
 
+**Response `403`:** A third-party OAuth application's token cannot reach it, whatever its scopes; the tokens of Assinafy's own apps can, unless the user is deactivated in the token's workspace (`InactiveWorkspaceMember`). Also once the user's deletion is scheduled, until they cancel it (`PUT /v1/users/self/cancel-delete`), or, with an app's token, once its workspace is scheduled for deletion.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "data": null,
+  "message": "This endpoint cannot be accessed with an OAuth application token."
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -26653,16 +27953,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -26724,7 +28016,7 @@ function UpdateMyNotificationPreferences(Body: TJSONData): TAssinafyResponse;
 
 Merges the supplied map into the authenticated user's preferences. Send only the keys you want to change — omitted keys keep their current value. Setting a key to `false` stops that e-mail for this user in every account they belong to. Returns the full map. An unknown code, a non-boolean value, or an empty body is rejected with 400 and nothing is written. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -26890,7 +28182,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -26907,7 +28199,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -26918,6 +28210,41 @@ Content type: `application/json`
       "message": "Full Name cannot be blank."
     }
   ]
+}
+```
+
+
+**Response `403`:** A third-party OAuth application's token cannot reach it, whatever its scopes; the tokens of Assinafy's own apps can, unless the user is deactivated in the token's workspace (`InactiveWorkspaceMember`). Also once the user's deletion is scheduled, until they cancel it (`PUT /v1/users/self/cancel-delete`), or, with an app's token, once its workspace is scheduled for deletion.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "data": null,
+  "message": "This endpoint cannot be accessed with an OAuth application token."
 }
 ```
 
@@ -26955,16 +28282,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -27593,7 +28912,7 @@ Claims about the user who authorized this token. Requires the openid scope; name
 
 Send an OAuth access token granted the `openid` scope. The API answers an API key with `403 InsufficientScope`, so the SDK requires `Client.AccessToken` and never sends the API key.
 
-**Authentication:** Required bearer access token (`Client.AccessToken`).
+**Authentication:** Required bearer access token (`Client.AccessToken`). Required OAuth scopes: `openid`.
 
 **Parameters:**
 
@@ -27649,7 +28968,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** Authenticated but not allowed to perform this action.
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
 
 Content type: `application/json`
 
@@ -27729,16 +29048,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -27802,7 +29113,7 @@ Download the thumbnail image of a document's first page.
 
 For signer-code access use [DownloadDocumentThumbnailAsSigner](#downloaddocumentthumbnailassigner). Existing calls keep workspace authentication.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -28107,16 +29418,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -28485,16 +29788,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -28558,7 +29853,7 @@ Download the rendered image of a specific document page.
 
 For signer-code access use [DownloadDocumentPageAsSigner](#downloaddocumentpageassigner). Existing calls keep workspace authentication.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -28871,16 +30166,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -29257,16 +30544,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -29383,7 +30662,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -29930,7 +31209,7 @@ function GetPushPreferences: TAssinafyResponse;
 
 Which document alerts the authenticated user receives as push notifications on their phones, separate from the e-mail preferences. Every key is always returned; everything defaults to `true`. New keys may be added. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -29981,6 +31260,41 @@ Content type: `application/json`
 ```
 
 
+**Response `403`:** A third-party OAuth application's token cannot reach it, whatever its scopes; the tokens of Assinafy's own apps can, unless the user is deactivated in the token's workspace (`InactiveWorkspaceMember`). Also once the user's deletion is scheduled, until they cancel it (`PUT /v1/users/self/cancel-delete`), or, with an app's token, once its workspace is scheduled for deletion.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "data": null,
+  "message": "This endpoint cannot be accessed with an OAuth application token."
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -30014,16 +31328,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -30085,7 +31391,7 @@ function UpdatePushPreferences(Body: TJSONData): TAssinafyResponse;
 
 Merges the supplied map into the authenticated user's push preferences. Send only the keys you want to change — omitted keys keep their current value. Setting a key to `false` stops that push for this user in every account they belong to; e-mail is not affected. Returns the full map. An unknown code, a non-boolean value, or an empty body is rejected with 400 and nothing is written. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -30216,7 +31522,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -30233,7 +31539,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -30244,6 +31550,41 @@ Content type: `application/json`
       "message": "Full Name cannot be blank."
     }
   ]
+}
+```
+
+
+**Response `403`:** A third-party OAuth application's token cannot reach it, whatever its scopes; the tokens of Assinafy's own apps can, unless the user is deactivated in the token's workspace (`InactiveWorkspaceMember`). Also once the user's deletion is scheduled, until they cancel it (`PUT /v1/users/self/cancel-delete`), or, with an app's token, once its workspace is scheduled for deletion.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "data": null,
+  "message": "This endpoint cannot be accessed with an OAuth application token."
 }
 ```
 
@@ -30281,16 +31622,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -30354,7 +31687,7 @@ Keeps a **Create assignment** request and makes it at `send_at`, as the member w
 
 `DigitalCertificate` signers require `method: virtual`; certificate completion handles the signer's virtual item, while the ordinary field-signing endpoint rejects certificate signers. The SDK rejects `method: collect` before transport with `EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -30489,7 +31822,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; or the request refused as **Estimate assignment cost** refuses it.
+**Response `400`:** `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; or the request refused as **Estimate assignment cost** refuses it.
 
 Content type: `application/json`
 
@@ -30513,7 +31846,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the workspace is on no active paid plan or contract, or the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the workspace is on no active paid plan or contract, or the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a role, or the workspace's deletion pending.
 
 Content type: `application/json`
 
@@ -30539,7 +31872,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -30625,16 +31959,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -30696,7 +32022,7 @@ function ListScheduledSends(const AAccountId: string; Query: TStrings = nil): TA
 
 The workspace's scheduled sends, assignments and envelopes, newest first, whatever their status. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list. An OAuth app needs `documents:write` here, not only `documents:read`: a failed send's `failure_reason` can say the workspace's balance ran out or a member left, which an app learns only from a request it can make.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read` and `documents:write`.
 
 **Parameters:**
 
@@ -30826,7 +32152,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:read` or `documents:write` (`InsufficientScope`): listing takes both. Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace; a `read_only` member lists them.
 
 Content type: `application/json`
 
@@ -30846,7 +32172,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -30955,16 +32282,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -31024,9 +32343,9 @@ function ScheduleEnvelope(const AAccountId: string; Body: TJSONData): TAssinafyR
 
 `POST /v1/accounts/{accountId}/scheduled-sends`
 
-Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. One of several moves to another team only with the others (moving everything its team holds), not alone. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**). Only an active paid plan or a contract schedules, as for **Schedule an assignment**.
+Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. One of several moves to another team only with the others (moving everything its team holds), not alone. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, or automatic reminders for a `reminder` sent, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; a send held back by the free plan's daily signer email limit, and a failed one, go as for **Schedule an assignment** (`pending` with `next_attempt_at`; or `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left). An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**). Only an active paid plan or a contract schedules, as for **Schedule an assignment**.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -31201,7 +32520,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The workspace is on no active paid plan or contract, its plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a role, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** The workspace is on no active paid plan or contract, its plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace (`InactiveWorkspaceMember`), a role, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -31227,7 +32546,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -31313,16 +32633,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -31384,7 +32696,7 @@ function CancelScheduledSend(const AAccountId: string; const ScheduledSendId: st
 
 Cancels a `pending` scheduled send; nothing is sent or charged. A send already being sent, sent, failed or cancelled answers `409`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -31455,7 +32767,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+**Response `403`:** An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a `read_only` member, a member deactivated in the workspace (`InactiveWorkspaceMember`), a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 Content type: `application/json`
 
@@ -31475,7 +32787,8 @@ Content type: `application/json`
         "code": {
           "type": "string",
           "enum": [
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -31585,16 +32898,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -31656,7 +32961,7 @@ function SendScheduledSendNow(const AAccountId: string; const ScheduledSendId: s
 
 Makes a `pending` scheduled send's request now rather than at `send_at`: as **Create assignment** or **Create envelope** would make it then, as the member who scheduled it, with the same checks and charges. A refusal answers as that route would answer the member who scheduled it: no documents or credits left, a signer removed, the document already sent, the plan without Envelopes, a `max_total_credits` below the cost now (`409` `CreditCeilingExceeded`), the free plan's daily signer email limit with no room now (`429` `FreePlanEmailLimit`, with `Retry-After`), that member gone from the workspace (`400`) or the workspace's deletion pending (`403`); the send then stays `pending`, to go at `send_at` unless cancelled, and no one is e-mailed. A send already being sent, sent, failed or cancelled answers `409`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -31746,12 +33051,13 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "Account does not have enough documents."
+  "message": "Account does not have enough documents.",
+  "code": "InsufficientDocuments"
 }
 ```
 
 
-**Response `403`:** The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds its signer limit (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending. The send stays `pending`.
+**Response `403`:** The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds its signer limit (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`), a role, or the workspace's deletion pending. The send stays `pending`.
 
 Content type: `application/json`
 
@@ -31777,7 +33083,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ]
         }
       },
@@ -31877,7 +33184,7 @@ Content type: `application/json`
 ```
 
 
-**Response `429`:** The free plan's daily signer email limit has no room for its invitations now (`FreePlanEmailLimit`); `Retry-After` gives the seconds until it has. Nothing is charged and the send stays `pending`.
+**Response `429`:** The free plan's daily signer email limit has no room for its invitations now (`FreePlanEmailLimit`; `Retry-After` gives the seconds until it has), or they are more than the whole daily limit, which answers without a code. Nothing is charged and the send stays `pending`.
 
 Content type: `application/json`
 
@@ -31916,16 +33223,48 @@ Content type: `application/json`
 ```json
 {
   "status": 429,
-  "message": "O plano gratuito atingiu o limite diário de e-mails para signatários. Tente novamente em 3 horas.",
   "data": null,
-  "code": "FreePlanEmailLimit",
-  "errors": [
+  "message": "O plano gratuito atingiu o limite diário de e-mails para signatários. Tente novamente em 3 horas.",
+  "code": "FreePlanEmailLimit"
+}
+```
+
+
+**Response `503`:** On the free plan, the daily signer email limit could not be checked just now. Nothing is charged and the send stays `pending`; try again in a moment.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 503
+        },
+        "message": {
+          "type": "string",
+          "example": "Could not reserve email sending capacity. Try again in a moment."
+        }
+      },
+      "type": "object"
     }
   ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 503,
+  "data": null,
+  "message": "Could not reserve email sending capacity. Try again in a moment."
 }
 ```
 
@@ -31963,16 +33302,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -32034,7 +33365,7 @@ function ListSigners(const AAccountId: string; Query: TStrings = nil): TAssinafy
 
 List the signers of a workspace.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -32159,7 +33490,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -32230,7 +33600,7 @@ function CreateSigner(const AAccountId: string; Body: TJSONData): TAssinafyRespo
 
 Create a signer in the workspace. An undeliverable e-mail returns `400` with code `InvalidEmail`.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -32344,7 +33714,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -32361,7 +33731,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -32409,7 +33779,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -32480,7 +33889,7 @@ function GetSigner(const AAccountId: string; const SignerId: string): TAssinafyR
 
 Retrieve a signer's information.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -32625,7 +34034,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -32700,7 +34148,7 @@ Update a signer's information. Only the fields sent change; send just the ones y
 
 **Verification integrity:** `email` / `whatsapp_phone_number` cannot be changed while the signer has verified that channel on an in-flight (not yet certificated) document — the response is `400` naming the offending document(s). Already-certificated documents do not block updates, except a document of an envelope while another of the signer's documents of it is in flight. Changing a channel that has *unverified* in-flight requests, or unverified requests on a document of an envelope while another of the signer's documents of it is in flight, rotates their access/verification codes (invalidating previously sent links/OTPs); use the resend endpoint to redeliver. `full_name` can always be updated.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -32979,16 +34427,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -33050,7 +34490,7 @@ function DeleteSigner(const AAccountId: string; const SignerId: string): TAssina
 
 Delete a signer.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -33188,7 +34628,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -33488,16 +34967,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -33686,16 +35157,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -33858,16 +35321,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -34194,16 +35649,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -34484,16 +35931,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -34624,7 +36063,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -34889,16 +36328,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -35039,7 +36470,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -35370,16 +36801,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -35470,8 +36893,7 @@ Sign a document with input fields (collect method): submit the signer's item val
     "required": [
       "itemId",
       "fieldId",
-      "pageId",
-      "value"
+      "pageId"
     ],
     "properties": {
       "itemId": {
@@ -35490,9 +36912,22 @@ Sign a document with input fields (collect method): submit the signer's item val
         "example": "615213ed81b071f4293b2fc2"
       },
       "value": {
-        "description": "String representation of the value. A `signature` or `initial` item is stamped with the signer's stored image of that type, not with this value. A `signatureDate` item ignores it: the server records the date and time of signing, in UTC-3 (São Paulo time).",
-        "type": "string",
-        "example": "Signed by Sonny Bayer"
+        "description": "String representation of the value (a `number` item also takes a JSON number, and `null` or no `value` leaves an optional item empty); a `checkbox` item takes JSON `true` (ticked) or `false` instead, and a `choice` item one of its field's `choices`, exactly; a required `checkbox` must be `true`. A `signature` or `initial` item is stamped with the signer's stored image of that type, not with this value. A `signatureDate` item ignores it: the server records the date and time of signing, in UTC-3 (São Paulo time).",
+        "example": "Signed by Sonny Bayer",
+        "oneOf": [
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
       }
     },
     "type": "object"
@@ -35595,7 +37030,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Signer data must be confirmed before signing (virtual assignments; `SignerDataUnconfirmed`), the signer's code was not verified (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not accepted the terms (`TermsNotAccepted`), the signer has no stored `signature` or `initial` image (collect assignments), the signer must sign with a digital certificate through the digital certificate endpoints (`DigitalCertificateRequired`), an entry names a page, field or item that is not one of this signer's, the entries leave out a field the signer must give (named in the message), or the signer's step has not started yet (sequential signing). Nothing is signed when an entry is refused.
+**Response `400`:** Signer data must be confirmed before signing (virtual assignments; `SignerDataUnconfirmed`), the signer's code was not verified (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not accepted the terms (`TermsNotAccepted`), the signer has no stored `signature` or `initial` image (collect assignments; `SignatureMissing`, `InitialsMissing`), the signer must sign with a digital certificate through the digital certificate endpoints (`DigitalCertificateRequired`), an entry names a page, field or item that is not one of this signer's, an entry's `value` its field refuses (the message says why), the entries leave out a field the signer must give (named in the message), or the signer's step has not started yet (sequential signing). Nothing is signed when an entry is refused.
 
 Content type: `application/json`
 
@@ -35624,7 +37059,9 @@ Content type: `application/json`
             "EmailVerificationRequired",
             "WhatsappVerificationRequired",
             "IdentityVerificationRequired",
-            "TermsNotAccepted"
+            "TermsNotAccepted",
+            "SignatureMissing",
+            "InitialsMissing"
           ],
           "example": "SignerDataUnconfirmed"
         }
@@ -35789,16 +37226,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -36120,16 +37549,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -36457,16 +37878,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -36790,16 +38203,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -37103,16 +38508,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -37431,16 +38828,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -37708,16 +39097,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -37927,7 +39308,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -37944,7 +39325,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -37992,16 +39373,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -38154,7 +39527,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing), or the access code is missing.
+**Response `400`:** The signer's step has not started yet (sequential signing), or a user's token or key was sent without an access code.
 
 Content type: `application/json`
 
@@ -38183,7 +39556,7 @@ Content type: `application/json`
 ```
 
 
-**Response `401`:** No request has this access code.
+**Response `401`:** No access code nor other credential was sent, or no request has this access code.
 
 Content type: `application/json`
 
@@ -38486,16 +39859,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -38758,16 +40123,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -38965,7 +40322,7 @@ Content type: `application/json`
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+      "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "decline_reason": null,
@@ -39251,16 +40608,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -39324,7 +40673,7 @@ List the documents a signer is party to. Accepts either the signer access code o
 
 Workspace-credential form of [ListSignerDocuments](#listsignerdocuments): it sends the API key or bearer token and never a signer access code.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -39460,7 +40809,7 @@ Content type: `application/json`
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+      "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "decline_reason": null,
@@ -39746,16 +41095,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -39939,7 +41280,7 @@ Content type: `application/json`
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+      "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "decline_reason": null,
@@ -40225,16 +41566,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -40298,7 +41631,7 @@ Search the documents a signer is party to (compact representation). Accepts eith
 
 Workspace-credential form of [SearchSignerDocuments](#searchsignerdocuments): it sends the API key or bearer token and never a signer access code.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -40420,7 +41753,7 @@ Content type: `application/json`
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
-      "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+      "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "decline_reason": null,
@@ -40706,16 +42039,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -41048,16 +42373,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -41477,16 +42794,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -41501,7 +42810,7 @@ function DownloadCertifiedCopy(const Token: string; PAdES: Boolean = False): TAs
 
 The link in the completion and re-send messages. Valid 7 days in the completion message and 30 minutes when re-sent. Add `/pades` for the PAdES version on documents that have one. An expired or unknown link is redirected (`302`) to the expired-link page; for a known link the redirect carries `?token=`, with which the page can ask for a new one (`POST /v1/signers/downloads/{token}/resend`).
 
-Set the optional SDK argument `PAdES` to `True` to request the documented `/pades` variant. The default downloads the certified PDF. The token remains one percent-encoded path segment in both forms.
+The default downloads the certified PDF. Passing `True` as the second argument calls [DownloadPAdESCopy](#downloadpadescopy).
 
 A documented `302` is returned as a response. Read `Response.Header('Location')`; the SDK does not follow it or forward credentials.
 
@@ -41509,10 +42818,11 @@ A documented `302` is returned as a response. Read `Response.Header('Location')`
 
 **Parameters:**
 
-- `token` (path, required): The link token.
+- `token` (path, required): The link token: 64 lowercase hexadecimal characters.
 ```json
 {
-  "type": "string"
+  "type": "string",
+  "pattern": "^[a-f0-9]{64}$"
 }
 ```
 
@@ -41532,9 +42842,137 @@ Content type: `application/pdf`
 
 Raw binary bytes; preserved without JSON decoding.
 
-**Response `302`:** Expired or unknown link: redirected to the expired-link page.
+**Response `302`:** Expired or unknown link, or a document not certified yet: redirected to the expired-link page.
 
-**Response `404`:** `/pades` on a document that has no PAdES version.
+**Response `404`:** The certified PDF is not in storage.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Artifact 'certificated' does not exist."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "data": null,
+  "message": "Artifact 'certificated' does not exist."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+## DownloadPAdESCopy
+
+```pascal
+function DownloadPAdESCopy(const Token: string): TAssinafyResponse;
+```
+
+`GET /v1/signers/downloads/{token}/pades`
+
+The PAdES version of the document behind a completion or re-send link, on documents that have one. The link is valid as for **Download the certified copy from a sent link**, and an expired or unknown one is redirected the same way.
+
+A documented `302` is returned as a response. Read `Response.Header('Location')`; the SDK does not follow it or forward credentials.
+
+**Authentication:** Public: workspace credentials are omitted.
+
+**Parameters:**
+
+- `token` (path, required): The link token: 64 lowercase hexadecimal characters.
+```json
+{
+  "type": "string",
+  "pattern": "^[a-f0-9]{64}$"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The PAdES PDF
+
+Content type: `application/pdf`
+
+```json
+{
+  "type": "string",
+  "format": "binary"
+}
+```
+
+Raw binary bytes; preserved without JSON decoding.
+
+**Response `302`:** Expired or unknown link, or a document not certified yet: redirected to the expired-link page.
+
+**Response `404`:** The document has no PAdES version.
 
 Content type: `application/json`
 
@@ -41567,16 +43005,8 @@ Content type: `application/json`
 ```json
 {
   "status": 404,
-  "message": "Artifact 'pades' does not exist.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Artifact 'pades' does not exist."
 }
 ```
 
@@ -41776,7 +43206,7 @@ function GetAccountStats(const AAccountId: string; Query: TStrings = nil): TAssi
 
 Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. In a workspace with teams, only a member who sees every team reads them (an owner, or a credential an owner made workspace-wide); anyone else gets `403`. Requires the `account:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -41878,7 +43308,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -41895,7 +43325,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -41990,16 +43420,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -42061,7 +43483,7 @@ function GetUserStats(Query: TStrings = nil): TAssinafyResponse;
 
 The authenticated user's document-funnel KPIs summed across all accounts they currently belong to, but those with teams where they do not see every team. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Not available to OAuth access tokens (`403`): a token is bound to one workspace, so an OAuth app reads that workspace's figures from **Account document KPIs** instead.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -42155,7 +43577,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -42172,8 +43594,55 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
+  "data": null,
+  "code": "PlanRestricted",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
+**Response `403`:** An OAuth access token.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -42220,16 +43689,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -42291,7 +43752,7 @@ function ListTags(const AAccountId: string; Query: TStrings = nil): TAssinafyRes
 
 List the tags of a workspace.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -42352,7 +43813,11 @@ Content type: `application/json`
       "name": "Contracts",
       "color": "ff8800",
       "created_at": "2026-05-14T12:00:00Z",
-      "updated_at": "2026-05-14T12:00:00Z"
+      "updated_at": "2026-05-14T12:00:00Z",
+      "in_use": false,
+      "documents_count": 1,
+      "templates_count": 1,
+      "default_for_templates_count": 1
     }
   ]
 }
@@ -42392,7 +43857,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -42463,7 +43967,7 @@ function CreateTag(const AAccountId: string; Body: TJSONData): TAssinafyResponse
 
 Create a tag in the workspace. Names are unique per workspace (case-insensitive); a collision returns 409.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -42546,7 +44050,11 @@ Content type: `application/json`
     "name": "Contracts",
     "color": "ff8800",
     "created_at": "2026-05-14T12:00:00Z",
-    "updated_at": "2026-05-14T12:00:00Z"
+    "updated_at": "2026-05-14T12:00:00Z",
+    "in_use": false,
+    "documents_count": 1,
+    "templates_count": 1,
+    "default_for_templates_count": 1
   }
 }
 ```
@@ -42567,7 +44075,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -42584,7 +44092,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -42675,7 +44183,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -42746,7 +44293,7 @@ function UpdateTag(const AAccountId: string; const TagId: string; Body: TJSONDat
 
 Update a tag's name or color.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -42832,7 +44379,11 @@ Content type: `application/json`
     "name": "Contracts",
     "color": "ff8800",
     "created_at": "2026-05-14T12:00:00Z",
-    "updated_at": "2026-05-14T12:00:00Z"
+    "updated_at": "2026-05-14T12:00:00Z",
+    "in_use": false,
+    "documents_count": 1,
+    "templates_count": 1,
+    "default_for_templates_count": 1
   }
 }
 ```
@@ -42853,7 +44404,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -42870,7 +44421,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -42965,7 +44516,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -43036,7 +44626,7 @@ function DeleteTag(const AAccountId: string; const TagId: string; Query: TString
 
 Delete a tag. Pass `?force=true` to detach it from any documents/templates it is attached to. In a workspace with teams, only a member who sees every team deletes a tag (`403` otherwise); a tag's `documents_count` and `in_use` (`expand`) are read the same way on every tag route.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
 **Parameters:**
 
@@ -43235,16 +44825,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -43306,7 +44888,7 @@ function ListTeams(const AAccountId: string): TAssinafyResponse;
 
 The workspace's teams, by name. A document or envelope filed under a team is seen by its members (or only by its sender, as the team is set up) and by owners. Requires the `teams:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:read`.
 
 **Parameters:**
 
@@ -43354,6 +44936,7 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
+      "resource": "team",
       "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
       "name": "Legal",
       "visibility": "team",
@@ -43448,16 +45031,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -43519,7 +45094,7 @@ function CreateTeam(const AAccountId: string; Body: TJSONData): TAssinafyRespons
 
 Owners only. Requires the `teams:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
 **Parameters:**
 
@@ -43597,6 +45172,7 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
+    "resource": "team",
     "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
     "name": "Legal",
     "visibility": "team",
@@ -43625,7 +45201,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -43642,7 +45218,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -43737,16 +45313,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -43808,7 +45376,7 @@ function UpdateTeam(const AAccountId: string; const TeamId: string; Body: TJSOND
 
 Owners only. Requires the `teams:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
 **Parameters:**
 
@@ -43889,6 +45457,7 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
+    "resource": "team",
     "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
     "name": "Legal",
     "visibility": "team",
@@ -43917,7 +45486,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -43934,7 +45503,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -44076,16 +45645,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -44149,7 +45710,7 @@ Owners only. A team that still has documents or envelopes answers 409: move them
 
 Omit `Query` to refuse deletion of a nonempty team. Use `Query.Add('team_id=')` only to make its contents visible to the whole workspace.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
 **Parameters:**
 
@@ -44236,7 +45797,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -44253,7 +45814,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -44397,16 +45958,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -44468,7 +46021,7 @@ function MoveTeamContents(const AAccountId: string; const TeamId: string; Body: 
 
 Owners only. Files every document and envelope of the team under another team (`team_id`), or under none (`null`, never an empty string), where the whole workspace sees them. Moving into a team needs the plan's Teams; taking them out does not. Scheduled sends of the moved documents still go at their time. Requires the `teams:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
 **Parameters:**
 
@@ -44578,7 +46131,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -44595,7 +46148,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -44737,16 +46290,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -44808,7 +46353,7 @@ function AddTeamMembers(const AAccountId: string; const TeamId: string; Body: TJ
 
 Owners only. Answers the team and, for each member added, their credentials and whether each sees every team (their API key in this workspace, their integrations' OAuth grants to it), to widen or narrow with Set a member's credential reach. Requires the `teams:write` OAuth scope; an OAuth application gets an empty `credentials` list.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
 **Parameters:**
 
@@ -44901,6 +46446,7 @@ Content type: `application/json`
   "message": "",
   "data": {
     "team": {
+      "resource": "team",
       "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
       "name": "Legal",
       "visibility": "team",
@@ -44943,7 +46489,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -44960,7 +46506,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -45102,16 +46648,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -45173,7 +46711,7 @@ function RemoveTeamMember(const AAccountId: string; const TeamId: string; const 
 
 Owners only. Requires the `teams:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
 **Parameters:**
 
@@ -45233,6 +46771,7 @@ Content type: `application/json`
   "status": 200,
   "message": "",
   "data": {
+    "resource": "team",
     "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
     "name": "Legal",
     "visibility": "team",
@@ -45373,16 +46912,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -45444,7 +46975,7 @@ function GetMemberCredentialReach(const AAccountId: string; const UserId: string
 
 Owners only. The member's API key in this workspace and their integrations' active OAuth grants to it, each with whether it sees every team. Not available to OAuth applications (`403`), whatever their scopes.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -45637,16 +47168,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -45708,7 +47231,7 @@ function SetMemberCredentialReach(const AAccountId: string; const UserId: string
 
 Owners only. `true` lets the credential see every team; `false` narrows it to what the member sees. An API key keeps its reach when its member rotates it; a member who leaves the workspace has their apps' grants narrowed again. Widening (`true`) needs the Teams plan feature; narrowing never does. Not available to OAuth applications (`403`), whatever their scopes.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -45817,7 +47340,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -45834,7 +47357,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -45976,16 +47499,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -46057,7 +47572,7 @@ The `status` field of a template is one of:
 | `ready` | The template is ready to use. |
 | `failed` | The template processing has failed. |
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `templates:read`.
 
 **Parameters:**
 
@@ -46223,7 +47738,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -46294,7 +47848,7 @@ function CreateDocumentFromTemplate(const AAccountId: string; const TemplateId: 
 
 Generate a new document from a template. The request is checked (roles, fields, balance) before it returns, but the assignment is created in the background, so the response has `status: uploaded` and `assignment: null`. Follow the outcome on `GET /v1/documents/{documentId}` or through webhooks: when the send succeeds the status moves to `pending_signature` and `assignment_created` is sent; when it fails the status becomes `failed`, `document_processing_failed` is sent with the reason, and nothing is charged. When the template has fields, every signing role used must have at least one field; otherwise `400`. A template with placed signer fields sends a `collect` assignment, so it cannot take a `DigitalCertificate` signer (`400`); certificate signing needs a template without placed signer fields. Provide one signer entry per template role. An entry with `id` uses that existing signer; an entry with `email` reuses the account's signer with that email or creates one. A signer whose address was recorded as typed by them while confirming their data is not reused: the first such entry creates a separate signer for the address, which later entries reuse.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `templates:write`.
 
 **Parameters:**
 
@@ -46433,20 +47987,29 @@ Generate a new document from a template. The request is checked (roles, fields, 
       "example": "Message to the signers"
     },
     "expires_at": {
-      "description": "Assignment expiration date (ISO 8601). No expiration by default. Must be at least one hour in the future. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.",
-      "type": "string",
-      "format": "date-time",
-      "example": "2024-07-30T23:59:00Z"
+      "description": "The assignment's expiration: an ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day. A number, or text that is one, is Unix time in seconds; a value that can't be read as a date, an impossible one such as `2030-02-30` included, answers `400`.",
+      "example": "2099-12-31T23:59:59Z",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "tags": {
-      "description": "Tag names to attach to the new document. Names that don't exist are auto-created. The template's default-document-tags are always applied; values here are merged on top (duplicates removed).",
+      "description": "Tag names to attach to the new document. Names that don't exist are auto-created; one a new tag can't take (over 64 characters once trimmed, each run of whitespace counted as one space) answers `400` with `errors`, before any document is made; the entry names the field `name`. The template's default-document-tags are always applied; values here are merged on top (duplicates removed).",
       "type": "array",
       "items": {
         "type": "string"
       }
     },
     "team_id": {
-      "description": "Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out or `null`, no team: everyone in the workspace sees it, as before.",
+      "description": "Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out, `null` or an empty string, no team: everyone in the workspace sees it, as before.",
       "type": [
         "string",
         "null"
@@ -46489,7 +48052,7 @@ Generate a new document from a template. The request is checked (roles, fields, 
   ],
   "name": "sample-contract-one-page.pdf",
   "message": "Message to the signers",
-  "expires_at": "2024-07-30T23:59:00Z",
+  "expires_at": "2099-12-31T23:59:59Z",
   "tags": [
     "<string>"
   ],
@@ -46540,7 +48103,7 @@ Content type: `application/json`
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -46657,7 +48220,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, or the workspace lacks the documents or credits it needs (e.g. `Signer id or email is required.`). A field error comes with `errors`; a refused CPF is named in `message`.
+**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace or one the member does not belong to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`.
 
 Content type: `application/json`
 
@@ -46813,7 +48376,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or Teams for a `team_id` sent (`PlanRestricted`), or an OAuth app's token lacks `templates:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.
 
 Content type: `application/json`
 
@@ -46839,7 +48402,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ],
           "example": "PlanRestricted"
         }
@@ -46902,16 +48466,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -46973,7 +48529,7 @@ function EstimateDocumentFromTemplateCost(const AAccountId: string; const Templa
 
 Estimate the cost of creating a document from a template without creating it. Contact information is not required — only the role_id and optionally a verification or notification method are needed. Each document always consumes 1 document from the plan's monthly allowance; if exhausted, the ExtraDocument cost is charged from credits (needs_extra_document = true). blocking_reason may be PendingPayment, InsufficientDocuments, or InsufficientCredits.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `templates:write`.
 
 **Parameters:**
 
@@ -47162,7 +48718,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+**Response `403`:** The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `templates:write` (`InsufficientScope`); also a deactivated membership (`InactiveWorkspaceMember`) or a role.
 
 Content type: `application/json`
 
@@ -47188,7 +48744,8 @@ Content type: `application/json`
           "enum": [
             "PlanRestricted",
             "FreePlanSignerLimit",
-            "InsufficientScope"
+            "InsufficientScope",
+            "InactiveWorkspaceMember"
           ],
           "example": "PlanRestricted"
         }
@@ -47298,16 +48855,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -47371,7 +48920,7 @@ Returns the profile of the user owning the access token. Not available to OAuth 
 
 The current user can also be returned as `data.user` alongside `data.accounts`. Read `JSONFind(Response.Data, 'user.id')`, falling back to `JSONFind(Response.Data, 'id')` for the flat user object. Use `ListMyAccounts` for OAuth workspace discovery.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -47417,6 +48966,8 @@ Content type: `application/json`
     "is_email_verified": false,
     "has_accepted_terms": true,
     "language": "en",
+    "is_password_set": true,
+    "is_mfa_enabled": false,
     "created_at": "2023-03-03T11:51:34Z",
     "to_be_deleted_at": null
   }
@@ -47457,7 +49008,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -47528,7 +49118,7 @@ function GetWebhookSubscription(const AAccountId: string): TAssinafyResponse;
 
 Retrieve the account's oldest webhook endpoint — which events it is subscribed to and the delivery configuration. Accounts with several endpoints should use **List webhook endpoints**. Requires the `account:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -47620,7 +49210,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -47691,7 +49320,7 @@ function UpdateWebhookSubscription(const AAccountId: string; Body: TJSONData): T
 
 Update the account's oldest webhook endpoint (creating it if the account has none) — which events are monitored, whether delivery is enabled, and the delivery/contact details. Accounts with several endpoints should use **Update webhook endpoint**. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -47822,7 +49451,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -47839,7 +49468,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -47887,7 +49516,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -47958,7 +49626,7 @@ function InactivateWebhookSubscription(const AAccountId: string): TAssinafyRespo
 
 Deactivate the account's oldest webhook endpoint. While inactive, no events are sent to it; other endpoints are unaffected. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -48050,7 +49718,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -48121,7 +49828,7 @@ function ListWebhookEventTypes: TAssinafyResponse;
 
 List all available event types that can be subscribed to via webhooks. Requires the `documents:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -48204,7 +49911,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -48275,7 +50021,7 @@ function ListWebhookDeliveries(const AAccountId: string; Query: TStrings = nil):
 
 Retrieve the delivery history for webhooks sent to the account's endpoints — use it to monitor status, debug failures, and verify payloads. Pagination is returned in the `X-Pagination-*` response headers. Requires the `documents:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -48492,16 +50238,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -48563,7 +50301,7 @@ function RetryWebhookDelivery(const AAccountId: string; const HistoryId: string)
 
 Sends the entry's event to the entry's endpoint once, now, even while the endpoint is paused, and returns the dispatch entry of that attempt; a delivery that gets through lifts the pause. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -48653,7 +50391,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -48670,7 +50408,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -48765,7 +50503,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -48836,7 +50613,7 @@ function ListWebhookEndpoints(const AAccountId: string; Query: TStrings = nil): 
 
 List the account's webhook endpoints, oldest first. Requires the `account:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -48947,7 +50724,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -49018,7 +50834,7 @@ function CreateWebhookEndpoint(const AAccountId: string; Body: TJSONData): TAssi
 
 Register a URL to receive the account's webhook events. An account can have 1 endpoint, or up to 3 on paid plans; creating one past the limit returns `403`. Each endpoint of a workspace must have a different `url` (`400` otherwise). When `signing_enabled` is `true`, a signing secret is generated and returned once, as `secret` in this response — store it, since it is never shown in list or view responses. It can be read again later with **Get webhook endpoint signing secret**, except by OAuth applications: an OAuth application that loses the secret gets a new one with **Rotate webhook endpoint signing secret**. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -49181,7 +50997,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -49198,7 +51014,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -49213,7 +51029,7 @@ Content type: `application/json`
 ```
 
 
-**Response `403`:** The account already has as many endpoints as its plan allows.
+**Response `403`:** Not an owner, or the account already has as many endpoints as its plan allows.
 
 Content type: `application/json`
 
@@ -49293,16 +51109,8 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "message": "Your request was made with invalid credentials."
 }
 ```
 
@@ -49364,7 +51172,7 @@ function DeleteWebhookEndpointByURL(const AAccountId: string; Query: TStrings = 
 
 Stop delivering events to the endpoint registered with `url` and free its slot, for integrations that keep the URL they registered rather than the endpoint ID. The URL must match exactly as it was registered. Returns `404` when no endpoint of the workspace uses it. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -49438,7 +51246,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -49455,7 +51263,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -49550,7 +51358,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -49621,7 +51468,7 @@ function GetWebhookEndpoint(const AAccountId: string; const EndpointId: string):
 
 Retrieve one webhook endpoint. Requires the `account:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `account:read`.
 
 **Parameters:**
 
@@ -49773,7 +51620,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -49844,7 +51730,7 @@ function UpdateWebhookEndpoint(const AAccountId: string; const EndpointId: strin
 
 Change a webhook endpoint. Only the fields sent are updated; `url` cannot be one another endpoint of the workspace already uses, nor point to a private or reserved address (`400`). Setting `signing_enabled` to `true` generates a secret if the endpoint has none and keeps the current one otherwise; setting it to `false` discards the secret. When this request turns signing on, the new secret is returned once, as `secret` in this response, as on create; otherwise `secret` is absent. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -50002,7 +51888,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -50019,7 +51905,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -50114,7 +52000,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -50185,7 +52110,7 @@ function DeleteWebhookEndpoint(const AAccountId: string; const EndpointId: strin
 
 Stop delivering events to an endpoint and free its slot. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -50323,7 +52248,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -50394,7 +52358,7 @@ function GetWebhookEndpointSigningSecret(const AAccountId: string; const Endpoin
 
 Return the secret used to sign deliveries to this endpoint (see **Webhook Payloads → Verifying signatures**). Returns `400` when signing is disabled. Not available to OAuth applications: they receive a secret only when one is generated, in the **Create webhook endpoint** or **Update webhook endpoint** response (when that request turns signing on) or from **Rotate webhook endpoint signing secret**.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
 **Parameters:**
 
@@ -50467,7 +52431,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -50484,7 +52448,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -50579,7 +52543,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -50650,7 +52653,7 @@ function RotateWebhookEndpointSigningSecret(const AAccountId: string; const Endp
 
 Replace the endpoint's signing secret and return the new one. The old secret stops working immediately, so update your receiver right away; or send `keep_previous: true` to keep it signing deliveries beside the new one for 24 hours (`previous_secret_expires_at`): during that time `webhook-signature` carries both signatures, so your receiver can switch to the new secret without failing verification. Only the secret just replaced is kept: rotating again within those 24 hours stops the one kept before. Two rotations sent at once take effect one after the other, each answering the secret it set. Returns `400` when signing is disabled or `keep_previous` is not a boolean. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -50762,7 +52765,7 @@ Content type: `application/json`
       "properties": {
         "status": {
           "type": "integer",
-          "example": 422
+          "example": 400
         },
         "message": {
           "type": "string",
@@ -50779,7 +52782,7 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 422,
+  "status": 400,
   "message": "One or more fields failed validation.",
   "data": null,
   "code": "PlanRestricted",
@@ -50874,7 +52877,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -50945,7 +52987,7 @@ function SendWebhookTestDelivery(const AAccountId: string; const EndpointId: str
 
 Sends the endpoint one `webhook_test` event now, signed and sent like any delivery, and returns the entry of that attempt (`kind: manual`, also listed in the delivery history). It goes to this endpoint only, whatever events it subscribes to, and also while the endpoint is paused or inactive; it neither lifts a pause nor counts toward one. The endpoint has 10 seconds to answer. Its `payload` and `origin` are `null`; the endpoint object carries its id, name, url, events and status, never its secret. No endpoint can subscribe to `webhook_test`, and it is not listed in `GET /webhooks/event-types`. Its `payload` and `origin` are `null`; the endpoint object carries its id, name, url, events and status, never its secret. No endpoint can subscribe to `webhook_test`, and it is not listed in `GET /webhooks/event-types`. The event names the endpoint as its `subject` and `object` and carries nothing about the workspace beyond `account_id`: no billing and no members. Up to 10 tests per user every 10 minutes. Requires the `webhooks:write` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `webhooks:write`.
 
 **Parameters:**
 
@@ -51102,7 +53144,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [
@@ -51297,9 +53378,9 @@ function ListWhatsAppNotifications(const DocumentId: string; const AssignmentId:
 
 `GET /v1/documents/{documentId}/assignments/{assignmentId}/whatsapp-notifications`
 
-List all WhatsApp notification messages sent for an assignment. The response includes the rendered template text split into `header`, `body` and `buttons` — exactly what the signer would see. In sandbox/stage, WhatsApp messages are simulated (no real delivery) and button URLs include access/verification codes you can use to simulate the signing flow; in production the button URLs are stripped. Requires the `documents:read` OAuth scope.
+List all WhatsApp notification messages sent for an assignment. The response includes the rendered template text split into `header`, `body` and `buttons` — exactly what the signer would see. In sandbox/stage, WhatsApp messages are simulated (no real delivery) and button URLs include access/verification codes you can use to simulate the signing flow; in production the button URLs are stripped. For a `read_only` member they are stripped in every environment, and a six-digit code in `body` reads `*******`. Requires the `documents:read` OAuth scope.
 
-**Authentication:** API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.
+**Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
 **Parameters:**
 
@@ -51451,7 +53532,46 @@ Content type: `application/json`
 ```json
 {
   "status": 401,
-  "message": "Your request was made with invalid credentials.",
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
   "data": null,
   "code": "PlanRestricted",
   "errors": [

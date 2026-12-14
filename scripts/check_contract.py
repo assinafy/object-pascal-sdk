@@ -36,7 +36,7 @@ def expected_auth(operation, path):
              frozenset({'signer'}): 'aaSigner',
              frozenset({'key', 'bearer', 'signer'}): 'aaSignerOrAPI'}
     require(frozenset(roles) in modes, f'Unsupported authentication alternatives: {path}')
-    return 'aaBearer' if path == '/v1/oauth/userinfo' else modes[frozenset(roles)]
+    return modes[frozenset(roles)]
 
 
 spec = json.loads((ROOT / 'docs/openapi.json').read_text(encoding='utf-8'))

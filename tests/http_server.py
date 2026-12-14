@@ -58,6 +58,13 @@ def workspace_flow():
     yield 'GET', contract, None, terms | {'term': 1}
     yield 'POST', contract + '/renew', {'term': 1, 'end_date': '2032-01-01'}, {'term': 2}
     yield 'POST', contract + '/terminate', {'reason': 'Complete'}, {'status': 'terminated'}
+    fields = account + '/fields'
+    choice = {'name': 'Plano', 'type': 'choice', 'choices': ['Mensal', 'Anual'], 'display': 'radio'}
+    yield 'POST', fields, choice, choice | {'id': 'plan'}
+    yield 'PUT', fields + '/plan', {'display': None}, choice | {'id': 'plan', 'display': 'menu'}
+    expiry = '/v1/documents/document/assignments/assignment/reset-expiration'
+    yield 'PUT', expiry, {'expires_at': 4102444800}, {'expires_at': '2100-01-01T00:00:00Z'}
+    yield 'PUT', expiry, {'expires_at': None}, {'expires_at': None}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -220,6 +227,11 @@ class Handler(BaseHTTPRequestHandler):
                 data = {'total': 0, 'breakdown': [], 'credit_balance': None, 'has_sufficient_credits': True}
             self.respond(200, json.dumps({'data': data}).encode())
             return
+        if path == '/v1/accounts/account/envelopes/estimate-cost':
+            check(self.command == 'POST' and not data['idempotency_key'], 'Envelope estimate')
+            check(data['authorization'] == 'Bearer test-bearer' and not data['key'], 'Envelope estimate credentials')
+            self.server.estimate = json.loads(raw)
+            data = {'documents': 1, 'has_sufficient_resources': True}
         if path in {'/v1/accounts/account/envelopes', '/v1/accounts/account/envelopes/envelope',
                     '/v1/accounts/account/envelopes/envelope/cancel',
                     '/v1/accounts/account/envelopes/envelope/download/bundle'}:
@@ -237,8 +249,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == 'POST' and path == '/v1/accounts/account/envelopes':
                 check(self.headers.get('Idempotency-Key') == 'envelope-key', 'Envelope idempotency header')
                 sent = json.loads(raw)
+                check(sent == self.server.estimate, 'Create the estimated envelope')
                 check(sent['documents'][0]['signer_ids'] == ['signer'], 'Envelope signer mapping')
-                check(sent['signers'][0]['embedded'] is True, 'Embedded signer flag')
+                check(sent['signers'] == [{'id': 'signer', 'embedded': True, 'verification_method': 'Email',
+                                           'notification_methods': ['Email']}], 'Embedded signer and channel')
                 check(sent['max_total_credits'] == 1.5, 'Credit ceiling preserved')
             elif path.endswith('/download/bundle'):
                 check('application/zip' in self.headers.get('Accept', ''), 'Envelope ZIP media type accepted')
@@ -276,6 +290,19 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 check(not raw, 'Empty opt-out request')
                 data = []
+        if path in {'/v1/accounts/account/fields/plan/validate', '/v1/documents/document/assignments/assignment'}:
+            check(self.command == 'POST' and not data['key'] and not data['authorization'], 'Signer-only fields')
+            check(parse_qs(urlsplit(self.path).query) == {'signer-access-code': ['embedded-code']}, 'Field signer')
+            sent = json.loads(raw)
+            if path.endswith('/validate'):
+                check(sent == {'value': 'Anual'}, 'Choice text')
+                data = {'type': 'choice', 'success': True, 'error_message': ''}
+            else:
+                check([item['fieldId'] for item in sent] == ['plan', 'agree', 'count', 'note', 'extra'], 'Field order')
+                check(sent[0]['value'] == 'Anual' and sent[1]['value'] is True, 'Choice and checkbox')
+                check(type(sent[2]['value']) is int and sent[2]['value'] == 0, 'Numeric zero')
+                check(sent[3]['value'] is None and 'value' not in sent[4], 'Null and absent field values')
+                data = {'id': 'assignment', 'items': [{'completed': True}]}
         if path == '/v1/documents/document/assignments':
             sent = json.loads(raw)
             check(self.command == 'POST' and data['authorization'] == 'Bearer test-bearer', 'Assignment workspace credentials')
@@ -288,11 +315,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/v1/accounts/account/templates/template/documents':
             check(data['idempotency_key'] == 'template-key', 'Template idempotency header')
             check(json.loads(raw) == {'name': 'template document', 'team_id': 'legal'}, 'Template JSON body')
-        if path == '/v1/signers/downloads/expired-token':
+        if path == '/v1/signers/downloads/' + 'c' * 64 + '/pades':
+            self.respond(404, b"""{"status":404,"data":null,"message":"Artifact 'pades' does not exist."}""")
+            return
+        if path in {'/v1/signers/downloads/expired-token', '/v1/signers/downloads/' + 'b' * 64 + '/pades'}:
             check(not data['authorization'] and not data['key'], 'Certified copy omits workspace credentials')
             self.respond(302, b'', 'text/html', {'Location': f'http://127.0.0.1:{self.server.server_port}/trap'})
             return
-        if path in {'/v1/signers/downloads/copy%20token', '/v1/signers/downloads/copy%20token/pades'}:
+        if path in {'/v1/signers/downloads/copy%20token', '/v1/signers/downloads/copy%20token/pades',
+                    '/v1/signers/downloads/' + 'a' * 64 + '/pades'}:
             check(self.command == 'GET' and not data['authorization'] and not data['key'], 'Public certified-copy download')
             body = FILE_BYTES + (b'-pades' if path.endswith('/pades') else b'')
             self.respond(200, body, 'application/pdf')

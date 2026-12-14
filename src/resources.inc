@@ -256,6 +256,8 @@
     function SendCertifiedCopy(const SignerAccessCode: string; Body: TJSONData = nil): TAssinafyResponse;
     // GET /v1/signers/downloads/{token}; payloads: docs/API.md#downloadcertifiedcopy
     function DownloadCertifiedCopy(const Token: string; PAdES: Boolean = False): TAssinafyResponse;
+    // GET /v1/signers/downloads/{token}/pades; payloads: docs/API.md#downloadpadescopy
+    function DownloadPAdESCopy(const Token: string): TAssinafyResponse;
     // POST /v1/signers/downloads/{token}/resend; payloads: docs/API.md#resendcertifiedcopy
     function ResendCertifiedCopy(const Token: string): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/stats; payloads: docs/API.md#getaccountstats

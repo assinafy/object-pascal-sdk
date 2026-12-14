@@ -980,6 +980,12 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/downloads/Token', 'DownloadCertifiedCopy URL');
   Check(Fake.LastAuth = 'public', 'DownloadCertifiedCopy authentication');
 
+  Response := Client.DownloadPAdESCopy('Token');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'DownloadPAdESCopy verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/downloads/Token/pades', 'DownloadPAdESCopy URL');
+  Check(Fake.LastAuth = 'public', 'DownloadPAdESCopy authentication');
+
   Response := Client.ResendCertifiedCopy('Token');
   Response.Free;
   Check(Fake.LastMethod = 'POST', 'ResendCertifiedCopy verb');

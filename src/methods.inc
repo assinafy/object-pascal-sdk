@@ -821,11 +821,19 @@ begin
 end;
 
 function TAssinafyClient.DownloadCertifiedCopy(const Token: string; PAdES: Boolean): TAssinafyResponse;
-var DownloadPath: string;
 begin
-  DownloadPath := '/signers/downloads/' + PathValue(Token, 'Token');
-  if PAdES then DownloadPath := DownloadPath + '/pades';
-  Result := Call('GET', DownloadPath, aaPublic,
+  if PAdES then
+  begin
+    Result := DownloadPAdESCopy(Token);
+    Exit;
+  end;
+  Result := Call('GET', '/signers/downloads/' + PathValue(Token, 'Token'), aaPublic,
+    nil, nil, '', '', '', '', '', True);
+end;
+
+function TAssinafyClient.DownloadPAdESCopy(const Token: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/signers/downloads/' + PathValue(Token, 'Token') + '/pades', aaPublic,
     nil, nil, '', '', '', '', '', True);
 end;
 

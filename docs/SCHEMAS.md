@@ -55,12 +55,12 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": null
     },
     "code": {
-      "description": "On the refusals a client can act on: see Reading a refusal. Other refusals have only `message`.",
+      "description": "On the refusals a client can act on: see Reading a refusal, and the route's own description.",
       "type": "string",
       "example": "PlanRestricted"
     },
     "errors": {
-      "description": "On a `400` about a field (a model's validation, a missing or an unknown field): one entry per field in error; `message` stays the first entry's. Other `400`s have only `message`. See Reading a refusal.",
+      "description": "On a `400` about a field (a model's validation, a missing or an unknown field): one entry per field in error, or one with `field` `null` about the request as a whole; `message` stays the first entry's. See Reading a refusal.",
       "type": "array",
       "items": {
         "required": [
@@ -70,7 +70,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         ],
         "properties": {
           "field": {
-            "description": "The field as sent, a dot for a nested one (`address.line1`); `null` when the request as a whole is refused.",
+            "description": "The field as sent, a dot for a nested one (`address.line1`) and brackets for an item of a list (`user_ids[0]`); `null` when the request as a whole is refused.",
             "type": [
               "string",
               "null"
@@ -162,9 +162,18 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ],
       "enum": [
         "pt-BR",
-        "en"
+        "en",
+        null
       ],
       "example": "en"
+    },
+    "is_password_set": {
+      "type": "boolean",
+      "example": true
+    },
+    "is_mfa_enabled": {
+      "type": "boolean",
+      "example": false
     },
     "created_at": {
       "type": "string",
@@ -196,6 +205,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "is_email_verified": false,
   "has_accepted_terms": true,
   "language": "en",
+  "is_password_set": true,
+  "is_mfa_enabled": false,
   "created_at": "2023-03-03T11:51:34Z",
   "to_be_deleted_at": null
 }
@@ -206,6 +217,10 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 ```json
 {
   "properties": {
+    "resource": {
+      "type": "string",
+      "example": "account"
+    },
     "id": {
       "type": "string",
       "example": "6401df46d6a6b0c692d9ec49"
@@ -213,6 +228,26 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "name": {
       "type": "string",
       "example": "JS"
+    },
+    "primary_color": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "secondary_color": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notification_sender_type": {
+      "type": "string",
+      "enum": [
+        "User",
+        "Account"
+      ],
+      "example": "User"
     },
     "roles": {
       "type": "array",
@@ -241,8 +276,12 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
+  "resource": "account",
   "id": "6401df46d6a6b0c692d9ec49",
   "name": "JS",
+  "primary_color": "<string>",
+  "secondary_color": "<string>",
+  "notification_sender_type": "User",
   "roles": [
     "owner"
   ],
@@ -567,7 +606,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": null
     },
     "team_id": {
-      "description": "The team the document is filed under; `null` when everyone in the workspace sees it.",
+      "description": "The team the document is filed under; `null` when everyone in the workspace sees it. Left out for a signer's access code.",
       "type": [
         "string",
         "null"
@@ -596,7 +635,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     },
     "signing_url": {
       "type": "string",
-      "example": "https://api.assinafy.com.br/v1/sign/doc1"
+      "example": "https://app.assinafy.com.br/sign/doc1"
     },
     "verification_code": {
       "description": "The code printed on the certificate page. Anyone can check it with `GET /v1/documents/{verification_code}/verify` or on `verification_url`. `null` until the document is `certificated`, and on documents certificated before verification codes existed.",
@@ -737,7 +776,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
   },
   "is_closed": false,
-  "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+  "signing_url": "https://app.assinafy.com.br/sign/doc1",
   "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "decline_reason": null,
@@ -972,7 +1011,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
   },
   "is_closed": false,
-  "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+  "signing_url": "https://app.assinafy.com.br/sign/doc1",
   "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
   "decline_reason": null,
@@ -1173,12 +1212,13 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "object"
     },
     "signing_features": {
-      "description": "Only with `?expand=signing_features` on `GET /v1/accounts/{accountId}`: which signing features the workspace's subscription includes now (its plan's and any granted to it), so a client offers only the identity checks and notices it can use. `DigitalCertificate` and `VerificationIdDocumentFaceMatchBasic` gate the `DigitalCertificate` and `IdDocumentFaceMatchBasic` verification methods, `WhatsappNotification` the `Whatsapp` notification method (and so the `Whatsapp` verification method). `false` means creating an assignment, or a document from a template, with that method (or estimating its cost) answers `403`. `Embed` gates embedded signing: with `false`, the embed origins endpoints, `\"embedded\": true` on a signer and minting an embed session answer `403` with code `PlanRestricted`. `true` is not a promise: credits, the assignment's own rules (a `DigitalCertificate` signer needs a `virtual` assignment) and a change of plan still apply. Requires the `account:read` OAuth scope.",
+      "description": "Only with `?expand=signing_features` on `GET /v1/accounts/{accountId}`: which signing features the workspace's subscription includes now (its plan's and any granted to it), so a client offers only the identity checks, notices, embedded signing and teams it can use. `DigitalCertificate` and `VerificationIdDocumentFaceMatchBasic` gate the `DigitalCertificate` and `IdDocumentFaceMatchBasic` verification methods, `WhatsappNotification` the `Whatsapp` notification method (and so the `Whatsapp` verification method). `false` means creating an assignment, or a document from a template, with that method (or estimating its cost) answers `403`. `Embed` gates embedded signing: with `false`, the embed origins endpoints, `\"embedded\": true` on a signer and minting an embed session answer `403` with code `PlanRestricted`. `true` is not a promise: credits, the assignment's own rules (a `DigitalCertificate` signer needs a `virtual` assignment) and a change of plan still apply. Requires the `account:read` OAuth scope.",
       "required": [
         "DigitalCertificate",
         "VerificationIdDocumentFaceMatchBasic",
         "WhatsappNotification",
-        "Embed"
+        "Embed",
+        "Teams"
       ],
       "properties": {
         "DigitalCertificate": {
@@ -1198,6 +1238,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         },
         "Embed": {
           "description": "Embedded signing: the signing screen inside your own app (see **Embedded Signing Guide**).",
+          "type": "boolean",
+          "example": false
+        },
+        "Teams": {
+          "description": "Teams (see **Teams**): without it, creating or changing a team, adding members and filing under one answer `403` with code `PlanRestricted`.",
           "type": "boolean",
           "example": false
         }
@@ -1235,7 +1280,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "DigitalCertificate": true,
     "VerificationIdDocumentFaceMatchBasic": false,
     "WhatsappNotification": true,
-    "Embed": false
+    "Embed": false,
+    "Teams": false
   },
   "created_at": "2026-06-03T03:54:16Z"
 }
@@ -1248,8 +1294,9 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "description": "A reusable field definition.",
   "properties": {
     "resource": {
+      "description": "Always `field_definition` in single-resource responses; list items carry none.",
       "type": "string",
-      "example": "field"
+      "example": "field_definition"
     },
     "id": {
       "type": "string",
@@ -1260,8 +1307,29 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": "Signature"
     },
     "type": {
+      "description": "One of the types `GET /v1/field-types` lists, or a built-in one. A `checkbox` takes `true` (ticked) or `false`; a `choice` takes one of its `choices`, exactly. A required `checkbox` must be `true`.",
       "type": "string",
       "example": "signature"
+    },
+    "choices": {
+      "description": "A pick-one field's options (type `choice`): 2 to 20 different plain texts of up to 100 characters: no line break or other control character, `<`, `>` or HTML entity (`&amp;`), no space at either end, and only characters Windows-1252 has (the certificate prints them in it). Only a `choice` definition has them. On an assignment's item, the choices offered when the assignment was created: editing the definition changes them for later assignments only.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "example": [
+        "Mensal",
+        "Anual"
+      ]
+    },
+    "display": {
+      "description": "How a pick-one (type `choice`) is shown on the signing page: `menu`, a dropdown, or `radio`, one button per choice. Only a `choice` definition has it; on an assignment's item it is the definition's as it is now. The certificate prints the chosen text either way.",
+      "type": "string",
+      "enum": [
+        "menu",
+        "radio"
+      ],
+      "example": "menu"
     },
     "regex": {
       "type": [
@@ -1297,10 +1365,15 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "resource": "field",
+  "resource": "field_definition",
   "id": "6152120297080d55bdd13197",
   "name": "Signature",
   "type": "signature",
+  "choices": [
+    "Mensal",
+    "Anual"
+  ],
+  "display": "menu",
   "regex": "<string>",
   "is_pre_defined": false,
   "is_active": false,
@@ -1317,6 +1390,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 {
   "description": "A team of a workspace, for workspaces whose plan includes Teams (others answer creating or changing a team, adding members, and a `team_id` sent, `403` with code `PlanRestricted`; a workspace that loses the feature keeps its teams, still read, unwound and enforced). Its documents and envelopes are seen by its members, or only by their sender, as `visibility` says; owners see every team's.",
   "properties": {
+    "resource": {
+      "description": "Present in single-resource responses.",
+      "type": "string",
+      "example": "team"
+    },
     "id": {
       "type": "string",
       "example": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c"
@@ -1357,6 +1435,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
+  "resource": "team",
   "id": "7a1c2d3e4f5a6b7c8d9e0f1a2b3c",
   "name": "Legal",
   "visibility": "team",
@@ -1460,6 +1539,22 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "string",
       "format": "date-time",
       "example": "2026-05-14T12:00:00Z"
+    },
+    "in_use": {
+      "description": "Only when `expand` asks for it, on any tag route: whether a document or template carries the tag, or a template gives it to the documents it creates. In a workspace with teams, asking for it answers `403` to a member who does not see every team.",
+      "type": "boolean"
+    },
+    "documents_count": {
+      "description": "Only when `expand` asks for it, on any tag route: how many documents carry the tag. In a workspace with teams, asking for it answers `403` to a member who does not see every team.",
+      "type": "integer"
+    },
+    "templates_count": {
+      "description": "Only when `expand` asks for it: how many templates carry the tag.",
+      "type": "integer"
+    },
+    "default_for_templates_count": {
+      "description": "Only when `expand` asks for it: how many templates give the tag to the documents they create.",
+      "type": "integer"
     }
   },
   "type": "object"
@@ -1475,7 +1570,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "name": "Contracts",
   "color": "ff8800",
   "created_at": "2026-05-14T12:00:00Z",
-  "updated_at": "2026-05-14T12:00:00Z"
+  "updated_at": "2026-05-14T12:00:00Z",
+  "in_use": false,
+  "documents_count": 1,
+  "templates_count": 1,
+  "default_for_templates_count": 1
 }
 ```
 
@@ -1700,7 +1799,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
-    "signing_url": "https://api.assinafy.com.br/v1/sign/doc1",
+    "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "decline_reason": null,
@@ -3047,7 +3146,6 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "team_id",
     "documents",
     "counts",
-    "signing_urls",
     "created_at"
   ],
   "properties": {
@@ -3945,7 +4043,10 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "description": "The address of the person or company behind a workspace.",
   "properties": {
     "line1": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "Av. Paulista"
     },
     "line2": {
@@ -3956,11 +4057,17 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": "Sala 201"
     },
     "house_number": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "150"
     },
     "neighborhood": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "Centro"
     },
     "city": {
@@ -3980,7 +4087,10 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": "SP"
     },
     "postal_code": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "01310000"
     }
   },
@@ -4008,26 +4118,45 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 {
   "description": "The person or company behind a workspace: CPF or CNPJ, legal name, address and contact.",
   "properties": {
+    "resource": {
+      "description": "",
+      "type": "string"
+    },
     "id": {
-      "description": "Identity ID.",
-      "type": "string",
+      "description": "Identity ID. `null`, as every identity field, until an identity is saved.",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "c1a"
     },
     "taxpayer_id": {
       "description": "CPF (11 digits) or CNPJ (14 chars, may be alphanumeric).",
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "12345678000195"
     },
     "name": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "Clínica Sorriso"
     },
     "phone_number": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "example": "48999999999"
     },
     "email": {
-      "type": "string",
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "email",
       "example": "developer@example.com"
     },
@@ -4081,6 +4210,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
+  "resource": "<string>",
   "id": "c1a",
   "taxpayer_id": "12345678000195",
   "name": "Clínica Sorriso",
@@ -5165,6 +5295,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 ```json
 {
   "description": "A JWT access token plus the authenticated user and the accounts they belong to.",
+  "required": [
+    "access_token",
+    "user",
+    "accounts"
+  ],
   "properties": {
     "access_token": {
       "type": "string",
@@ -5198,19 +5333,73 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "is_email_verified": false,
     "has_accepted_terms": true,
     "language": "en",
+    "is_password_set": true,
+    "is_mfa_enabled": false,
     "created_at": "2023-03-03T11:51:34Z",
     "to_be_deleted_at": null
   },
   "accounts": [
     {
+      "resource": "account",
       "id": "6401df46d6a6b0c692d9ec49",
       "name": "JS",
+      "primary_color": "<string>",
+      "secondary_color": "<string>",
+      "notification_sender_type": "User",
       "roles": [
         "owner"
       ],
       "is_delete_allowed": true,
       "created_at": "2023-03-03T11:51:34Z"
     }
+  ]
+}
+```
+
+## MfaChallenge
+
+```json
+{
+  "description": "The user has two-factor authentication on: no access token yet. The login completes with `mfa_token` and a code from a second factor.",
+  "required": [
+    "mfa_required",
+    "mfa_token",
+    "methods"
+  ],
+  "properties": {
+    "mfa_required": {
+      "description": "Always `true`.",
+      "type": "boolean",
+      "example": true
+    },
+    "mfa_token": {
+      "description": "Single-use; expires 5 minutes after the login.",
+      "type": "string",
+      "example": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+    },
+    "methods": {
+      "description": "The second factors the user set up: `Totp`, an authenticator app.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "example": [
+        "Totp"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "mfa_required": true,
+  "mfa_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+  "methods": [
+    "Totp"
   ]
 }
 ```

@@ -16,8 +16,6 @@ SECURITY_MODES = {
     frozenset(): 'aaPublic',
     frozenset({'signerAccessCode'}): 'aaSigner',
     frozenset({'bearerAuth'}): 'aaBearer',
-    frozenset({'oauth2'}): 'aaBearer',
-    frozenset({'bearerAuth', 'oauth2'}): 'aaBearer',
     frozenset({'bearerAuth', 'apiKeyAuth'}): 'aaAPI',
     frozenset({'signerAccessCode', 'bearerAuth', 'apiKeyAuth'}): 'aaSignerOrAPI',
 }
@@ -43,9 +41,8 @@ SDK_OPERATION_NOTES = {
     'CreateAssignment': DIRECT_CERTIFICATE_NOTE,
     'EstimateAssignmentCost': DIRECT_CERTIFICATE_NOTE,
     'ScheduleAssignment': DIRECT_CERTIFICATE_NOTE,
-    'DownloadCertifiedCopy': 'Set the optional SDK argument `PAdES` to `True` to request '
-    'the documented `/pades` variant. The default downloads the certified PDF. '
-    'The token remains one percent-encoded path segment in both forms.',
+    'DownloadCertifiedCopy': 'The default downloads the certified PDF. Passing `True` as the '
+    'second argument calls [DownloadPAdESCopy](#downloadpadescopy).',
     'GetOAuthUserInfo': 'Send an OAuth access token granted the `openid` scope. The API answers an '
     'API key with `403 InsufficientScope`, so the SDK requires `Client.AccessToken` and never sends the API key.',
 }
@@ -89,6 +86,7 @@ OVERRIDES = {
     'Workspace logo for the signing page': 'GetSigningLogo',
     'Send the certified copy again': 'SendCertifiedCopy',
     'Download the certified copy from a sent link': 'DownloadCertifiedCopy',
+    'Download the PAdES version from a sent link': 'DownloadPAdESCopy',
     'Send the certified copy again from an expired link': 'ResendCertifiedCopy',
     'Send a test delivery': 'SendWebhookTestDelivery',
     'Identity document verification status': 'GetIdentityVerificationStatus',
@@ -154,14 +152,12 @@ def operations():
                         raise ValueError(f'Unsupported security scheme: {scheme}')
                     if scheme not in SPEC['components']['securitySchemes']:
                         raise ValueError(f'Undefined security scheme: {scheme}')
-                    schemes.add(scheme)
+                    schemes.add('bearerAuth' if scheme == 'oauth2' else scheme)
             if any(not alternative for alternative in security):
                 schemes.clear()
             if frozenset(schemes) not in SECURITY_MODES:
                 raise ValueError(f'Unsupported security alternatives: {path}')
             auth = SECURITY_MODES[frozenset(schemes)]
-            if path == '/v1/oauth/userinfo':
-                auth = 'aaBearer'
             signer = auth in {'aaSigner', 'aaSignerOrAPI'}
             api = auth in {'aaAPI', 'aaBearer', 'aaSignerOrAPI'}
             body_spec = resolve(operation.get('requestBody', {}))
@@ -286,13 +282,10 @@ def generate_methods(ops):
         variant = ' (workspace credentials)' if op['workspace_of'] else ' (signer credentials)' if op['signer_of'] else ''
         declarations.append(f"    // {op['verb']} {op['path']}{variant}; payloads: docs/API.md#{op['name'].lower()}")
         declarations.append(f"    function {op['name']}{signature(op)}: TAssinafyResponse;")
-        impl = [f"function TAssinafyClient.{op['name']}{signature(op, False)}: TAssinafyResponse;"]
+        impl = [f"function TAssinafyClient.{op['name']}{signature(op, False)}: TAssinafyResponse;", 'begin']
         if op['name'] == 'DownloadCertifiedCopy':
-            impl += ['var DownloadPath: string;', 'begin',
-                     f'  DownloadPath := {path_expression(op)};',
-                     "  if PAdES then DownloadPath := DownloadPath + '/pades';"]
-        else:
-            impl.append('begin')
+            impl += ['  if PAdES then', '  begin', '    Result := DownloadPAdESCopy(Token);',
+                     '    Exit;', '  end;']
         if op['body'] and op['required_body']:
             impl.append("  if Body = nil then raise EAssinafyInputError.Create('Request body is required');")
         for parameter in op['parameters']:
@@ -312,8 +305,7 @@ def generate_methods(ops):
         field = "'" + op['file_field'].replace("'", "''") + "'"
         media = "'" + op['media_type'].replace("'", "''") + "'"
         request_media = 'ContentType' if op['custom_media'] else media
-        request_path = 'DownloadPath' if op['name'] == 'DownloadCertifiedCopy' else path_expression(op)
-        impl.append(f"  Result := Call('{op['verb']}', {request_path}, {op['auth']},")
+        impl.append(f"  Result := Call('{op['verb']}', {path_expression(op)}, {op['auth']},")
         extra = ', IdempotencyKey' if op['idempotency'] else ''
         if op['redirect'] or op['team_upload']:
             extra = (extra or ", ''") + (', True' if op['redirect'] else ', False')
@@ -450,7 +442,16 @@ def generate_docs(ops):
             lines += [f"For signer-code access use [{op['name']}AsSigner](#{op['name'].lower()}assigner). Existing calls keep workspace authentication.", '']
         if op['redirect']:
             lines += ['A documented `302` is returned as a response. Read `Response.Header(\'Location\')`; the SDK does not follow it or forward credentials.', '']
-        auth = {'aaPublic': 'Public: workspace credentials are omitted.', 'aaAPI': 'API key or bearer token. OAuth permissions are governed by the server’s scope and resource restrictions.', 'aaSigner': 'Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.', 'aaSignerOrAPI': f"Required `SignerAccessCode` as the `signer-access-code` query parameter; an empty code is rejected before transport and workspace credentials are never sent. For API key or bearer token access to the same route, use [{op['name']}AsWorkspace](#{op['name'].lower()}asworkspace).", 'aaBearer': 'Required bearer access token (`Client.AccessToken`).'}[op['auth']]
+        auth = {'aaPublic': 'Public: workspace credentials are omitted.', 'aaAPI': 'API key or bearer token.', 'aaSigner': 'Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.', 'aaSignerOrAPI': f"Required `SignerAccessCode` as the `signer-access-code` query parameter; an empty code is rejected before transport and workspace credentials are never sent. For API key or bearer token access to the same route, use [{op['name']}AsWorkspace](#{op['name'].lower()}asworkspace).", 'aaBearer': 'Required bearer access token (`Client.AccessToken`).'}[op['auth']]
+        if op['auth'] in {'aaAPI', 'aaBearer'}:
+            security = op['op'].get('security', SPEC.get('security', []))
+            scopes = next((item['oauth2'] for item in security if 'oauth2' in item), None)
+            if scopes is None:
+                auth += ' No OAuth application grant is listed for this operation.'
+            elif scopes:
+                auth += ' Required OAuth scopes: ' + ' and '.join(f'`{scope}`' for scope in scopes) + '.'
+            else:
+                auth += ' No specific OAuth scope is required.'
         lines += ['**Authentication:** ' + auth, '', '**Parameters:**']
         if op['custom_media']:
             lines += ['', f"`ContentType` selects the upload media type; default `{op['media_type']}`. "

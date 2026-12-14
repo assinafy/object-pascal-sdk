@@ -13,7 +13,7 @@ begin
   if not Condition then raise Exception.Create(MessageText);
 end;
 
-procedure TestWorkspace(Client: TAssinafyClient);
+procedure TestWorkspace(Client: TAssinafyClient; out FieldID: string);
 var
   Response: TAssinafyResponse;
   Body: TJSONObject;
@@ -87,6 +87,54 @@ begin
     try Check(JSONString(JSONFind(Response.Data, 'status')) = 'terminated', 'Contract termination');
     finally Response.Free; end;
   finally Body.Free; end;
+  Body := JSONObj(['name', 'Plano', 'type', 'choice', 'choices', JSONArr(['Mensal', 'Anual']), 'display', 'radio']);
+  try
+    Response := Client.CreateField('', Body);
+    try FieldID := JSONString(JSONFind(Response.Data, 'id')); finally Response.Free; end;
+  finally Body.Free; end;
+  Body := JSONObj(['display', nil]);
+  try
+    Response := Client.UpdateField('', FieldID, Body);
+    try Check(JSONString(JSONFind(Response.Data, 'display')) = 'menu', 'Reset field display');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Body := JSONObj(['expires_at', Int64(4102444800)]);
+  try
+    Response := Client.ResetAssignmentExpiration('document', 'assignment', Body);
+    try Check(JSONString(JSONFind(Response.Data, 'expires_at')) = '2100-01-01T00:00:00Z', 'Unix expiration');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Body := JSONObj(['expires_at', nil]);
+  try
+    Response := Client.ResetAssignmentExpiration('document', 'assignment', Body);
+    try Check(JSONKind(JSONFind(Response.Data, 'expires_at')) = jtNull, 'Remove expiration');
+    finally Response.Free; end;
+  finally Body.Free; end;
+end;
+
+procedure TestSigningFields(Client: TAssinafyClient; const FieldID, Code: string);
+var
+  Response: TAssinafyResponse;
+  Body: TJSONObject;
+  Items: TJSONArray;
+begin
+  Body := JSONObj(['value', 'Anual']);
+  try
+    Response := Client.ValidateFieldValueAsSigner('account', FieldID, Body, Code);
+    try Check(JSONBoolean(JSONFind(Response.Data, 'success')), 'Validate signer choice');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Items := JSONArr([
+    JSONObj(['itemId', '1', 'fieldId', FieldID, 'pageId', 'page', 'value', 'Anual']),
+    JSONObj(['itemId', '2', 'fieldId', 'agree', 'pageId', 'page', 'value', True]),
+    JSONObj(['itemId', '3', 'fieldId', 'count', 'pageId', 'page', 'value', 0]),
+    JSONObj(['itemId', '4', 'fieldId', 'note', 'pageId', 'page', 'value', nil]),
+    JSONObj(['itemId', '5', 'fieldId', 'extra', 'pageId', 'page'])]);
+  try
+    Response := Client.SignAssignmentItems('document', 'assignment', Code, Items);
+    try Check(JSONBoolean(JSONFind(Response.Data, 'items[0].completed')), 'Signed fields');
+    finally Response.Free; end;
+  finally Items.Free; end;
 end;
 
 var
@@ -100,7 +148,7 @@ var
   Codes: array[0..2] of string = ('redirect', 'rate-limit', 'html-error');
   Expected: array[0..2] of Integer = (302, 429, 503);
   I: Integer;
-  Media, Mode: string;
+  Media, Mode, FieldID: string;
   BinaryExpected: RawByteString;
   MediaTypes: array[0..1] of string = ('image/png', 'image/jpeg');
   CompleteModes: array[0..1] of string = ('complete-chunked', 'complete-close');
@@ -111,7 +159,7 @@ begin
   Body := JSONObj(['name', 'João 😀 & space', 'enabled', False]);
   Query := TStringList.Create;
   try
-    TestWorkspace(Client);
+    TestWorkspace(Client, FieldID);
     Response := Client.GetAccount('');
     try
       Check(JSONString(JSONFind(Response.Data, 'key')) = 'test-key', 'API key reaches HTTP server');
@@ -165,9 +213,13 @@ begin
     try Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_credits')), 'Reminder estimate response');
     finally Response.Free; end;
     FlowBody := JSONObj(['name', 'Envelope', 'max_total_credits', 1.5,
-      'signers', JSONArr([JSONObj(['id', 'signer', 'embedded', True])]),
+      'signers', JSONArr([JSONObj(['id', 'signer', 'embedded', True,
+        'verification_method', 'Email', 'notification_methods', JSONArr(['Email'])])]),
       'documents', JSONArr([JSONObj(['id', 'document', 'signer_ids', JSONArr(['signer'])])])]);
     try
+      Response := Client.EstimateEnvelopeCost('account', FlowBody);
+      try Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_resources')), 'Envelope estimate');
+      finally Response.Free; end;
       Response := Client.CreateEnvelope('account', FlowBody, 'envelope-key');
       try Check(JSONString(JSONFind(Response.Data, 'id')) = 'envelope', 'Envelope creation response');
       finally Response.Free; end;
@@ -208,6 +260,7 @@ begin
     Response := Client.StopAutomaticReminders(Mode);
     try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Signer reminder opt-out response');
     finally Response.Free; end;
+    TestSigningFields(Client, FieldID, Mode);
     FlowBody := JSONObj(['method', 'virtual', 'copy_receiver_ids', JSONArr(['receiver']),
       'reminder', 'weekly', 'signers', JSONArr([JSONObj(['id', 'signer'])])]);
     try
@@ -244,6 +297,20 @@ begin
     try Check((Response.JSON = nil) and (Length(Response.Body) = 21) and
       (Copy(Response.Body, 16, 6) = '-pades'), 'PAdES certified-copy path and binary response');
     finally Response.Free; end;
+    Response := Client.DownloadPAdESCopy(StringOfChar('a', 64));
+    try Check((Response.Header('Content-Type') = 'application/pdf') and
+      (Copy(Response.Body, 16, 6) = '-pades'), 'Direct PAdES download');
+    finally Response.Free; end;
+    Response := Client.DownloadPAdESCopy(StringOfChar('b', 64));
+    try Check((Response.StatusCode = 302) and (Response.Header('Location') <> ''), 'Expired PAdES link');
+    finally Response.Free; end;
+    try
+      Client.DownloadPAdESCopy(StringOfChar('c', 64)).Free;
+      raise Exception.Create('Missing PAdES should fail');
+    except
+      on E: EAssinafyAPIError do
+        Check((E.StatusCode = 404) and (Pos('pades', E.ResponseBody) > 0), 'Missing PAdES artifact');
+    end;
     Response := Client.DownloadCertifiedCopy('expired-token');
     try
       Check(Response.StatusCode = 302, 'Documented certified-copy redirect is returned');

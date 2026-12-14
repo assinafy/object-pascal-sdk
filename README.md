@@ -4,7 +4,7 @@ Cliente nativo para todas as operações de integração da [API Assinafy](https
 
 ## Requisitos e instalação
 
-Free Pascal 3.2.2 é a versão estável oficial atual; o projeto não publica um canal LTS separado. O SDK usa FCL, libcurl com TLS 1.2+ e OpenSSL 3 `libcrypto`; prefira OpenSSL 3.5 LTS ou os pacotes de segurança mantidos pela distribuição. Adicione `src` aos caminhos de unidades e includes:
+Use o [Free Pascal 3.2.4](https://www.freepascal.org/) ou a versão 3.2.2 da sua distribuição. O compilador não tem um canal LTS separado. O SDK usa FCL, libcurl com TLS 1.2+ e OpenSSL 3 `libcrypto`; prefira OpenSSL 3.5 LTS ou os pacotes de segurança mantidos pela distribuição. Adicione `src` aos caminhos de unidades e includes:
 
 ```sh
 git clone https://github.com/assinafy/object-pascal-sdk.git
@@ -89,6 +89,8 @@ Envie exatamente um canal. A API pode inferi-lo quando omitido. A1/A3 ocorre na 
 
 Antes da verificação, o signatário pode escolher o idioma com `SetSignerLanguage(SignerAccessCode, Body)` e `{"language":"en"}` ou `{"language":"pt-BR"}`. A escolha vale para a página e as próximas mensagens no workspace.
 
+Para `collect`, crie os campos com `CreateField` e posicione os itens após `metadata_ready`. Um campo `choice` aceita de 2 a 20 opções distintas em `choices`. Use `display: "radio"` para botões ou `"menu"` para uma lista. Valide o valor com `ValidateFieldValueAsSigner` e envie em `SignAssignmentItems` o texto exato de uma opção da atribuição original. Um `checkbox` recebe um booleano JSON e exige `true` quando obrigatório. Campos numéricos aceitam números, inclusive zero. Para deixar um item opcional em branco, omita `value` ou envie `null`.
+
 Confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para e-mail e WhatsApp, valide o código recebido com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`; a assinatura concluída preserva a imagem daquele momento. O limite do SDK é 25 MiB por imagem.
 
 ### Verificação biométrica e análise de identidade
@@ -104,7 +106,7 @@ Registre uma aplicação pública ou confidencial em **Integrações → Apps OA
 1. Consulte `GetOAuthResourceMetadata`, use o emissor anunciado e mantenha API/emissor no mesmo ambiente.
 2. Gere `state` e PKCE S256; salve estado, verifier, emissor e redirect na sessão local.
 3. Abra `AuthorizationURL`, valide callback único com `ValidateOAuthCallback` e consuma o código uma vez.
-4. Use `ExchangeCode`; salve tokens com o workspace de `ListMyAccounts`. `openid` pode retornar `id_token`, cuja assinatura e claims devem ser validadas pela aplicação.
+4. Use `ExchangeCode`, confira o `scope` concedido e salve os tokens com o workspace de `ListMyAccounts`. A consulta não exige escopo específico. Confira os escopos por operação na [referência](docs/API.md#operations). `openid` pode retornar `id_token`, cuja assinatura e claims devem ser validadas pela aplicação.
 5. O access token dura uma hora. Com `offline_access`, cada refresh renova o prazo de 30 dias. Serialize `RefreshToken`, persista o refresh token rotacionado antes de usar o novo access token e nunca repita resultado incerto automaticamente. Use `RevokeToken` ao desconectar.
 
 ```pascal
@@ -133,7 +135,7 @@ O proprietário usa uma chave de API existente para consultar ou alterar o alcan
 3. Use `GetEnvelope`, `UpdateEnvelope`, `ListEnvelopeActivities` e `DownloadEnvelopeArtifacts`. Adicionar/remover documentos e cancelar podem notificar destinatários. `DeleteEnvelope` exige documentos encerrados e preserva os documentos individuais.
 4. Para incorporar assinatura, configure origens HTTPS exatas com `AddEmbedOrigin` e envie `embedded: true` no signatário com verificação por e-mail ou WhatsApp. Certificado e biometria não aceitam essa opção. `signing_urls[].url` será nulo. Crie `CreateEmbedSession` e use sua URL privada no iframe; a página da Assinafy faz a troca única do token (`ExchangeEmbedSession`). Preserve a verificação do canal e as origens permitidas; não exponha a API key ao navegador.
 
-`GetNotificationPolicy`/`UpdateNotificationPolicy` configuram avisos do workspace; `GetPushPreferences`/`UpdatePushPreferences` tratam preferências push. `SendCertifiedCopy` e `ResendCertifiedCopy` enviam novas cópias ao destinatário. `DownloadCertifiedCopy(Token, True)` baixa a versão PAdES; sem o segundo argumento, baixa o PDF certificado. O método pode retornar `302`: leia `Response.Header('Location')`; o SDK não segue o redirecionamento. Contratos completos e restrições OAuth estão em [docs/API.md](docs/API.md).
+`GetNotificationPolicy`/`UpdateNotificationPolicy` configuram avisos do workspace; `GetPushPreferences`/`UpdatePushPreferences` tratam preferências push. `SendCertifiedCopy` e `ResendCertifiedCopy` enviam novas cópias ao destinatário. Use `DownloadCertifiedCopy(Token)` para o PDF certificado e `DownloadPAdESCopy(Token)` para a versão PAdES. A chamada `DownloadCertifiedCopy(Token, True)` continua válida. Passe somente o token privado do link, com 64 caracteres hexadecimais minúsculos. Se o documento não tiver PAdES, a API retorna `404`. Em caso de `302`, leia `Response.Header('Location')`. O SDK não segue o redirecionamento. Contratos completos e restrições OAuth estão em [docs/API.md](docs/API.md).
 
 ## Webhooks assinados
 
@@ -150,9 +152,9 @@ Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco min
 
 Defina os termos com `SetDocumentContract`. Consulte `GetDocumentContract` antes de renovar e envie o `term` atual em `RenewDocumentContract` para evitar repetir a renovação. Use `ListRelatedDocumentContracts` para acompanhar aditivos e `TerminateDocumentContract` para encerrar o contrato. Veja [exemplos completos e alterações parciais](docs/API.md#setdocumentcontract).
 
-`ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
+`ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. Para listar agendamentos via OAuth, solicite `documents:read` e `documents:write`. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
 
-`CreateAssignment` aceita `copy_receiver_ids`; a criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP; lembretes manuais e o aviso anterior ao prazo continuam ativos. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
+`CreateAssignment` aceita `copy_receiver_ids`; a criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP; lembretes manuais e o aviso anterior ao prazo continuam ativos. Use `ResetAssignmentExpiration` com `expires_at` em ISO 8601 ou em segundos Unix. Envie `{"expires_at":null}` para remover o prazo. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
 
 ## Respostas, erros e testes
 
