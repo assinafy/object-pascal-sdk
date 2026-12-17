@@ -21,6 +21,12 @@ var
   Term: Int64;
   Query: TStringList;
 begin
+  Body := JSONObj(['require_mfa', True]);
+  try
+    Response := Client.UpdateAccount('', Body);
+    try Check(JSONBoolean(JSONFind(Response.Data, 'require_mfa')), 'Workspace MFA setting');
+    finally Response.Free; end;
+  finally Body.Free; end;
   Response := Client.GetAccountIdentity('');
   try Check(JSONKind(JSONFind(Response.Data, 'address.line1')) = jtNull, 'Identity nullable address');
   finally Response.Free; end;
@@ -48,9 +54,26 @@ begin
   Body := JSONObj(['api_key', False, 'oauth_grants', JSONObj(['grant', False])]);
   try Client.SetMemberCredentialReach('', 'member', Body).Free; finally Body.Free; end;
   Body := JSONObj(['team_id', TeamID]);
-  try Client.MoveDocumentToTeam('document', Body).Free; finally Body.Free; end;
+  try
+    Client.MoveDocumentToTeam('document', Body).Free;
+    Response := Client.MoveTemplateToTeam('', 'template', Body);
+    try Check(JSONString(JSONFind(Response.Data, 'team_id')) = TeamID, 'Template moved to team');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Query := TStringList.Create;
+  try
+    Query.Add('status=Ready,Failed');
+    Query.Add('tags=a,b');
+    Query.Add('sort=-updated_at');
+    Response := Client.ListTemplates('', Query);
+    try Check(JSONString(JSONFind(TJSONArray(Response.Data).Items[0], 'team_id')) = TeamID, 'Filtered team template');
+    finally Response.Free; end;
+  finally Query.Free; end;
   Body := JSONObj(['team_id', nil]);
   try
+    Response := Client.MoveTemplateToTeam('', 'template', Body);
+    try Check(JSONKind(JSONFind(Response.Data, 'team_id')) = jtNull, 'Template released from team');
+    finally Response.Free; end;
     Client.MoveEnvelopeToTeam('', 'envelope', Body).Free;
     Client.RemoveTeamMember('', TeamID, 'member').Free;
     try
@@ -58,7 +81,8 @@ begin
       raise Exception.Create('Team deletion should fail without a destination');
     except on E: EAssinafyAPIError do Check(E.StatusCode = 409, 'Nonempty team conflict'); end;
     Response := Client.MoveTeamContents('', TeamID, Body);
-    try Check(JSONInteger(JSONFind(Response.Data, 'documents')) = 1, 'Team contents moved');
+    try Check((JSONInteger(JSONFind(Response.Data, 'documents')) = 1) and
+      (JSONInteger(JSONFind(Response.Data, 'templates')) = 0), 'Team contents moved');
     finally Response.Free; end;
   finally Body.Free; end;
   Query := TStringList.Create;
@@ -117,6 +141,7 @@ var
   Response: TAssinafyResponse;
   Body: TJSONObject;
   Items: TJSONArray;
+  Query: TStringList;
 begin
   Body := JSONObj(['value', 'Anual']);
   try
@@ -131,9 +156,31 @@ begin
     JSONObj(['itemId', '4', 'fieldId', 'note', 'pageId', 'page', 'value', nil]),
     JSONObj(['itemId', '5', 'fieldId', 'extra', 'pageId', 'page'])]);
   try
-    Response := Client.SignAssignmentItems('document', 'assignment', Code, Items);
-    try Check(JSONBoolean(JSONFind(Response.Data, 'items[0].completed')), 'Signed fields');
-    finally Response.Free; end;
+    Query := TStringList.Create;
+    try
+      Query.Add('expand=require_scroll_to_end');
+      Response := Client.ViewDocumentToSign(Code, Query);
+      try Check(JSONBoolean(JSONFind(Response.Data, 'require_scroll_to_end')), 'Scroll required');
+      finally Response.Free; end;
+      try
+        Client.SignAssignmentItems('document', 'assignment', Code, Items).Free;
+        raise Exception.Create('Missing scroll declaration accepted');
+      except
+        on E: EAssinafyAPIError do
+          Check((E.StatusCode = 400) and (E.ErrorCode = 'ScrollToEndRequired'), 'Scroll refusal');
+      end;
+      Query.Clear;
+      Query.Add('scrolled_to_end=true');
+      Response := Client.SignAssignmentItems('document', 'assignment', Code, Items, Query);
+      try Check(JSONBoolean(JSONFind(Response.Data, 'items[0].completed')), 'Signed fields');
+      finally Response.Free; end;
+      Body := JSONObj(['document_ids', JSONArr(['first', 'second'])]);
+      try
+        Response := Client.SignMultipleDocuments(Code, Body, Query);
+        try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Batch signing');
+        finally Response.Free; end;
+      finally Body.Free; end;
+    finally Query.Free; end;
   finally Items.Free; end;
 end;
 
@@ -174,7 +221,7 @@ begin
       Check(JSONString(JSONFind(Response.Data, 'authorization')) = 'Bearer test-bearer', 'Bearer reaches HTTP server');
       Check(JSONString(JSONFind(Response.Data, 'key')) = '', 'Bearer suppresses API key');
     finally Response.Free; end;
-    FlowBody := JSONObj(['send_at', '2030-01-01T12:00:00Z', 'expires_at', nil,
+    FlowBody := JSONObj(['send_at', '2030-01-01T12:00:00Z', 'expires_at', nil, 'require_scroll_to_end', True,
       'signers', JSONArr([JSONObj(['id', 'signer', 'sign_as', 'Witness'])])]);
     try
       Response := Client.ScheduleAssignment('document', FlowBody);
@@ -182,7 +229,11 @@ begin
         Check(JSONString(JSONFind(Response.Data, 'status')) = 'pending', 'Scheduled assignment status');
         Check(JSONKind(JSONFind(Response.Data, 'assignment_id')) = jtNull, 'Pending assignment ID is null');
       finally Response.Free; end;
-      JSONAdd(FlowBody, 'documents', JSONArr([JSONObj(['id', 'document'])]));
+    finally FlowBody.Free; end;
+    FlowBody := JSONObj(['name', 'Scheduled', 'send_at', '2030-01-01T12:00:00Z',
+      'signers', JSONArr([JSONObj(['id', 'signer', 'sign_as', 'Witness'])]),
+      'documents', JSONArr([JSONObj(['id', 'document', 'signer_ids', JSONArr(['signer'])])])]);
+    try
       Response := Client.ScheduleEnvelope('account', FlowBody);
       try Check(JSONString(JSONFind(Response.Data, 'type')) = 'envelope', 'Scheduled envelope response');
       finally Response.Free; end;
@@ -213,7 +264,7 @@ begin
     try Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_credits')), 'Reminder estimate response');
     finally Response.Free; end;
     FlowBody := JSONObj(['name', 'Envelope', 'max_total_credits', 1.5,
-      'signers', JSONArr([JSONObj(['id', 'signer', 'embedded', True,
+      'signers', JSONArr([JSONObj(['id', 'signer', 'embedded', True, 'sign_as', 'Witness',
         'verification_method', 'Email', 'notification_methods', JSONArr(['Email'])])]),
       'documents', JSONArr([JSONObj(['id', 'document', 'signer_ids', JSONArr(['signer'])])])]);
     try
@@ -262,7 +313,9 @@ begin
     finally Response.Free; end;
     TestSigningFields(Client, FieldID, Mode);
     FlowBody := JSONObj(['method', 'virtual', 'copy_receiver_ids', JSONArr(['receiver']),
-      'reminder', 'weekly', 'signers', JSONArr([JSONObj(['id', 'signer'])])]);
+      'reminder', 'weekly', 'require_scroll_to_end', True, 'signers', JSONArr([
+        JSONObj(['id', 'signer', 'sign_as', 'LegalRepresentative']),
+        JSONObj(['id', 'signer', 'sign_as', 'AttorneyInFact'])])]);
     try
       Response := Client.CreateAssignment('document', FlowBody);
       try Check(JSONString(JSONFind(Response.Data, 'reminder')) = 'weekly', 'Assignment reminder response');
@@ -273,10 +326,25 @@ begin
     Response := Client.DeleteDocument('unassigned', Query);
     try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Conditional document deletion response');
     finally Response.Free; end;
-    FlowBody := JSONObj(['name', 'template document', 'team_id', 'legal']);
+    FlowBody := JSONObj(['team_id', 'sales']);
+    try
+      Response := Client.MoveTemplateToTeam('account', 'template', FlowBody);
+      try Check(JSONString(JSONFind(Response.Data, 'team_id')) = 'sales', 'Template team via OAuth');
+      finally Response.Free; end;
+    finally FlowBody.Free; end;
+    FlowBody := JSONObj(['name', 'template document',
+      'signers', JSONArr([JSONObj(['role_id', 'role', 'id', 'signer'])])]);
     try
       Response := Client.CreateDocumentFromTemplate('account', 'template', FlowBody, 'template-key');
-      Response.Free;
+      try
+        Check(JSONString(JSONFind(Response.Data, 'team_id')) = 'sales', 'Document inherits template team');
+        Check(JSONKind(JSONFind(Response.Data, 'assignment')) = jtNull, 'Template assignment pending');
+      finally Response.Free; end;
+      JSONAdd(FlowBody, 'team_id', 'other');
+      try
+        Client.CreateDocumentFromTemplate('account', 'template', FlowBody, 'other-key').Free;
+        raise Exception.Create('Mismatched template team accepted');
+      except on E: EAssinafyAPIError do Check(E.StatusCode = 400, 'Template team mismatch'); end;
     finally FlowBody.Free; end;
     Response := Client.CancelEnvelope('account', 'envelope');
     try

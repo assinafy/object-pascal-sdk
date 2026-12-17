@@ -836,10 +836,12 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/sign?has_accepted_terms=false&expand=envelope&document_id=%3Cstring%3E&signer-access-code=SignerAccessCode', 'ViewDocumentToSign URL');
   Check(Fake.LastAuth = 'signer', 'ViewDocumentToSign authentication');
 
-  Response := Client.SignAssignmentItems('DocumentId', 'AssignmentId', 'SignerAccessCode', TestBody);
+  TestQuery.Clear;
+  TestQuery.Add('scrolled_to_end=true');
+  Response := Client.SignAssignmentItems('DocumentId', 'AssignmentId', 'SignerAccessCode', TestBody, TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'POST', 'SignAssignmentItems verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/assignments/AssignmentId?signer-access-code=SignerAccessCode', 'SignAssignmentItems URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/assignments/AssignmentId?scrolled_to_end=true&signer-access-code=SignerAccessCode', 'SignAssignmentItems URL');
   Check(Fake.LastAuth = 'signer', 'SignAssignmentItems authentication');
   Check(Fake.LastBody = JSONText(TestBody), 'SignAssignmentItems body');
   Check(Fake.LastContentType = 'application/json', 'SignAssignmentItems content type');
@@ -852,10 +854,12 @@
   Check(Fake.LastBody = JSONText(TestBody), 'RejectAssignment body');
   Check(Fake.LastContentType = 'application/json', 'RejectAssignment content type');
 
-  Response := Client.SignMultipleDocuments('SignerAccessCode', TestBody);
+  TestQuery.Clear;
+  TestQuery.Add('scrolled_to_end=true');
+  Response := Client.SignMultipleDocuments('SignerAccessCode', TestBody, TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'PUT', 'SignMultipleDocuments verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/documents/sign-multiple?signer-access-code=SignerAccessCode', 'SignMultipleDocuments URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/documents/sign-multiple?scrolled_to_end=true&signer-access-code=SignerAccessCode', 'SignMultipleDocuments URL');
   Check(Fake.LastAuth = 'signer', 'SignMultipleDocuments authentication');
   Check(Fake.LastBody = JSONText(TestBody), 'SignMultipleDocuments body');
   Check(Fake.LastContentType = 'application/json', 'SignMultipleDocuments content type');
@@ -1110,13 +1114,24 @@
 
   TestQuery.Clear;
   TestQuery.Add('search=<string>');
+  TestQuery.Add('status=Ready');
+  TestQuery.Add('tags=<string>');
+  TestQuery.Add('sort=-updated_at');
   TestQuery.Add('page=1');
   TestQuery.Add('per-page=25');
   Response := Client.ListTemplates('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'ListTemplates verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/templates?search=%3Cstring%3E&page=1&per-page=25', 'ListTemplates URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/templates?search=%3Cstring%3E&status=Ready&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'ListTemplates URL');
   Check(Fake.LastAuth = 'bearer', 'ListTemplates authentication');
+
+  Response := Client.MoveTemplateToTeam('', 'TemplateId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'MoveTemplateToTeam verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/templates/TemplateId/team', 'MoveTemplateToTeam URL');
+  Check(Fake.LastAuth = 'bearer', 'MoveTemplateToTeam authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'MoveTemplateToTeam body');
+  Check(Fake.LastContentType = 'application/json', 'MoveTemplateToTeam content type');
 
   Response := Client.CreateDocumentFromTemplate('', 'TemplateId', TestBody, 'IdempotencyKey');
   Response.Free;

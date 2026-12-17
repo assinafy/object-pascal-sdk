@@ -20,6 +20,11 @@ module_spec.loader.exec_module(generate)
 
 
 class GeneratorTests(unittest.TestCase):
+    def test_empty_response_arrays_stay_empty(self):
+        response = generate.SPEC['paths']['/v1/oauth/revoke']['post']['responses']['200']
+        schema = response['content']['application/json']['schema']
+        self.assertEqual(generate.example(schema)['data'], [])
+
     def test_published_payload_examples_are_in_the_reference(self):
         operations = list(generate.operations())
         docs = generate.generate_docs(operations)['docs/API.md']
@@ -40,6 +45,7 @@ class GeneratorTests(unittest.TestCase):
             'GetDocument': 'Required OAuth scopes: `documents:read`',
             'GetDocumentAsSigner': 'Workspace credentials are omitted',
             'ListScheduledSends': 'Required OAuth scopes: `documents:read` and `documents:write`',
+            'MoveTemplateToTeam': 'Required OAuth scopes: `templates:write`',
             'GetAccountIdentity': 'No OAuth application grant',
         }.items():
             section = docs.split('\n## ' + name + '\n', 1)[1].split('\n## ', 1)[0]

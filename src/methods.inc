@@ -69,9 +69,20 @@ begin
 end;
 
 function TAssinafyClient.ListAssignments(Query: TStrings): TAssinafyResponse;
+var Params: TStringList;
 begin
-  Result := Call('GET', '/assignments', aaAPI,
-    Query, nil, '', '', '', '');
+  Params := nil;
+  try
+    if (FAPIKey <> '') and ((Query = nil) or (Query.IndexOfName('accountId') < 0)) then
+    begin
+      Params := TStringList.Create;
+      if Query <> nil then Params.Assign(Query);
+      Params.Values['accountId'] := FAccountID;
+      Query := Params;
+    end;
+    Result := Call('GET', '/assignments', aaAPI,
+      Query, nil, '', '', '', '');
+  finally Params.Free; end;
 end;
 
 function TAssinafyClient.CreateAssignment(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
@@ -708,11 +719,11 @@ begin
     Query, nil, '', '', '', SignerAccessCode);
 end;
 
-function TAssinafyClient.SignAssignmentItems(const DocumentId: string; const AssignmentId: string; const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+function TAssinafyClient.SignAssignmentItems(const DocumentId: string; const AssignmentId: string; const SignerAccessCode: string; Body: TJSONData; Query: TStrings): TAssinafyResponse;
 begin
   if Body = nil then raise EAssinafyInputError.Create('Request body is required');
   Result := Call('POST', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/assignments/' + PathValue(AssignmentId, 'AssignmentId'), aaSigner,
-    nil, Body, '', '', 'application/json', SignerAccessCode);
+    Query, Body, '', '', 'application/json', SignerAccessCode);
 end;
 
 function TAssinafyClient.RejectAssignment(const DocumentId: string; const AssignmentId: string; const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
@@ -722,11 +733,11 @@ begin
     nil, Body, '', '', 'application/json', SignerAccessCode);
 end;
 
-function TAssinafyClient.SignMultipleDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+function TAssinafyClient.SignMultipleDocuments(const SignerAccessCode: string; Body: TJSONData; Query: TStrings): TAssinafyResponse;
 begin
   if Body = nil then raise EAssinafyInputError.Create('Request body is required');
   Result := Call('PUT', '/signers/documents/sign-multiple', aaSigner,
-    nil, Body, '', '', 'application/json', SignerAccessCode);
+    Query, Body, '', '', 'application/json', SignerAccessCode);
 end;
 
 function TAssinafyClient.DeclineMultipleDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
@@ -944,6 +955,13 @@ function TAssinafyClient.ListTemplates(const AAccountId: string; Query: TStrings
 begin
   Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/templates', aaAPI,
     Query, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.MoveTemplateToTeam(const AAccountId: string; const TemplateId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/templates/' + PathValue(TemplateId, 'TemplateId') + '/team', aaAPI,
+    nil, Body, '', '', 'application/json', '');
 end;
 
 function TAssinafyClient.CreateDocumentFromTemplate(const AAccountId: string; const TemplateId: string; Body: TJSONData; const IdempotencyKey: string): TAssinafyResponse;

@@ -31,7 +31,9 @@ DIRECT_CERTIFICATE_NOTE = (
     '`EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.'
 )
 SDK_OPERATION_NOTES = {
-    'GetUser': 'The current user can also be returned as `data.user` alongside `data.accounts`. '
+    'ListAssignments': 'With an API key the SDK adds the configured workspace as `accountId` '
+    'unless the query already specifies it. With OAuth the token selects the workspace.',
+    'GetUser': 'The current user is returned as `data.user` alongside `data.accounts`. '
     "Read `JSONFind(Response.Data, 'user.id')`, falling back to `JSONFind(Response.Data, 'id')` "
     'for the flat user object. Use `ListMyAccounts` for OAuth workspace discovery.',
     'UploadDocument': 'Pass `TeamID` to send a separate `team_id` multipart field. An empty '
@@ -53,6 +55,7 @@ OVERRIDES = {
     'Move everything a team holds': 'MoveTeamContents',
     'Move a document to a team': 'MoveDocumentToTeam',
     'Move an envelope to a team': 'MoveEnvelopeToTeam',
+    'Move a template to a team': 'MoveTemplateToTeam',
     'Remove a team member': 'RemoveTeamMember',
     "List a document's watchers": 'ListDocumentWatchers',
     "Set a document's watchers": 'SetDocumentWatchers',
@@ -282,7 +285,16 @@ def generate_methods(ops):
         variant = ' (workspace credentials)' if op['workspace_of'] else ' (signer credentials)' if op['signer_of'] else ''
         declarations.append(f"    // {op['verb']} {op['path']}{variant}; payloads: docs/API.md#{op['name'].lower()}")
         declarations.append(f"    function {op['name']}{signature(op)}: TAssinafyResponse;")
-        impl = [f"function TAssinafyClient.{op['name']}{signature(op, False)}: TAssinafyResponse;", 'begin']
+        impl = [f"function TAssinafyClient.{op['name']}{signature(op, False)}: TAssinafyResponse;"]
+        account_query = op['name'] == 'ListAssignments'
+        if account_query:
+            impl += ['var Params: TStringList;', 'begin', '  Params := nil;', '  try',
+                     "    if (FAPIKey <> '') and ((Query = nil) or (Query.IndexOfName('accountId') < 0)) then",
+                     '    begin', '      Params := TStringList.Create;',
+                     '      if Query <> nil then Params.Assign(Query);',
+                     "      Params.Values['accountId'] := FAccountID;", '      Query := Params;', '    end;']
+        else:
+            impl.append('begin')
         if op['name'] == 'DownloadCertifiedCopy':
             impl += ['  if PAdES then', '  begin', '    Result := DownloadPAdESCopy(Token);',
                      '    Exit;', '  end;']
@@ -305,13 +317,16 @@ def generate_methods(ops):
         field = "'" + op['file_field'].replace("'", "''") + "'"
         media = "'" + op['media_type'].replace("'", "''") + "'"
         request_media = 'ContentType' if op['custom_media'] else media
-        impl.append(f"  Result := Call('{op['verb']}', {path_expression(op)}, {op['auth']},")
+        indent = '    ' if account_query else '  '
+        impl.append(f"{indent}Result := Call('{op['verb']}', {path_expression(op)}, {op['auth']},")
         extra = ', IdempotencyKey' if op['idempotency'] else ''
         if op['redirect'] or op['team_upload']:
             extra = (extra or ", ''") + (', True' if op['redirect'] else ', False')
         if op['team_upload']:
             extra += ', TeamID'
-        impl.append(f"    {'Query' if op['query'] else 'nil'}, {'Body' if op['body'] else 'nil'}, {'FileName' if op['file'] else chr(39)*2}, {field}, {request_media}, {'SignerAccessCode' if op['signer'] else chr(39)*2}{extra});")
+        impl.append(f"{indent}  {'Query' if op['query'] else 'nil'}, {'Body' if op['body'] else 'nil'}, {'FileName' if op['file'] else chr(39)*2}, {field}, {request_media}, {'SignerAccessCode' if op['signer'] else chr(39)*2}{extra});")
+        if account_query:
+            impl.append('  finally Params.Free; end;')
         impl += ['end;', '']
         implementations.extend(impl)
         args = []
@@ -386,6 +401,8 @@ def example(schema, trail=()):
     if kind == 'object' or 'properties' in schema:
         return {name: example(value, trail) for name, value in schema.get('properties', {}).items()}
     if kind == 'array':
+        if schema.get('items') == [] or schema.get('maxItems') == 0:
+            return []
         return [example(schema.get('items', {}), trail)]
     if kind in ['integer', 'number']:
         return schema.get('minimum', 1)

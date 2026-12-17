@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0] - 2026-12-17
+
+- Add `MoveTemplateToTeam` and document template filters and team inheritance.
+- Accept an optional query on `SignAssignmentItems` and `SignMultipleDocuments` for the signer’s scroll declaration.
+- Use the configured workspace for API-key calls to `ListAssignments` when `accountId` is omitted.
+- Document workspace MFA, dual signing capacities, envelope signer roles and empty response arrays.
+
 ## [0.11.0] - 2026-12-14
 
 - Add `DownloadPAdESCopy(Token)` for a signed PDF and keep `DownloadCertifiedCopy(Token, True)` as an equivalent call.

@@ -87,11 +87,17 @@ finally AssignmentBody.Free; end;
 
 Envie exatamente um canal. A API pode inferi-lo quando omitido. A1/A3 ocorre na página de assinatura da Assinafy; o SDK não inventa nem transporta a cerimônia do dispositivo. `collect` com certificado é rejeitado antes da rede. Templates aceitam certificado somente quando não geram campos de signatário.
 
+Para um contato assinar em duas qualidades, repita o mesmo `id` exatamente duas vezes em `signers`, com valores distintos de `sign_as` e os mesmos métodos, etapa e opção `embedded`. Inclua o mesmo ID nas duas entradas da estimativa para contar o contato uma única vez. Em `collect`, informe a qualidade de cada campo em `entries[].fields[].sign_as`. O contato recebe um convite e assina uma vez. Consulte as duas qualidades com `GetSignerCapacities`.
+
 Antes da verificação, o signatário pode escolher o idioma com `SetSignerLanguage(SignerAccessCode, Body)` e `{"language":"en"}` ou `{"language":"pt-BR"}`. A escolha vale para a página e as próximas mensagens no workspace.
 
 Para `collect`, crie os campos com `CreateField` e posicione os itens após `metadata_ready`. Um campo `choice` aceita de 2 a 20 opções distintas em `choices`. Use `display: "radio"` para botões ou `"menu"` para uma lista. Valide o valor com `ValidateFieldValueAsSigner` e envie em `SignAssignmentItems` o texto exato de uma opção da atribuição original. Um `checkbox` recebe um booleano JSON e exige `true` quando obrigatório. Campos numéricos aceitam números, inclusive zero. Para deixar um item opcional em branco, omita `value` ou envie `null`.
 
-Confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para e-mail e WhatsApp, valide o código recebido com `VerifySignerCode`. `SignAssignmentItems` recebe `[]` para `virtual` e os itens preenchidos para `collect`. `UploadSignatureImage` mantém PNG por padrão e aceita `ContentType = 'image/jpeg'`; a assinatura concluída preserva a imagem daquele momento. O limite do SDK é 25 MiB por imagem.
+Para e-mail e WhatsApp, valide o código com `VerifySignerCode`. Confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para `collect`, salve assinatura e rubrica com `UploadSignatureImage` (`type=signature` e `type=initial`), mesmo sem campo de rubrica. Use PNG ou `ContentType = 'image/jpeg'`, até 25 MiB por imagem. A assinatura concluída preserva a imagem daquele momento.
+
+Para exigir rolagem até o fim, envie `"require_scroll_to_end": true` no JSON de `CreateAssignment` ou `ScheduleAssignment`. Consulte `ViewDocumentToSign` com `expand=require_scroll_to_end`. Se o valor for verdadeiro, habilite a assinatura só depois que o signatário chegar ao fim. Só então envie `Query.Add('scrolled_to_end=true')` na consulta da assinatura. A declaração fica registrada no certificado. Sem ela, a API retorna `400 ScrollToEndRequired`.
+
+Passe a consulta como último argumento de `SignAssignmentItems(DocumentID, AssignmentID, SignerAccessCode, Body, Query)`, com `[]` para `virtual` ou os itens preenchidos para `collect`. Em `SignMultipleDocuments(SignerAccessCode, Body, Query)`, envie `{"document_ids":["id1","id2"]}` apenas para documentos virtuais. A declaração vale para todos os documentos do lote.
 
 ### Verificação biométrica e análise de identidade
 
@@ -122,15 +128,18 @@ Response := ExchangeCode(OAuthClient, Config, Code, PKCE.Verifier);
 ## Equipes e acesso aos documentos
 
 1. Consulte `ListTeams` com `teams:read`. Em planos com equipes, o proprietário pode usar `CreateTeam`, `UpdateTeam`, `AddTeamMembers` e `RemoveTeamMember` com `teams:write`. A visibilidade `team` permite acesso aos membros. Com `sender`, só o remetente e os proprietários veem cada documento.
-2. Para restringir o acesso desde o envio, use `Client.UploadDocument(AccountID, 'contrato.pdf', 'application/pdf', TeamID)`. Em `CreateDocumentFromTemplate`, envie `team_id` no JSON. **Sem equipe, todo o workspace vê o documento.**
+2. Para restringir o acesso desde o envio, use `Client.UploadDocument(AccountID, 'contrato.pdf', 'application/pdf', TeamID)`. Sem equipe, todo o workspace vê o documento.
 3. Use `MoveDocumentToTeam` ou `MoveEnvelopeToTeam` com `{"team_id":"destino"}`. O envelope e seus documentos se movem juntos. Para retirar a equipe, o proprietário envia `{"team_id":null}`.
-4. `MoveTeamContents` move todo o conteúdo. `DeleteTeam` sem destino retorna `409` se a equipe ainda tiver documentos ou envelopes. Para transferi-los ao excluir, use `Query.Add('team_id=destino')`. O valor vazio em `Query.Add('team_id=')` libera o conteúdo para todo o workspace.
+4. Com `templates:write`, use `MoveTemplateToTeam(AccountID, TemplateID, Body)` com `{"team_id":"destino"}`. O criador pode mover o modelo para uma de suas equipes. O proprietário pode escolher qualquer equipe ou removê-la com `null`. Todos os integrantes veem o modelo, inclusive com visibilidade `sender`. A mudança só afeta envios futuros.
+5. `MoveTeamContents` move todo o conteúdo. `DeleteTeam` sem destino retorna `409` se a equipe ainda tiver documentos, envelopes ou modelos. Para transferi-los ao excluir, use `Query.Add('team_id=destino')`. O valor vazio em `Query.Add('team_id=')` libera o conteúdo para todo o workspace.
 
 O proprietário usa uma chave de API existente para consultar ou alterar o alcance das credenciais de um membro com `GetMemberCredentialReach` e `SetMemberCredentialReach`. Essas operações e os dados cadastrais do workspace (`GetAccountIdentity` e `UpdateAccountIdentity`) não estão disponíveis para aplicativos OAuth. Confira os [campos exigidos no primeiro cadastro](docs/API.md#updateaccountidentity).
 
+Em `UpdateAccount`, o proprietário pode exigir dois fatores no login dos membros com `{"require_mfa":true}`. Antes, precisa ativar a proteção na própria conta ou receberá `409 OwnerMfaRequired`. A exigência não afeta chaves de API nem tokens OAuth de terceiros.
+
 ## Envelopes e assinatura incorporada
 
-1. Envie os PDFs e aguarde `metadata_ready`. Monte `documents` com IDs e `signer_ids`, e `signers` com os IDs, métodos de verificação e canais. Envelopes aceitam até 20 documentos e 20 signatários, sem etapas; certificado exige documento virtual com um signatário.
+1. Envie os PDFs e aguarde `metadata_ready`. Monte `documents` com IDs e `signer_ids`, e `signers` com os IDs, métodos de verificação e canais. O `sign_as` de cada signatário vale para todos os documentos dele, inclusive os adicionados depois. Envelopes aceitam até 20 documentos e 20 signatários, sem etapas; certificado exige documento virtual com um signatário.
 2. Chame `EstimateEnvelopeCost` e depois `CreateEnvelope(AccountID, Body, IdempotencyKey)`, com uma chave única por envelope e `max_total_credits` se precisar limitar gastos. A criação envia convites; `200` não garante entrega: confira `notification_history`. `CreateDocumentFromTemplate` também aceita `IdempotencyKey` opcional.
 3. Use `GetEnvelope`, `UpdateEnvelope`, `ListEnvelopeActivities` e `DownloadEnvelopeArtifacts`. Adicionar/remover documentos e cancelar podem notificar destinatários. `DeleteEnvelope` exige documentos encerrados e preserva os documentos individuais.
 4. Para incorporar assinatura, configure origens HTTPS exatas com `AddEmbedOrigin` e envie `embedded: true` no signatário com verificação por e-mail ou WhatsApp. Certificado e biometria não aceitam essa opção. `signing_urls[].url` será nulo. Crie `CreateEmbedSession` e use sua URL privada no iframe; a página da Assinafy faz a troca única do token (`ExchangeEmbedSession`). Preserve a verificação do canal e as origens permitidas; não exponha a API key ao navegador.
@@ -150,9 +159,13 @@ Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco min
 
 ## Contratos, modelos e demais recursos
 
+Use `ListTemplates` com `status=Ready`, `tags` (IDs separados por vírgula, todos obrigatórios) e `sort=-updated_at`. Para cada papel, associe `role_id` a um `id` de signatário ou `email`. Chame `EstimateDocumentFromTemplateCost` e depois `CreateDocumentFromTemplate`. Se o modelo tiver equipe, o documento herda essa equipe. Omita `team_id` ou use a mesma equipe. A estimativa não verifica essa permissão. A criação retorna `uploaded` com `assignment: null`. Acompanhe `GetDocument` ou os eventos `assignment_created` e `document_processing_failed`.
+
 Defina os termos com `SetDocumentContract`. Consulte `GetDocumentContract` antes de renovar e envie o `term` atual em `RenewDocumentContract` para evitar repetir a renovação. Use `ListRelatedDocumentContracts` para acompanhar aditivos e `TerminateDocumentContract` para encerrar o contrato. Veja [exemplos completos e alterações parciais](docs/API.md#setdocumentcontract).
 
-`ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. Para listar agendamentos via OAuth, solicite `documents:read` e `documents:write`. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetSignerCapacities` lê `sign_as`, `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
+Com chave de API, `ListAssignments` envia o workspace configurado quando a consulta omite `accountId`. Com OAuth, o token define o workspace.
+
+`ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. Para listar agendamentos via OAuth, solicite `documents:read` e `documents:write`. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
 
 `CreateAssignment` aceita `copy_receiver_ids`; a criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP; lembretes manuais e o aviso anterior ao prazo continuam ativos. Use `ResetAssignmentExpiration` com `expires_at` em ISO 8601 ou em segundos Unix. Envie `{"expires_at":null}` para remover o prazo. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
 

@@ -249,6 +249,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ],
       "example": "User"
     },
+    "require_mfa": {
+      "description": "Whether the workspace requires two-factor authentication of its members' logins in the dashboard and in Assinafy's own apps (an owner's setting: `PUT /v1/accounts/{accountId}`). API keys and other applications' OAuth tokens are not affected.",
+      "type": "boolean",
+      "example": false
+    },
     "roles": {
       "type": "array",
       "items": {
@@ -282,11 +287,69 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "primary_color": "<string>",
   "secondary_color": "<string>",
   "notification_sender_type": "User",
+  "require_mfa": false,
   "roles": [
     "owner"
   ],
   "is_delete_allowed": true,
   "created_at": "2023-03-03T11:51:34Z"
+}
+```
+
+## UserWithAccounts
+
+```json
+{
+  "description": "The user and the workspaces they belong to, as their login lists them.",
+  "properties": {
+    "user": {
+      "$ref": "#/components/schemas/AuthUser"
+    },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AuthAccount"
+      }
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "user": {
+    "id": "bgjazeo5r9v2lq7l36dx48np",
+    "name": "John Smith",
+    "email": "developer@example.com",
+    "telephone": "17989206641",
+    "government_id": "15774136604",
+    "is_email_verified": false,
+    "has_accepted_terms": true,
+    "language": "en",
+    "is_password_set": true,
+    "is_mfa_enabled": false,
+    "created_at": "2023-03-03T11:51:34Z",
+    "to_be_deleted_at": null
+  },
+  "accounts": [
+    {
+      "resource": "account",
+      "id": "6401df46d6a6b0c692d9ec49",
+      "name": "JS",
+      "primary_color": "<string>",
+      "secondary_color": "<string>",
+      "notification_sender_type": "User",
+      "require_mfa": false,
+      "roles": [
+        "owner"
+      ],
+      "is_delete_allowed": true,
+      "created_at": "2023-03-03T11:51:34Z"
+    }
+  ]
 }
 ```
 
@@ -866,7 +929,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
         "embedded": false
       }
     ]
@@ -950,6 +1013,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         },
         "is_signer_access_closed": {
           "description": "Whether the code is closed.",
+          "type": "boolean",
+          "example": false
+        },
+        "require_scroll_to_end": {
+          "description": "Only on `GET /v1/sign` with `?expand=require_scroll_to_end`, while the code is open: whether the document was sent with `require_scroll_to_end`. When `true`, the page holds the signing action until the signer has scrolled the document to its end, then signs with `?scrolled_to_end=true`.",
           "type": "boolean",
           "example": false
         },
@@ -1101,7 +1169,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "signing_urls": [
       {
         "signer_id": "<string>",
-        "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+        "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
         "embedded": false
       }
     ]
@@ -1139,6 +1207,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "completed": false
   },
   "is_signer_access_closed": false,
+  "require_scroll_to_end": false,
   "certified_copy": {
     "available": false,
     "notification_method": "Email",
@@ -1186,6 +1255,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "Account"
       ],
       "example": "User"
+    },
+    "require_mfa": {
+      "description": "Whether the workspace requires two-factor authentication of its members' logins in the dashboard and in Assinafy's own apps (an owner's setting: `PUT /v1/accounts/{accountId}`). API keys and other applications' OAuth tokens are not affected.",
+      "type": "boolean",
+      "example": false
     },
     "roles": {
       "type": "array",
@@ -1269,6 +1343,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "primary_color": "aabbcc",
   "secondary_color": "112233",
   "notification_sender_type": "User",
+  "require_mfa": false,
   "roles": [
     "owner"
   ],
@@ -1388,7 +1463,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "description": "A team of a workspace, for workspaces whose plan includes Teams (others answer creating or changing a team, adding members, and a `team_id` sent, `403` with code `PlanRestricted`; a workspace that loses the feature keeps its teams, still read, unwound and enforced). Its documents and envelopes are seen by its members, or only by their sender, as `visibility` says; owners see every team's.",
+  "description": "A team of a workspace, for workspaces whose plan includes Teams (others answer creating or changing a team, adding members, and a `team_id` sent, `403` with code `PlanRestricted`; a workspace that loses the feature keeps its teams, still read, unwound and enforced). Its documents and envelopes are seen by its members, or only by their sender, as `visibility` says; its templates by all its members, whatever `visibility` says; owners see every team's.",
   "properties": {
     "resource": {
       "description": "Present in single-resource responses.",
@@ -1549,11 +1624,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "integer"
     },
     "templates_count": {
-      "description": "Only when `expand` asks for it: how many templates carry the tag.",
+      "description": "Only when `expand` asks for it: how many templates carry the tag, of those the member sees (in a workspace with teams, a template filed under a team counts only for its members, the member who created it, owners and credentials that see every team).",
       "type": "integer"
     },
     "default_for_templates_count": {
-      "description": "Only when `expand` asks for it: how many templates give the tag to the documents they create.",
+      "description": "Only when `expand` asks for it: how many templates give the tag to the documents they create, of those the member sees, as `templates_count` counts them.",
       "type": "integer"
     }
   },
@@ -1889,7 +1964,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "signing_urls": [
         {
           "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
           "embedded": false
         }
       ]
@@ -2336,7 +2411,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "string",
         "null"
       ],
-      "example": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com"
+      "example": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com"
     },
     "embedded": {
       "description": "Whether the signer was marked `embedded` when the assignment was created.",
@@ -2353,7 +2428,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 ```json
 {
   "signer_id": "<string>",
-  "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+  "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
   "embedded": false
 }
 ```
@@ -2818,7 +2893,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "signing_urls": [
     {
       "signer_id": "<string>",
-      "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+      "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
       "embedded": false
     }
   ]
@@ -2914,6 +2989,40 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
             "description": "As on an assignment: the signer signs inside your app, through an embed session, on every document of the envelope, the ones added later too. Their `signing_urls` entry has no link (`url` is `null`). An embed session minted on any of their documents still waiting for them lists the documents of the envelope they still have to sign, and the code their invitation carries verifies them there.",
             "type": "boolean",
             "default": false
+          },
+          "sign_as": {
+            "description": "As on an assignment: the capacity the signer signs in, here on every document of the envelope they are on, the ones added later too. `Sign`, plain signing, when left out or `null`; any other value prints on their row of each document's certificate page and is read back per document with **Get signer capacities**. Matched exactly; anything else answers `400` naming `signers[i].sign_as`. The estimate checks it and prices nothing for it.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "Sign",
+              "Approve",
+              "Acknowledge",
+              "Party",
+              "Witness",
+              "Intervening",
+              "Receipt",
+              "IssuerEndorserGuarantor",
+              "IssuerEndorserGuarantorSurety",
+              "Surety",
+              "PartySurety",
+              "JointDebtor",
+              "PartyJointDebtor",
+              "ContractingParty",
+              "ContractedParty",
+              "Landlord",
+              "Tenant",
+              "Buyer",
+              "Seller",
+              "AttorneyInFact",
+              "LegalRepresentative",
+              "Employer",
+              "Employee",
+              null
+            ],
+            "example": "Witness"
           }
         },
         "type": "object"
@@ -2950,7 +3059,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "notification_methods": [
         "Email"
       ],
-      "embedded": false
+      "embedded": false,
+      "sign_as": "Witness"
     }
   ],
   "documents": [
@@ -3346,7 +3456,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "signing_urls": [
     {
       "signer_id": "<string>",
-      "url": "https://app.assinafy.com.br/sign/doc1?email=joe%40example.com",
+      "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
       "embedded": false
     }
   ],
@@ -3741,6 +3851,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "string",
       "example": "fa88b732db84d01427d4cdd1092"
     },
+    "team_id": {
+      "description": "The team the template is filed under, all of whose members see it whatever the team's visibility (a `sender` team limits only its documents and envelopes), and under which the documents sent from it go; `null` when everyone in the workspace sees it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": null
+    },
     "name": {
       "type": "string",
       "example": "template.pdf"
@@ -3760,9 +3878,17 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ]
     },
     "status": {
-      "description": "One of uploading, uploaded, processing, ready, failed.",
+      "description": "As the list's `status` filter takes it: `Uploading` and `Uploaded` while the file is stored, `Processing` while its pages are read, then `Ready`, or `Failed`.",
       "type": "string",
-      "example": "ready"
+      "enum": [
+        "New",
+        "Uploading",
+        "Uploaded",
+        "Processing",
+        "Ready",
+        "Failed"
+      ],
+      "example": "Ready"
     },
     "pages": {
       "type": "array",
@@ -3785,6 +3911,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
           },
           "name": {
             "type": "string"
+          },
+          "color": {
+            "description": "6-char hex without leading #.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "ff8800"
           }
         },
         "type": "object"
@@ -3800,6 +3934,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
           },
           "name": {
             "type": "string"
+          },
+          "color": {
+            "description": "6-char hex without leading #.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "ff8800"
           }
         },
         "type": "object"
@@ -3807,11 +3949,13 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     },
     "created_at": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "example": "2026-05-14T12:00:00Z"
     },
     "updated_at": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "example": "2026-05-14T12:00:00Z"
     }
   },
   "type": "object"
@@ -3824,10 +3968,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 {
   "resource": "template",
   "id": "fa88b732db84d01427d4cdd1092",
+  "team_id": null,
   "name": "template.pdf",
   "document_name": "<string>",
   "message": "<string>",
-  "status": "ready",
+  "status": "Ready",
   "pages": [
     {
       "id": "<string>",
@@ -3860,17 +4005,19 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "tags": [
     {
       "id": "<string>",
-      "name": "<string>"
+      "name": "<string>",
+      "color": "ff8800"
     }
   ],
   "default_document_tags": [
     {
       "id": "<string>",
-      "name": "<string>"
+      "name": "<string>",
+      "color": "ff8800"
     }
   ],
-  "created_at": "2030-01-01T12:00:00Z",
-  "updated_at": "2030-01-01T12:00:00Z"
+  "created_at": "2026-05-14T12:00:00Z",
+  "updated_at": "2026-05-14T12:00:00Z"
 }
 ```
 
@@ -5346,6 +5493,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "primary_color": "<string>",
       "secondary_color": "<string>",
       "notification_sender_type": "User",
+      "require_mfa": false,
       "roles": [
         "owner"
       ],

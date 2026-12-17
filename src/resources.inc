@@ -221,11 +221,11 @@
     // GET /v1/sign; payloads: docs/API.md#viewdocumenttosign
     function ViewDocumentToSign(const SignerAccessCode: string; Query: TStrings = nil): TAssinafyResponse;
     // POST /v1/documents/{documentId}/assignments/{assignmentId}; payloads: docs/API.md#signassignmentitems
-    function SignAssignmentItems(const DocumentId: string; const AssignmentId: string; const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+    function SignAssignmentItems(const DocumentId: string; const AssignmentId: string; const SignerAccessCode: string; Body: TJSONData; Query: TStrings = nil): TAssinafyResponse;
     // PUT /v1/documents/{documentId}/assignments/{assignmentId}/reject; payloads: docs/API.md#rejectassignment
     function RejectAssignment(const DocumentId: string; const AssignmentId: string; const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
     // PUT /v1/signers/documents/sign-multiple; payloads: docs/API.md#signmultipledocuments
-    function SignMultipleDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+    function SignMultipleDocuments(const SignerAccessCode: string; Body: TJSONData; Query: TStrings = nil): TAssinafyResponse;
     // PUT /v1/signers/documents/decline-multiple; payloads: docs/API.md#declinemultipledocuments
     function DeclineMultipleDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
     // POST /v1/verify; payloads: docs/API.md#verifysignercode
@@ -292,6 +292,8 @@
     function SetMemberCredentialReach(const AAccountId: string; const UserId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/templates; payloads: docs/API.md#listtemplates
     function ListTemplates(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/templates/{templateId}/team; payloads: docs/API.md#movetemplatetoteam
+    function MoveTemplateToTeam(const AAccountId: string; const TemplateId: string; Body: TJSONData): TAssinafyResponse;
     // POST /v1/accounts/{accountId}/templates/{templateId}/documents; payloads: docs/API.md#createdocumentfromtemplate
     function CreateDocumentFromTemplate(const AAccountId: string; const TemplateId: string; Body: TJSONData; const IdempotencyKey: string = ''): TAssinafyResponse;
     // POST /v1/accounts/{accountId}/templates/{templateId}/documents/estimate-cost; payloads: docs/API.md#estimatedocumentfromtemplatecost

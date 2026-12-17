@@ -37,6 +37,7 @@ def workspace_flow():
     renamed = original | {'name': 'Legal BR'}
     added = renamed | {'member_ids': ['member']}
     reach = {'api_key': False, 'oauth_grants': [{'id': 'grant', 'workspace_wide': False}]}
+    yield 'PUT', account, {'require_mfa': True}, {'id': 'account', 'require_mfa': True}
     yield 'GET', identity, None, {'name': 'Example', 'address': {'line1': None}}
     yield 'PUT', identity, {'name': 'Example BR'}, {'name': 'Example BR'}
     yield 'POST', teams, {'name': 'Legal', 'visibility': 'sender'}, original
@@ -46,10 +47,15 @@ def workspace_flow():
     yield 'GET', credentials, None, reach
     yield 'PUT', credentials, {'api_key': False, 'oauth_grants': {'grant': False}}, reach
     yield 'PUT', '/v1/documents/document/team', {'team_id': 'legal'}, {'team_id': 'legal'}
+    templates = account + '/templates'
+    template = {'id': 'template', 'status': 'Ready', 'team_id': 'legal'}
+    yield 'PUT', templates + '/template/team', {'team_id': 'legal'}, template
+    yield 'GET', templates + '?status=Ready%2CFailed&tags=a%2Cb&sort=-updated_at', None, [template]
+    yield 'PUT', templates + '/template/team', {'team_id': None}, template | {'team_id': None}
     yield 'PUT', account + '/envelopes/envelope/team', {'team_id': None}, {'team_id': None}
     yield 'DELETE', team + '/members/member', None, renamed
     yield 'DELETE', team, None, None
-    yield 'PUT', team + '/move', {'team_id': None}, {'documents': 1, 'envelopes': 0}
+    yield 'PUT', team + '/move', {'team_id': None}, {'documents': 1, 'envelopes': 0, 'templates': 0}
     yield 'DELETE', team + '?team_id=', None, {'deleted': True}
     yield 'GET', teams, None, []
     contract = account + '/documents/document/contract'
@@ -189,12 +195,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == 'POST':
                 sent = json.loads(raw)
                 check(sent['send_at'] == data['send_at'], 'Schedule timestamp preserved')
-                check(sent['signers'][0]['id'] == 'signer', 'Scheduled signer mapping')
+                check(sent['signers'] == [{'id': 'signer', 'sign_as': 'Witness'}], 'Scheduled signer mapping')
                 if path.startswith('/v1/accounts/'):
                     check(sent['documents'][0]['id'] == 'document', 'Scheduled envelope documents')
                     data['type'] = 'envelope'
                 else:
-                    check(sent['expires_at'] is None and sent['signers'][0]['sign_as'] == 'Witness', 'Assignment null and capacity preserved')
+                    check(sent['expires_at'] is None and sent['require_scroll_to_end'] is True, 'Scheduled signing options')
             elif path.endswith('/cancel') or path.endswith('/send'):
                 check(self.command == 'PUT' and not raw, 'Schedule action has no body')
                 data['status'] = 'cancelled' if path.endswith('/cancel') else 'sent'
@@ -251,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
                 sent = json.loads(raw)
                 check(sent == self.server.estimate, 'Create the estimated envelope')
                 check(sent['documents'][0]['signer_ids'] == ['signer'], 'Envelope signer mapping')
-                check(sent['signers'] == [{'id': 'signer', 'embedded': True, 'verification_method': 'Email',
+                check(sent['signers'] == [{'id': 'signer', 'embedded': True, 'sign_as': 'Witness', 'verification_method': 'Email',
                                            'notification_methods': ['Email']}], 'Embedded signer and channel')
                 check(sent['max_total_credits'] == 1.5, 'Credit ceiling preserved')
             elif path.endswith('/download/bundle'):
@@ -290,14 +296,27 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 check(not raw, 'Empty opt-out request')
                 data = []
-        if path in {'/v1/accounts/account/fields/plan/validate', '/v1/documents/document/assignments/assignment'}:
-            check(self.command == 'POST' and not data['key'] and not data['authorization'], 'Signer-only fields')
-            check(parse_qs(urlsplit(self.path).query) == {'signer-access-code': ['embedded-code']}, 'Field signer')
-            sent = json.loads(raw)
-            if path.endswith('/validate'):
-                check(sent == {'value': 'Anual'}, 'Choice text')
+        if path in {'/v1/accounts/account/fields/plan/validate', '/v1/documents/document/assignments/assignment',
+                    '/v1/sign', '/v1/signers/documents/sign-multiple'}:
+            check(not data['key'] and not data['authorization'], 'Signer-only fields')
+            query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+            check(query.pop('signer-access-code') == ['embedded-code'], 'Field signer')
+            if path == '/v1/sign':
+                check(self.command == 'GET' and query == {'expand': ['require_scroll_to_end']}, 'Scroll expansion')
+                data = {'require_scroll_to_end': True}
+            elif path.endswith('/validate'):
+                check(self.command == 'POST' and not query and json.loads(raw) == {'value': 'Anual'}, 'Choice text')
                 data = {'type': 'choice', 'success': True, 'error_message': ''}
+            elif not query:
+                self.respond(400, b'{"status":400,"code":"ScrollToEndRequired","message":"Scroll to the end."}')
+                return
+            elif path.endswith('/sign-multiple'):
+                check(self.command == 'PUT' and query == {'scrolled_to_end': ['true']}, 'Batch scroll declaration')
+                check(json.loads(raw) == {'document_ids': ['first', 'second']}, 'Batch document order')
+                data = []
             else:
+                check(self.command == 'POST' and query == {'scrolled_to_end': ['true']}, 'Scroll declaration')
+                sent = json.loads(raw)
                 check([item['fieldId'] for item in sent] == ['plan', 'agree', 'count', 'note', 'extra'], 'Field order')
                 check(sent[0]['value'] == 'Anual' and sent[1]['value'] is True, 'Choice and checkbox')
                 check(type(sent[2]['value']) is int and sent[2]['value'] == 0, 'Numeric zero')
@@ -307,14 +326,32 @@ class Handler(BaseHTTPRequestHandler):
             sent = json.loads(raw)
             check(self.command == 'POST' and data['authorization'] == 'Bearer test-bearer', 'Assignment workspace credentials')
             check(sent['copy_receiver_ids'] == ['receiver'] and sent['reminder'] == 'weekly', 'Assignment reminder fields')
+            check(sent['require_scroll_to_end'] is True, 'Scroll option is a boolean')
+            check(sent['signers'] == [{'id': 'signer', 'sign_as': 'LegalRepresentative'},
+                                      {'id': 'signer', 'sign_as': 'AttorneyInFact'}], 'Two capacities for one contact')
             data = {'id': 'assignment', 'reminder': sent['reminder']}
         if path == '/v1/documents/unassigned':
             check(self.command == 'DELETE' and data['authorization'] == 'Bearer test-bearer', 'Conditional document deletion')
             check(parse_qs(urlsplit(self.path).query) == {'unassigned_only': ['true']}, 'Conditional document deletion query')
             data = []
-        if path == '/v1/accounts/account/templates/template/documents':
-            check(data['idempotency_key'] == 'template-key', 'Template idempotency header')
-            check(json.loads(raw) == {'name': 'template document', 'team_id': 'legal'}, 'Template JSON body')
+        if path.startswith('/v1/accounts/account/templates/template/'):
+            check(data['authorization'] == 'Bearer test-bearer' and not data['key'], 'Template workspace credentials')
+            sent = json.loads(raw)
+            if path.endswith('/team'):
+                check(self.command == 'PUT' and sent == {'team_id': 'sales'}, 'Move template')
+                self.server.template_team = sent['team_id']
+                data = {'id': 'template', 'team_id': self.server.template_team}
+            else:
+                check(self.command == 'POST' and path.endswith('/documents'), 'Create from template')
+                team = self.server.template_team
+                if sent.get('team_id', team) != team:
+                    check(data['idempotency_key'] == 'other-key', 'Separate template creation key')
+                    self.respond(400, b'{"status":400,"message":"Invalid team_id"}')
+                    return
+                check(data['idempotency_key'] == 'template-key', 'Template idempotency header')
+                check(sent == {'name': 'template document', 'signers': [{'role_id': 'role', 'id': 'signer'}]},
+                      'Template JSON body')
+                data = {'status': 'uploaded', 'assignment': None, 'team_id': team}
         if path == '/v1/signers/downloads/' + 'c' * 64 + '/pades':
             self.respond(404, b"""{"status":404,"data":null,"message":"Artifact 'pades' does not exist."}""")
             return

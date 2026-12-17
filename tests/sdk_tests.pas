@@ -351,6 +351,18 @@ begin
       Response.Free;
       Check(Fake.LastAuth = 'key', 'Workspace method uses API key');
     end;
+    KeyClient.ListAssignments.Free;
+    Check(Fake.LastURL = AssinafySandboxURL + '/assignments?accountId=account', 'API key assignment workspace');
+    TestQuery.Clear;
+    TestQuery.Add('page=2');
+    KeyClient.ListAssignments(TestQuery).Free;
+    Check((TestQuery.Count = 1) and (Fake.LastURL = AssinafySandboxURL + '/assignments?page=2&accountId=account'),
+      'Assignment default preserves caller filters');
+    TestQuery.Add('accountId=other');
+    KeyClient.ListAssignments(TestQuery).Free;
+    Check(Fake.LastURL = AssinafySandboxURL + '/assignments?page=2&accountId=other', 'Explicit assignment workspace');
+    Client.ListAssignments.Free;
+    Check(Fake.LastURL = AssinafySandboxURL + '/assignments', 'OAuth token selects assignment workspace');
     PriorCalls := Fake.Calls;
     try
       Response := KeyClient.GetOAuthUserInfo;
