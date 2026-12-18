@@ -25,7 +25,13 @@ Methods are generated from the bundled [OpenAPI contract](openapi.json). Request
 
 `CreateEnvelope(AccountID, Body, IdempotencyKey = '')` and `CreateDocumentFromTemplate(AccountID, TemplateID, Body, IdempotencyKey = '')` send a nonempty key in the `Idempotency-Key` header, without changing the JSON payload. The server scopes envelope keys to a workspace and template-document keys to a template. Save a key before sending and reuse it only for the same intended creation. The SDK never retries automatically. A blank default omits the header; CR/LF/NUL injection is rejected before transport. Full replay, conflict, deletion and charging rules are in the [API reference](API.md#createenvelope).
 
-`DownloadCertifiedCopy(Token, PAdES = False)` downloads the certified PDF through its public link token. For a PAdES PDF call [`DownloadPAdESCopy(Token)`](API.md#downloadpadescopy) or pass `True` as the second argument to `DownloadCertifiedCopy`. Both downloads take the 64-character lowercase hexadecimal link token as a single path segment and omit workspace credentials. A missing PAdES artifact returns the server's `404`. Expired links return `302` with `Location`, without following the redirect.
+`DownloadCertifiedCopy(Token, PAdES = False)` downloads the certified PDF through its public link token. For a PAdES PDF call [`DownloadPAdESCopy(Token)`](API.md#downloadpadescopy) or pass `True` as the second argument to `DownloadCertifiedCopy`. Both downloads take the 64-character lowercase hexadecimal link token as a single path segment and omit workspace credentials. A missing PAdES artifact returns the server's `404`. Erasure under the workspace retention policy returns `410` for either format. Expired links return `302` with `Location`, without following the redirect.
+
+## Document retention
+
+The six [retention operations](API.md#getdocumentretentionperiod) require owner access and have no OAuth application grant. Read the workspace period with `GetDocumentRetentionPeriod(AccountID)`. Pass a caller-owned `JSONObj(['period', 'P12M'])` to `SetDocumentRetentionPeriod(AccountID, Body)` for one year. To disable future hiding, send `JSONObj(['period', nil])`. Omitting the field is invalid. Disabling the period leaves already hidden files scheduled for erasure.
+
+`GetDocumentRetention(DocumentID)` returns `data.deletes_on` (a date or JSON null) and `data.kept` (boolean). `KeepDocument(DocumentID)` cancels an announced hiding. `ListHiddenDocuments(AccountID, Query)` returns an array with `id`, nullable `name`, `hidden_on` and `erases_on`. Read pagination from `Response.Header('X-Pagination-Page-Count')`. `RestoreHiddenDocument(AccountID, DocumentID)` restores and keeps the document. Both keep and restore take no request body. A manual deletion cannot be restored here (`404`), and erasure in progress cannot be reversed (`410`).
 
 ## Identity verification resources
 

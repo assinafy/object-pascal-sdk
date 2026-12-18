@@ -136,6 +136,59 @@ begin
   finally Body.Free; end;
 end;
 
+procedure TestRetention(Client: TAssinafyClient);
+var
+  Response: TAssinafyResponse;
+  Body: TJSONObject;
+  Query: TStringList;
+  DocumentID: string;
+begin
+  Body := JSONObj(['period', 'P6M']);
+  try Client.SetDocumentRetentionPeriod('', Body).Free; finally Body.Free; end;
+  Response := Client.GetDocumentRetentionPeriod('');
+  try Check(JSONString(JSONFind(Response.Data, 'period')) = 'P6M', 'Workspace retention period');
+  finally Response.Free; end;
+  Response := Client.GetDocumentRetention('document');
+  try
+    Check(not JSONBoolean(JSONFind(Response.Data, 'kept')) and
+      (JSONString(JSONFind(Response.Data, 'deletes_on')) = '2027-01-08'), 'Pending retention');
+  finally Response.Free; end;
+  Client.KeepDocument('document').Free;
+  Response := Client.GetDocumentRetention('document');
+  try
+    Check(JSONBoolean(JSONFind(Response.Data, 'kept')) and
+      (JSONKind(JSONFind(Response.Data, 'deletes_on')) = jtNull), 'Keep cancels hiding');
+  finally Response.Free; end;
+  Body := JSONObj(['period', nil]);
+  try
+    Response := Client.SetDocumentRetentionPeriod('', Body);
+    try Check(JSONKind(JSONFind(Response.Data, 'period')) = jtNull, 'Disable retention');
+    finally Response.Free; end;
+  finally Body.Free; end;
+  Query := TStringList.Create;
+  try
+    Query.Add('page=1');
+    Query.Add('per-page=10');
+    Response := Client.ListHiddenDocuments('', Query);
+    try DocumentID := JSONString(JSONFind(TJSONArray(Response.Data).Items[0], 'id'));
+    finally Response.Free; end;
+  finally Query.Free; end;
+  Response := Client.RestoreHiddenDocument('', DocumentID);
+  try Check(JSONBoolean(JSONFind(Response.Data, 'kept')), 'Restored document is kept');
+  finally Response.Free; end;
+  Response := Client.ListHiddenDocuments('');
+  try Check(TJSONArray(Response.Data).Count = 0, 'No hidden document after restore');
+  finally Response.Free; end;
+  try
+    Client.RestoreHiddenDocument('', 'erased').Free;
+    raise Exception.Create('Erased document restored');
+  except
+    on E: EAssinafyAPIError do
+      Check((E.StatusCode = 410) and (E.ErrorCode = '') and
+        (Pos('Document erased', E.ResponseBody) > 0), 'Erasure response retained');
+  end;
+end;
+
 procedure TestSigningFields(Client: TAssinafyClient; const FieldID, Code: string);
 var
   Response: TAssinafyResponse;
@@ -207,6 +260,20 @@ begin
   Query := TStringList.Create;
   try
     TestWorkspace(Client, FieldID);
+    TestRetention(Client);
+    Query.Add('expand=awaiting_certification');
+    Response := Client.SearchDocuments('', Query);
+    try Check(JSONBoolean(JSONFind(TJSONArray(Response.Data).Items[0], 'awaiting_certification')),
+      'Certification waiting after signing');
+    finally Response.Free; Query.Clear; end;
+    FlowBody := JSONObj(['PlanLimitNear', False, 'PlanLimitReached', True]);
+    try
+      Response := Client.UpdateMyNotificationPreferences(FlowBody);
+      try Check((TJSONObject(Response.Data).Count = 15) and
+        not JSONBoolean(JSONFind(Response.Data, 'PlanLimitNear')) and
+        JSONBoolean(JSONFind(Response.Data, 'PlanLimitReached')), 'Plan email preferences');
+      finally Response.Free; end;
+    finally FlowBody.Free; end;
     Response := Client.GetAccount('');
     try
       Check(JSONString(JSONFind(Response.Data, 'key')) = 'test-key', 'API key reaches HTTP server');

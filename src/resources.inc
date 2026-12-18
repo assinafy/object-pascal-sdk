@@ -82,6 +82,18 @@
     function VerifyASignedDocument(const DocumentSignatureHash: string): TAssinafyResponse;
     // PUT /v1/documents/{documentId}/team; payloads: docs/API.md#movedocumenttoteam
     function MoveDocumentToTeam(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+    // GET /v1/accounts/{accountId}/document-retention; payloads: docs/API.md#getdocumentretentionperiod
+    function GetDocumentRetentionPeriod(const AAccountId: string): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/document-retention; payloads: docs/API.md#setdocumentretentionperiod
+    function SetDocumentRetentionPeriod(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+    // GET /v1/documents/{documentId}/retention; payloads: docs/API.md#getdocumentretention
+    function GetDocumentRetention(const DocumentId: string): TAssinafyResponse;
+    // PUT /v1/documents/{documentId}/retention/keep; payloads: docs/API.md#keepdocument
+    function KeepDocument(const DocumentId: string): TAssinafyResponse;
+    // GET /v1/accounts/{accountId}/document-retention/hidden; payloads: docs/API.md#listhiddendocuments
+    function ListHiddenDocuments(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
+    // PUT /v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore; payloads: docs/API.md#restorehiddendocument
+    function RestoreHiddenDocument(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/documents/{documentId}/tags; payloads: docs/API.md#listdocumenttags
     function ListDocumentTags(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
     // PUT /v1/accounts/{accountId}/documents/{documentId}/tags; payloads: docs/API.md#replacedocumenttags

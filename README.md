@@ -99,6 +99,8 @@ Para exigir rolagem até o fim, envie `"require_scroll_to_end": true` no JSON de
 
 Passe a consulta como último argumento de `SignAssignmentItems(DocumentID, AssignmentID, SignerAccessCode, Body, Query)`, com `[]` para `virtual` ou os itens preenchidos para `collect`. Em `SignMultipleDocuments(SignerAccessCode, Body, Query)`, envie `{"document_ids":["id1","id2"]}` apenas para documentos virtuais. A declaração vale para todos os documentos do lote.
 
+Com o código do signatário, consulte `ListSignerDocuments` e confira `is_readable` antes de abrir o documento. Esse campo indica se a verificação permite a leitura. Durante a análise biométrica, `true` não significa aprovação. Para identificar documentos já assinados por todos que ainda aparecem como `pending_signature`, chame `SearchDocuments` com `expand=awaiting_certification` e leia o booleano de mesmo nome.
+
 ### Verificação biométrica e análise de identidade
 
 `GetIdentityVerificationStatus` e `StartIdentityVerification` recebem apenas o código do signatário. Inicie com `{"consent":true}` somente após consentimento; siga `can_start`, preserve a URL inteira com fragmento e reinicie apenas sessões `Expired`. `InReview` permite assinatura enquanto a certificação aguarda e `pending_identity_review` não é falha terminal.
@@ -145,6 +147,19 @@ Em `UpdateAccount`, o proprietário pode exigir dois fatores no login dos membro
 4. Para incorporar assinatura, configure origens HTTPS exatas com `AddEmbedOrigin` e envie `embedded: true` no signatário com verificação por e-mail ou WhatsApp. Certificado e biometria não aceitam essa opção. `signing_urls[].url` será nulo. Crie `CreateEmbedSession` e use sua URL privada no iframe; a página da Assinafy faz a troca única do token (`ExchangeEmbedSession`). Preserve a verificação do canal e as origens permitidas; não exponha a API key ao navegador.
 
 `GetNotificationPolicy`/`UpdateNotificationPolicy` configuram avisos do workspace; `GetPushPreferences`/`UpdatePushPreferences` tratam preferências push. `SendCertifiedCopy` e `ResendCertifiedCopy` enviam novas cópias ao destinatário. Use `DownloadCertifiedCopy(Token)` para o PDF certificado e `DownloadPAdESCopy(Token)` para a versão PAdES. A chamada `DownloadCertifiedCopy(Token, True)` continua válida. Passe somente o token privado do link, com 64 caracteres hexadecimais minúsculos. Se o documento não tiver PAdES, a API retorna `404`. Em caso de `302`, leia `Response.Header('Location')`. O SDK não segue o redirecionamento. Contratos completos e restrições OAuth estão em [docs/API.md](docs/API.md).
+
+Use `GetMyNotificationPreferences` para ler os 15 avisos por e-mail. Em `UpdateMyNotificationPreferences`, envie apenas as alterações, como `{"PlanLimitNear":false,"PlanLimitReached":true}`. A preferência vale para o usuário em todos os workspaces. Esses dois avisos tratam do limite mensal do plano gratuito.
+
+## Retenção de documentos
+
+O proprietário usa a chave de API do workspace. Aplicações OAuth não têm acesso a essas operações.
+
+1. Leia `GetDocumentRetentionPeriod(AccountID)`. Em planos elegíveis, `SetDocumentRetentionPeriod` aceita `{"period":"P6M"}` ou os períodos `P3M`, `P12M`, `P24M` e `P60M`. A regra também afeta documentos já encerrados. O proprietário recebe um aviso pelo menos sete dias antes da ocultação.
+2. Consulte `GetDocumentRetention(DocumentID)` para ler `deletes_on` e `kept`. Use `KeepDocument(DocumentID)` para cancelar a ocultação anunciada e preservar o documento.
+3. Liste os ocultos com `ListHiddenDocuments(AccountID, Query)` e confira `erases_on`. **Desativar a regra com `{"period":null}` não salva documentos já ocultos.** Use `RestoreHiddenDocument(AccountID, DocumentID)` antes do início da eliminação, prevista para 30 dias após a ocultação. O documento volta à equipe e fica protegido.
+4. Se a eliminação já começou, a restauração retorna `410`. Depois da eliminação, os arquivos deixam de estar disponíveis. A verificação por hash mantém o registro e informa `erased_at`.
+
+Consulte as [regras de retenção](docs/API.md#setdocumentretentionperiod) para as exceções de contratos, envelopes, certificação, análise de identidade e suspensão do plano.
 
 ## Webhooks assinados
 

@@ -57,7 +57,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "code": {
       "description": "On the refusals a client can act on: see Reading a refusal, and the route's own description.",
       "type": "string",
-      "example": "PlanRestricted"
+      "example": "PlanRestricted",
+      "x-only_where_declared": true
     },
     "errors": {
       "description": "On a `400` about a field (a model's validation, a missing or an unknown field): one entry per field in error, or one with `field` `null` about the request as a whole; `message` stays the first entry's. See Reading a refusal.",
@@ -89,7 +90,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
           }
         },
         "type": "object"
-      }
+      },
+      "x-only_where_declared": true
     }
   },
   "type": "object"
@@ -102,15 +104,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 {
   "status": 400,
   "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -775,6 +769,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "$ref": "#/components/schemas/DocumentPage"
       }
     },
+    "awaiting_certification": {
+      "description": "Only on `GET /v1/accounts/{accountId}/documents/search?expand=awaiting_certification`, not in other document lists or webhooks: whether everyone has signed and the document only waits to be certificated. Its `status` is still `pending_signature` then, and becomes `certificating` when the certification starts.",
+      "type": "boolean",
+      "example": false
+    },
     "envelope_id": {
       "description": "Only on `GET /v1/documents/{documentId}?expand=envelope_id` read by the workspace, not in document lists or webhooks, so their payloads keep their shape: the envelope this document is in, or `null` for a document sent on its own, taken out of its envelope, or whose envelope was deleted.",
       "type": [
@@ -943,6 +942,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
     }
   ],
+  "awaiting_certification": false,
   "envelope_id": null,
   "envelope": {
     "id": "fe1c140cb49b79f940aab95fddd",
@@ -958,7 +958,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "description": "The document as its signer reads it with the access code: the document with `current_signer`, `is_signer_access_closed` and `certified_copy`. Once the code is closed, only `id`, `name`, `status` and these three, and `envelope` when asked for.",
+  "description": "The document as its signer reads it with the access code: the document with `current_signer`, `is_signer_access_closed` and `certified_copy`. Once the code is closed, only `id`, `name`, `status` and these three, and `envelope` when asked for. A document its workspace's retention period erased reads with an empty `name`.",
   "required": [
     "id",
     "name",
@@ -1030,6 +1030,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
           ],
           "properties": {
             "available": {
+              "description": "Whether it can be asked for; never once its workspace's retention period erases the document.",
               "type": "boolean",
               "example": false
             },
@@ -1183,6 +1184,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
     }
   ],
+  "awaiting_certification": false,
   "envelope_id": null,
   "envelope": {
     "id": "fe1c140cb49b79f940aab95fddd",
@@ -1978,6 +1980,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
+    "awaiting_certification": false,
     "envelope_id": null,
     "envelope": {
       "id": "fe1c140cb49b79f940aab95fddd",
@@ -5223,9 +5226,18 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": true
     },
     "message": {
-      "description": "Reason when not valid.",
+      "description": "Reason when not valid; for a document its workspace's retention erased, that it is authentic, when it was signed and when it was erased.",
       "type": "string",
       "example": ""
+    },
+    "erased_at": {
+      "description": "When the workspace's retention period erased the document: its files, names and signers are gone, and only its hashes and dates remain. `null` otherwise.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "example": null
     }
   },
   "type": "object"
@@ -5247,7 +5259,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "certificated_at": "2023-01-27T19:27:45Z",
   "verified_at": "2023-01-27T19:27:46Z",
   "is_valid": true,
-  "message": ""
+  "message": "",
+  "erased_at": null
 }
 ```
 
@@ -5938,7 +5951,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "description": "Owner-facing document notifications, keyed by notification type. `true` means the e-mail is sent.",
+  "description": "Owner-facing e-mails, keyed by notification type: about documents, and about the plan of the workspaces the user owns. `true` means the e-mail is sent.",
   "properties": {
     "DocumentCompleted": {
       "description": "Every signer has signed and the document is certified.",
@@ -6004,6 +6017,16 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "description": "A tracked contract was auto-renewed into its next term.",
       "type": "boolean",
       "example": true
+    },
+    "PlanLimitNear": {
+      "description": "A Free workspace the user owns used most of its month's documents. Sent once a month, by its sends, to each of its owners.",
+      "type": "boolean",
+      "example": true
+    },
+    "PlanLimitReached": {
+      "description": "A Free workspace the user owns spent its month's last document. Sent once a month, by its sends, to each of its owners.",
+      "type": "boolean",
+      "example": true
     }
   },
   "type": "object"
@@ -6026,7 +6049,9 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "ContractRenewalNotice": true,
   "ContractExpiring": true,
   "ContractExpired": true,
-  "ContractRenewed": true
+  "ContractRenewed": true,
+  "PlanLimitNear": true,
+  "PlanLimitReached": true
 }
 ```
 
@@ -6034,7 +6059,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "description": "Every e-mail and push alert, keyed by notification type. `false` means the workspace never sends it. New keys may be added.",
+  "description": "Every e-mail and push alert, keyed by notification type, but the plan's usage notices (`PlanLimitNear`, `PlanLimitReached`), which each owner switches for themselves (Get my notification preferences). `false` means the workspace never sends it. New keys may be added.",
   "properties": {
     "DocumentCompleted": {
       "type": "boolean",
@@ -6177,6 +6202,134 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "SignerSigned": true,
     "SignerIdentityReviewRequired": true
   }
+}
+```
+
+## DocumentRetentionSetting
+
+```json
+{
+  "description": "How long the workspace keeps its finished documents before hiding and then erasing them, set by its owners.",
+  "required": [
+    "period"
+  ],
+  "properties": {
+    "period": {
+      "description": "An ISO 8601 period in months: 3, 6, 12, 24 or 60 months; anything else answers `400`. `null`, as every workspace starts, keeps them.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "P3M",
+        "P6M",
+        "P12M",
+        "P24M",
+        "P60M",
+        null
+      ],
+      "example": "P12M"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "period": "P12M"
+}
+```
+
+## HiddenDocument
+
+```json
+{
+  "description": "A document the workspace's retention period hid and has not erased yet.",
+  "required": [
+    "id",
+    "name",
+    "hidden_on",
+    "erases_on"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "example": "63ddb172402799bfc991d10d"
+    },
+    "name": {
+      "description": "Its name; `null` only for a document stored without one.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "example": "Contrato.pdf"
+    },
+    "hidden_on": {
+      "description": "The day it was hidden.",
+      "type": "string",
+      "format": "date",
+      "example": "2027-01-08"
+    },
+    "erases_on": {
+      "description": "The day it is erased, thirty days later, while the workspace is on a plan with its own retention period (off it, the erasure waits for the plan); an owner can restore it until then.",
+      "type": "string",
+      "format": "date",
+      "example": "2027-02-07"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": "63ddb172402799bfc991d10d",
+  "name": "Contrato.pdf",
+  "hidden_on": "2027-01-08",
+  "erases_on": "2027-02-07"
+}
+```
+
+## DocumentRetention
+
+```json
+{
+  "description": "Where a document stands under its workspace's retention period.",
+  "required": [
+    "deletes_on",
+    "kept"
+  ],
+  "properties": {
+    "deletes_on": {
+      "description": "The day the document is hidden, as its owners were told by e-mail seven days before; it is erased thirty days later. `null` while no hiding is announced for it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "example": "2027-01-08"
+    },
+    "kept": {
+      "description": "An owner chose to keep it: it is never hidden or erased for retention.",
+      "type": "boolean",
+      "example": false
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "deletes_on": "2027-01-08",
+  "kept": false
 }
 ```
 

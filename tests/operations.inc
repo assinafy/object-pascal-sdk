@@ -249,6 +249,7 @@
   Check(Fake.LastContentType = 'application/pdf', 'UploadDocument content type');
 
   TestQuery.Clear;
+  TestQuery.Add('expand=awaiting_certification');
   TestQuery.Add('search=<string>');
   TestQuery.Add('status=<string>');
   TestQuery.Add('envelope_id=<string>');
@@ -258,7 +259,7 @@
   Response := Client.SearchDocuments('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'SearchDocuments verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents/search?search=%3Cstring%3E&status=%3Cstring%3E&envelope_id=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'SearchDocuments URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents/search?expand=awaiting_certification&search=%3Cstring%3E&status=%3Cstring%3E&envelope_id=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'SearchDocuments URL');
   Check(Fake.LastAuth = 'bearer', 'SearchDocuments authentication');
 
   Response := Client.ListDocumentStatuses;
@@ -330,6 +331,47 @@
   Check(Fake.LastAuth = 'bearer', 'MoveDocumentToTeam authentication');
   Check(Fake.LastBody = JSONText(TestBody), 'MoveDocumentToTeam body');
   Check(Fake.LastContentType = 'application/json', 'MoveDocumentToTeam content type');
+
+  Response := Client.GetDocumentRetentionPeriod('');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'GetDocumentRetentionPeriod verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/document-retention', 'GetDocumentRetentionPeriod URL');
+  Check(Fake.LastAuth = 'bearer', 'GetDocumentRetentionPeriod authentication');
+
+  Response := Client.SetDocumentRetentionPeriod('', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'SetDocumentRetentionPeriod verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/document-retention', 'SetDocumentRetentionPeriod URL');
+  Check(Fake.LastAuth = 'bearer', 'SetDocumentRetentionPeriod authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'SetDocumentRetentionPeriod body');
+  Check(Fake.LastContentType = 'application/json', 'SetDocumentRetentionPeriod content type');
+
+  Response := Client.GetDocumentRetention('DocumentId');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'GetDocumentRetention verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/retention', 'GetDocumentRetention URL');
+  Check(Fake.LastAuth = 'bearer', 'GetDocumentRetention authentication');
+
+  Response := Client.KeepDocument('DocumentId');
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'KeepDocument verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/retention/keep', 'KeepDocument URL');
+  Check(Fake.LastAuth = 'bearer', 'KeepDocument authentication');
+
+  TestQuery.Clear;
+  TestQuery.Add('page=1');
+  TestQuery.Add('per-page=25');
+  Response := Client.ListHiddenDocuments('', TestQuery);
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'ListHiddenDocuments verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/document-retention/hidden?page=1&per-page=25', 'ListHiddenDocuments URL');
+  Check(Fake.LastAuth = 'bearer', 'ListHiddenDocuments authentication');
+
+  Response := Client.RestoreHiddenDocument('', 'DocumentId');
+  Response.Free;
+  Check(Fake.LastMethod = 'PUT', 'RestoreHiddenDocument verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/document-retention/hidden/DocumentId/restore', 'RestoreHiddenDocument URL');
+  Check(Fake.LastAuth = 'bearer', 'RestoreHiddenDocument authentication');
 
   Response := Client.ListDocumentTags('', 'DocumentId');
   Response.Free;

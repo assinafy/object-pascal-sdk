@@ -20,6 +20,33 @@ module_spec.loader.exec_module(generate)
 
 
 class GeneratorTests(unittest.TestCase):
+    def test_document_examples_respect_expansions_and_signer_access(self):
+        operations = {op['name']: op for op in generate.operations()}
+        for name, fields in {
+            'ListDocuments': {'team_id'},
+            'GetDocument': {'team_id', 'has_contract', 'envelope', 'envelope_id'},
+            'GetDocumentAsSigner': set(),
+            'SearchDocuments': {'team_id', 'awaiting_certification'},
+            'ViewDocumentToSign': {'envelope'},
+            'ListSignerDocuments': {'is_readable'},
+            'ListSignerDocumentsAsWorkspace': {'team_id'},
+        }.items():
+            with self.subTest(operation=name):
+                op = operations[name]
+                response = generate.resolve(op['op']['responses']['200'])
+                schema = response['content']['application/json']['schema']
+                data = generate.response_example(schema, op)['data']
+                document = data[0] if isinstance(data, list) else data
+                conditional = {'team_id', 'awaiting_certification', 'has_contract', 'envelope',
+                               'envelope_id', 'is_readable'}
+                self.assertEqual(document.keys() & conditional, fields)
+
+    def test_erased_document_example_has_no_unrelated_error_fields(self):
+        response = generate.SPEC['components']['responses']['DocumentErased']
+        payload = generate.example(response['content']['application/json']['schema'])
+        self.assertEqual(payload['status'], 410)
+        self.assertEqual(set(payload), {'status', 'data', 'message'})
+
     def test_empty_response_arrays_stay_empty(self):
         response = generate.SPEC['paths']['/v1/oauth/revoke']['post']['responses']['200']
         schema = response['content']['application/json']['schema']
@@ -46,6 +73,7 @@ class GeneratorTests(unittest.TestCase):
             'GetDocumentAsSigner': 'Workspace credentials are omitted',
             'ListScheduledSends': 'Required OAuth scopes: `documents:read` and `documents:write`',
             'MoveTemplateToTeam': 'Required OAuth scopes: `templates:write`',
+            'RestoreHiddenDocument': 'No OAuth application grant',
             'GetAccountIdentity': 'No OAuth application grant',
         }.items():
             section = docs.split('\n## ' + name + '\n', 1)[1].split('\n## ', 1)[0]

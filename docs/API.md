@@ -1,6 +1,6 @@
 # API reference
 
-Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 160 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
+Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 166 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
 
 Shared request/response models are defined in [Schemas](SCHEMAS.md).
 
@@ -58,6 +58,12 @@ Payload examples show the documented fields, including optional fields. They ill
 | [DownloadDocumentArtifactAsSigner](#downloaddocumentartifactassigner) | `GET /v1/documents/{documentId}/download/{artifactName}` |
 | [VerifyASignedDocument](#verifyasigneddocument) | `GET /v1/documents/{documentSignatureHash}/verify` |
 | [MoveDocumentToTeam](#movedocumenttoteam) | `PUT /v1/documents/{documentId}/team` |
+| [GetDocumentRetentionPeriod](#getdocumentretentionperiod) | `GET /v1/accounts/{accountId}/document-retention` |
+| [SetDocumentRetentionPeriod](#setdocumentretentionperiod) | `PUT /v1/accounts/{accountId}/document-retention` |
+| [GetDocumentRetention](#getdocumentretention) | `GET /v1/documents/{documentId}/retention` |
+| [KeepDocument](#keepdocument) | `PUT /v1/documents/{documentId}/retention/keep` |
+| [ListHiddenDocuments](#listhiddendocuments) | `GET /v1/accounts/{accountId}/document-retention/hidden` |
+| [RestoreHiddenDocument](#restorehiddendocument) | `PUT /v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore` |
 | [ListDocumentTags](#listdocumenttags) | `GET /v1/accounts/{accountId}/documents/{documentId}/tags` |
 | [ReplaceDocumentTags](#replacedocumenttags) | `PUT /v1/accounts/{accountId}/documents/{documentId}/tags` |
 | [AttachDocumentTags](#attachdocumenttags) | `POST /v1/accounts/{accountId}/documents/{documentId}/tags` |
@@ -308,15 +314,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -355,15 +353,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -441,15 +431,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -605,9 +587,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -653,15 +634,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -782,15 +755,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -946,14 +911,6 @@ Content type: `application/json`
   "status": 400,
   "message": "Cannot delete while restrictions are active.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ],
   "restrictions": [
     {
       "code": "ActivePaidSubscription",
@@ -1001,15 +958,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1048,15 +997,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1134,15 +1075,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1283,15 +1216,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1330,15 +1255,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1458,15 +1375,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1505,15 +1414,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1591,15 +1492,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1675,15 +1568,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1761,15 +1646,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1808,15 +1685,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -1969,9 +1838,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -2017,15 +1885,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2103,15 +1963,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2150,15 +2002,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2258,15 +2102,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2344,15 +2180,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2391,15 +2219,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2559,15 +2379,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2606,15 +2418,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2761,9 +2565,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -2809,15 +2612,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -2895,15 +2690,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3045,15 +2832,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3092,15 +2871,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3178,15 +2949,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3394,15 +3157,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "An account context is required and was not provided.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3441,15 +3196,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3488,15 +3235,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Account not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -3574,15 +3313,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -4434,7 +4165,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
+**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
 
 Content type: `application/json`
 
@@ -4468,15 +4199,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -4630,14 +4353,7 @@ Content type: `application/json`
   "status": 403,
   "message": "WhatsApp notification is not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -4676,15 +4392,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -4801,15 +4509,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5086,15 +4786,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5144,14 +4836,7 @@ Content type: `application/json`
   "status": 403,
   "message": "WhatsApp notification is not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -5190,15 +4875,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5276,15 +4953,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5412,15 +5081,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer has already signed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5459,15 +5120,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Assignment not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5506,15 +5159,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5560,14 +5205,7 @@ Content type: `application/json`
   "status": 429,
   "message": "The free plan has reached its daily signer email limit. Try again in 3 hours.",
   "data": null,
-  "code": "FreePlanEmailLimit",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "FreePlanEmailLimit"
 }
 ```
 
@@ -5606,15 +5244,7 @@ Content type: `application/json`
 {
   "status": 503,
   "message": "Could not reserve email sending capacity. Try again in a moment.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5692,15 +5322,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5824,15 +5446,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5871,15 +5485,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -5957,15 +5563,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6178,15 +5776,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6224,9 +5814,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -6272,15 +5861,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6397,15 +5978,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6568,15 +6141,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6615,15 +6180,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6701,15 +6258,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6837,15 +6386,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6884,15 +6425,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -6970,15 +6503,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7178,15 +6703,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "decision must be Approved or Rejected.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7225,15 +6742,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7272,15 +6781,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Identity verification not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7358,15 +6859,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7510,15 +7003,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7620,15 +7105,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7746,15 +7223,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -7832,15 +7301,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -8062,9 +7523,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -8110,15 +7570,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -8196,15 +7648,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -8670,15 +8114,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -8717,15 +8153,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -9028,15 +8456,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -9075,15 +8495,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -9829,15 +9241,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -10106,15 +9510,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -10153,15 +9549,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -10659,15 +10047,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -11142,15 +10522,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -11288,7 +10660,6 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document",
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
@@ -11403,12 +10774,6 @@ Content type: `application/json`
           "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         }
       ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
       "created_at": "2026-06-03T03:54:16Z",
       "updated_at": "2026-06-03T03:54:16Z"
     }
@@ -11482,15 +10847,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -11529,15 +10886,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Account not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -11615,15 +10964,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -11831,12 +11172,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -11877,9 +11212,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -11925,15 +11259,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12011,15 +11337,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12042,6 +11360,17 @@ Search documents of the workspace, returning a compact representation (no expand
 ```json
 {
   "type": "string"
+}
+```
+
+
+- `expand` (query, optional): `awaiting_certification` adds whether each document only waits to be certificated. Other values are ignored.
+```json
+{
+  "type": "string",
+  "enum": [
+    "awaiting_certification"
+  ]
 }
 ```
 
@@ -12137,7 +11466,6 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document",
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
@@ -12252,12 +11580,7 @@ Content type: `application/json`
           "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         }
       ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
+      "awaiting_certification": false,
       "created_at": "2026-06-03T03:54:16Z",
       "updated_at": "2026-06-03T03:54:16Z"
     }
@@ -12331,15 +11654,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12378,15 +11693,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Account not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12464,15 +11771,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12625,15 +11924,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12672,15 +11963,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12918,15 +12201,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -12965,20 +12240,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -13012,15 +12279,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13059,15 +12318,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13145,15 +12396,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13233,7 +12476,6 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
-    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -13254,13 +12496,7 @@ Content type: `application/json`
       "has_accepted_terms": false,
       "language": null
     },
-    "tags": [
-      {
-        "id": "<string>",
-        "name": "<string>",
-        "color": "ff8800"
-      }
-    ],
+    "tags": [],
     "assignment": {
       "resource": "assignment",
       "id": "615606ef81d199996981dbce",
@@ -13344,12 +12580,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -13391,15 +12621,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13438,20 +12660,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -13485,15 +12699,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13532,15 +12738,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13618,15 +12816,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13733,15 +12923,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13784,14 +12966,7 @@ Content type: `application/json`
   "status": 409,
   "message": "Bad request.",
   "data": null,
-  "code": "EnvelopeOpen",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "EnvelopeOpen"
 }
 ```
 
@@ -13830,15 +13005,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Cannot delete a document with status: 'uploaded'.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13877,15 +13044,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -13963,15 +13122,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14170,12 +13321,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -14216,9 +13361,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -14264,15 +13408,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14350,15 +13486,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14397,15 +13525,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14579,12 +13699,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -14626,15 +13740,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Document must be on pending signature status.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14673,15 +13779,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14720,15 +13818,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14771,14 +13861,7 @@ Content type: `application/json`
   "status": 409,
   "message": "Bad request.",
   "data": null,
-  "code": "EnvelopeOpen",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "EnvelopeOpen"
 }
 ```
 
@@ -14856,15 +13939,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -14957,20 +14032,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The signed document is sent to the signer by e-mail or WhatsApp.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `404`:** The requested resource does not exist.
+**Response `404`:** The document does not exist, the artifact is not available, or its file is not in storage.
 
 Content type: `application/json`
 
@@ -15004,15 +14071,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15051,20 +14110,12 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -15098,15 +14149,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15184,15 +14227,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15285,20 +14320,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The signed document is sent to the signer by e-mail or WhatsApp.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `404`:** The requested resource does not exist.
+**Response `404`:** The document does not exist, the artifact is not available, or its file is not in storage.
 
 Content type: `application/json`
 
@@ -15332,15 +14359,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15379,20 +14398,12 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -15426,15 +14437,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15512,15 +14515,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15533,7 +14528,7 @@ function VerifyASignedDocument(const DocumentSignatureHash: string): TAssinafyRe
 
 `GET /v1/documents/{documentSignatureHash}/verify`
 
-Verify a document by its signature hash (found on a signed document) and return its certification details. Always returns `200`: when the hash is not found or the document is not signed, `is_valid` is `false`, the other fields are `null`, and `message` explains why. Public endpoint.
+Verify a document by its signature hash (found on a signed document) and return its certification details. Always returns `200`: when the hash is not found or the document is not signed, `is_valid` is `false`, the other fields are `null`, and `message` explains why. A document its workspace's retention period erased still verifies: `is_valid` is `true` with its signing dates and counts, `erased_at` says when it was erased and `message` says so; nothing else of it remains. Public endpoint.
 
 **Authentication:** Public: workspace credentials are omitted.
 
@@ -15590,7 +14585,8 @@ Content type: `application/json`
     "certificated_at": "2023-01-27T19:27:45Z",
     "verified_at": "2023-01-27T19:27:46Z",
     "is_valid": true,
-    "message": ""
+    "message": "",
+    "erased_at": null
   }
 }
 ```
@@ -15630,15 +14626,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15838,12 +14826,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -15884,9 +14866,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -15932,15 +14913,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -15979,15 +14952,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16065,15 +15030,1401 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
+  "data": null
+}
+```
+
+
+## GetDocumentRetentionPeriod
+
+```pascal
+function GetDocumentRetentionPeriod(const AAccountId: string): TAssinafyResponse;
+```
+
+`GET /v1/accounts/{accountId}/document-retention`
+
+How long the workspace keeps its finished documents before hiding and then erasing them. Owners only, on a plan with its own retention period (Pro or Enterprise, monthly or annual) or an Enterprise contract. `null`, as every workspace starts, keeps them.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The setting
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/DocumentRetentionSetting"
+        }
+      },
+      "type": "object"
     }
   ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "period": "P12M"
+  }
+}
+```
+
+
+**Response `403`:** Not an owner; the workspace's plan doesn't include its own retention period (`PlanRestricted`); or an OAuth application token, a deactivated membership or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## SetDocumentRetentionPeriod
+
+```pascal
+function SetDocumentRetentionPeriod(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/document-retention`
+
+Owners only, on a plan with its own retention period (Pro or Enterprise, monthly or annual) or an Enterprise contract. Sets how long the workspace keeps its finished documents: signed, declined, cancelled or expired. The period runs from the day a document finished, and the document is hidden on the day after the period's last day; a month or a year that lands on a day its month lacks ends on that month's last day (finished on 2026-08-31, six months end on 2027-02-28: hidden on 2027-03-01). It is hidden with the same soft delete `DELETE /v1/documents/{documentId}` uses, a signed one too, although that route refuses a signed document to a member. For a document signed by everyone, that day its signers invited by e-mail get one e-mail per address, at the address of their signing, with the day it will be erased and a link to their signed copy until then, and to its A1-certified version when it has one; the signers of a declined, cancelled or expired document get none. Thirty days after it is hidden it is erased: its files are removed from storage, and its signers' field values, addresses, recorded places, identity-check data and the messages sent to them; Assinafy's internal backups expire later. Until then an owner can restore it (`PUT /v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore`). A record stays that verification by hash reads: the document is authentic, when it was signed and when it was erased. Seven days before the hiding, every active owner of the workspace not scheduled for deletion gets one e-mail listing the documents, the day they are hidden and the day they are erased; a document is hidden only after that e-mail went out to at least one of them, seven days after it. A workspace gets at most one such e-mail a day, naming up to 100 documents; more are announced on the next days, each seven days before it is hidden. The period applies to documents already finished too: those past it are announced, and hidden seven days later. Never hidden for retention: a document still out for signature or held for an identity review, a draft, one whose certification is underway or failed, one of an envelope that is still open, one under contract tracking (a contract, or an amendment, renewal or termination of one), and one an owner kept (`PUT /v1/documents/{documentId}/retention/keep`). `null` turns it off. Changing it, or turning it off, withdraws the hidings already announced: under the new period each document due is announced again, seven days ahead. Off by default. Once the workspace leaves its plan (a downgrade, or the plan ending) or falls into arrears on it (an unpaid renewal; on a contract, a charge declined, expired, overdue, disputed, refunded or canceled), retention stops at once: nothing more is announced, hidden or erased, the hidings announced are withdrawn, and these routes refuse, but for the hidden documents and restoring one, until it is back on such a plan, paid. The period stays as set, and its return announces each document due again, seven days ahead. A document already hidden stays hidden and restorable meanwhile, and is erased once the plan is back, on its day or at once if that day has passed; while on the plan, it is erased on its day whatever the period does meanwhile, unless an owner restores it.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "description": "How long the workspace keeps its finished documents before hiding and then erasing them, set by its owners.",
+  "required": [
+    "period"
+  ],
+  "properties": {
+    "period": {
+      "description": "An ISO 8601 period in months: 3, 6, 12, 24 or 60 months; anything else answers `400`. `null`, as every workspace starts, keeps them.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "P3M",
+        "P6M",
+        "P12M",
+        "P24M",
+        "P60M",
+        null
+      ],
+      "example": "P12M"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "period": "P12M"
+}
+```
+
+
+**Response `200`:** The setting
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/DocumentRetentionSetting"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "period": "P12M"
+  }
+}
+```
+
+
+**Response `400`:** `period` missing, or not one of the periods nor `null`.
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "message": "The period must be one of P3M, P6M, P12M, P24M, P60M, or null."
+}
+```
+
+
+**Response `403`:** Not an owner; the workspace's plan doesn't include its own retention period (`PlanRestricted`); or an OAuth application token, a deactivated membership or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## GetDocumentRetention
+
+```pascal
+function GetDocumentRetention(const DocumentId: string): TAssinafyResponse;
+```
+
+`GET /v1/documents/{documentId}/retention`
+
+Owners only, on a plan with its own retention period (Pro or Enterprise, monthly or annual) or an Enterprise contract. Whether the document's hiding under the workspace's retention period is announced, and for which day, and whether an owner kept it. See **Set the document retention period**.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `documentId` (path, required): Document ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The document's retention
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/DocumentRetention"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "deletes_on": "2027-01-08",
+    "kept": false
+  }
+}
+```
+
+
+**Response `403`:** Not an owner; the workspace's plan doesn't include its own retention period (`PlanRestricted`); or an OAuth application token, a deactivated membership or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The document is not in the workspace.
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Document not found."
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## KeepDocument
+
+```pascal
+function KeepDocument(const DocumentId: string): TAssinafyResponse;
+```
+
+`PUT /v1/documents/{documentId}/retention/keep`
+
+Owners only, on a plan with its own retention period (Pro or Enterprise, monthly or annual) or an Enterprise contract. The document is never hidden or erased for the workspace's retention period, whatever the period, and a hiding announced for it is cancelled. Any document of the workspace can be kept; keeping one already kept changes nothing.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `documentId` (path, required): Document ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The document's retention
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/DocumentRetention"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "deletes_on": "2027-01-08",
+    "kept": false
+  }
+}
+```
+
+
+**Response `403`:** Not an owner; the workspace's plan doesn't include its own retention period (`PlanRestricted`); or an OAuth application token, a deactivated membership or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The document is not in the workspace.
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Document not found."
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## ListHiddenDocuments
+
+```pascal
+function ListHiddenDocuments(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
+```
+
+`GET /v1/accounts/{accountId}/document-retention/hidden`
+
+Owners only, whatever the plan or the setting: a document the retention period hid goes on to its erasure, which waits while the workspace is not on a plan with its own retention period. The documents it hid whose erasure has not started, the most recently hidden first, each with the day it was hidden and the day it is erased; until then an owner can restore one. They appear in no other list. Paged: 20 per page by default, up to 100 (`per-page`); the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list.
+
+This route accepts up to 100 documents per page. Its specific limit takes precedence over the shared `per-page` schema below.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `page` (query, optional): Page number.
+```json
+{
+  "type": "integer",
+  "minimum": 1,
+  "example": 1
+}
+```
+
+
+- `per-page` (query, optional): Records per page: 20 by default, at most 50; a larger value answers 50 a page.
+```json
+{
+  "type": "integer",
+  "default": 20,
+  "maximum": 50,
+  "minimum": 1,
+  "example": 25
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The hidden documents
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HiddenDocument"
+          }
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": [
+    {
+      "id": "63ddb172402799bfc991d10d",
+      "name": "Contrato.pdf",
+      "hidden_on": "2027-01-08",
+      "erases_on": "2027-02-07"
+    }
+  ]
+}
+```
+
+
+**Response `403`:** Not an owner; or an OAuth application token, a deactivated membership or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The requested resource does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "The requested resource was not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "The requested resource was not found.",
+  "data": null
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## RestoreHiddenDocument
+
+```pascal
+function RestoreHiddenDocument(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
+```
+
+`PUT /v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore`
+
+Owners only, whatever the plan or the setting. Brings back a document the retention period hid, before its erasure starts, exactly as the hiding left it, in its team, and keeps it: no run hides it again; its signers not told of the hiding yet are not told. Restoring a document that is not hidden changes nothing. Once its erasure started it can't be restored (`410`). A document a member deleted is not restored here (`404`).
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `accountId` (path, required): Workspace account ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `documentId` (path, required): Document ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** The document's retention
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/Envelope"
+    },
+    {
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/DocumentRetention"
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 200,
+  "message": "",
+  "data": {
+    "deletes_on": "2027-01-08",
+    "kept": false
+  }
+}
+```
+
+
+**Response `403`:** Not an owner; or an OAuth application token, a deactivated membership or a role refuses it.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The document is not in the workspace, or a member deleted it.
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Document not found."
+}
+```
+
+
+**Response `410`:** The document's workspace retention period erased it: its files no longer exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This document was erased under the workspace's retention policy: its files no longer exist."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This document was erased under the workspace's retention policy: its files no longer exist.",
+  "data": null
+}
+```
+
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
 }
 ```
 
@@ -16194,15 +16545,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16280,15 +16623,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16327,15 +16662,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16482,15 +16809,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16568,15 +16887,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16615,15 +16926,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16770,15 +17073,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16856,15 +17151,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -16903,15 +17190,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17032,15 +17311,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17118,15 +17389,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17165,15 +17428,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17284,15 +17539,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17394,15 +17641,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17571,15 +17810,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17681,15 +17912,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17795,15 +18018,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -17881,15 +18096,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18013,9 +18220,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -18061,15 +18267,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18147,15 +18345,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18287,9 +18477,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -18335,15 +18524,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18382,15 +18563,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18468,15 +18641,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18583,15 +18748,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18630,15 +18787,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18716,15 +18865,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18840,15 +18981,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18887,15 +19020,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -18979,15 +19104,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -19118,15 +19235,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -19346,14 +19455,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -19392,15 +19494,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -19478,15 +19572,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -19796,7 +19882,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 Content type: `application/json`
 
@@ -19867,14 +19953,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -19913,15 +19992,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -19975,13 +20046,6 @@ Content type: `application/json`
   "message": "Bad request.",
   "data": null,
   "code": "CreditCeilingExceeded",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ],
   "total_credits": 1.5,
   "max_total_credits": 1
 }
@@ -20142,15 +20206,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -20502,14 +20558,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -20548,15 +20597,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -20634,15 +20675,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -20791,14 +20824,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -20837,15 +20863,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -20923,15 +20941,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21042,14 +21052,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -21088,15 +21091,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21138,14 +21133,7 @@ Content type: `application/json`
   "status": 409,
   "message": "Bad request.",
   "data": null,
-  "code": "EnvelopeOpen",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "EnvelopeOpen"
 }
 ```
 
@@ -21223,15 +21211,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21460,14 +21440,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -21506,15 +21479,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21592,15 +21557,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21756,14 +21713,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -21802,15 +21752,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21888,15 +21830,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -21999,19 +21933,12 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
 
-**Response `404`:** The requested resource does not exist.
+**Response `404`:** The envelope does not exist, none of its documents has the artifact, or a file it bundles is not in storage.
 
 Content type: `application/json`
 
@@ -22045,15 +21972,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -22131,15 +22050,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -22278,14 +22189,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -22324,15 +22228,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -22410,15 +22306,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -22580,14 +22468,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -22653,14 +22534,7 @@ Content type: `application/json`
   "status": 409,
   "message": "Bad request.",
   "data": null,
-  "code": "EnvelopeClosed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "EnvelopeClosed"
 }
 ```
 
@@ -22738,15 +22612,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -22874,14 +22740,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -22983,15 +22842,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -23162,7 +23013,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document, a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 Content type: `application/json`
 
@@ -23233,14 +23084,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -23279,15 +23123,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -23341,13 +23177,6 @@ Content type: `application/json`
   "message": "Bad request.",
   "data": null,
   "code": "EnvelopeClosed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ],
   "total_credits": 1.5,
   "max_total_credits": 1
 }
@@ -23508,15 +23337,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -23673,14 +23494,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -23719,15 +23533,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -23769,14 +23575,7 @@ Content type: `application/json`
   "status": 409,
   "message": "Bad request.",
   "data": null,
-  "code": "DocumentClosed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "DocumentClosed"
 }
 ```
 
@@ -23854,15 +23653,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24032,9 +23823,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -24080,15 +23870,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24127,15 +23909,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24213,15 +23987,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24364,14 +24130,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -24410,15 +24169,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24496,15 +24247,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24726,15 +24469,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24773,15 +24508,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24859,15 +24586,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -24993,14 +24712,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -25039,15 +24751,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25125,15 +24829,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25350,15 +25046,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25397,15 +25085,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25483,15 +25163,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25598,15 +25270,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25684,15 +25348,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25731,15 +25387,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25874,15 +25522,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25921,15 +25561,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -25968,15 +25600,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Field 63488ffb7adf435aba319787 was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26015,15 +25639,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26101,15 +25717,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26244,15 +25852,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26291,15 +25891,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26338,15 +25930,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Field 63488ffb7adf435aba319787 was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26385,15 +25969,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26471,15 +26047,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26624,15 +26192,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26671,15 +26231,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26718,15 +26270,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Field 63488ffb7adf435aba319787 was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26765,15 +26309,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -26851,15 +26387,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27004,15 +26532,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27051,15 +26571,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27098,15 +26610,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Field 63488ffb7adf435aba319787 was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27145,15 +26649,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27231,15 +26727,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27342,14 +26830,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -27427,15 +26908,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27597,15 +27070,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27707,15 +27172,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27872,15 +27329,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -27919,15 +27368,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -28086,9 +27527,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -28173,15 +27613,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -28220,15 +27652,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -28241,7 +27665,7 @@ function GetMyNotificationPreferences: TAssinafyResponse;
 
 `GET /v1/users/self/notification-preferences`
 
-Which owner-facing document notifications the authenticated user receives by e-mail. All thirteen keys are always returned; everything defaults to `true`. Account and security e-mail (welcome, password reset, invitations, account deletion) is not configurable and never appears here. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
+Which owner-facing e-mails the authenticated user receives: about documents, and the usage notices of the Free workspaces they own. All fifteen keys are always returned; everything defaults to `true`. Account and security e-mail (welcome, password reset, invitations, account deletion) is not configurable and never appears here. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
 
 **Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
@@ -28293,7 +27717,9 @@ Content type: `application/json`
     "ContractRenewalNotice": true,
     "ContractExpiring": true,
     "ContractExpired": true,
-    "ContractRenewed": true
+    "ContractRenewed": true,
+    "PlanLimitNear": true,
+    "PlanLimitReached": true
   }
 }
 ```
@@ -28407,15 +27833,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -28440,7 +27858,7 @@ No path or query parameters.
 
 ```json
 {
-  "description": "Owner-facing document notifications, keyed by notification type. `true` means the e-mail is sent.",
+  "description": "Owner-facing e-mails, keyed by notification type: about documents, and about the plan of the workspaces the user owns. `true` means the e-mail is sent.",
   "properties": {
     "DocumentCompleted": {
       "description": "Every signer has signed and the document is certified.",
@@ -28506,6 +27924,16 @@ No path or query parameters.
       "description": "A tracked contract was auto-renewed into its next term.",
       "type": "boolean",
       "example": true
+    },
+    "PlanLimitNear": {
+      "description": "A Free workspace the user owns used most of its month's documents. Sent once a month, by its sends, to each of its owners.",
+      "type": "boolean",
+      "example": true
+    },
+    "PlanLimitReached": {
+      "description": "A Free workspace the user owns spent its month's last document. Sent once a month, by its sends, to each of its owners.",
+      "type": "boolean",
+      "example": true
     }
   },
   "type": "object"
@@ -28528,7 +27956,9 @@ No path or query parameters.
   "ContractRenewalNotice": true,
   "ContractExpiring": true,
   "ContractExpired": true,
-  "ContractRenewed": true
+  "ContractRenewed": true,
+  "PlanLimitNear": true,
+  "PlanLimitReached": true
 }
 ```
 
@@ -28575,7 +28005,9 @@ Content type: `application/json`
     "ContractRenewalNotice": true,
     "ContractExpiring": true,
     "ContractExpired": true,
-    "ContractRenewed": true
+    "ContractRenewed": true,
+    "PlanLimitNear": true,
+    "PlanLimitReached": true
   }
 }
 ```
@@ -28614,9 +28046,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -28736,15 +28167,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29120,15 +28543,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29336,15 +28751,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29451,15 +28858,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29537,15 +28936,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29631,15 +29022,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29678,15 +29061,7 @@ Content type: `application/json`
 {
   "status": 503,
   "message": "The page is still being rendered. Try again in a moment.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29727,20 +29102,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -29774,15 +29141,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29821,15 +29180,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -29907,15 +29258,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30001,15 +29344,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30048,15 +29383,7 @@ Content type: `application/json`
 {
   "status": 503,
   "message": "The page is still being rendered. Try again in a moment.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30097,20 +29424,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -30144,15 +29463,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30191,15 +29502,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30277,15 +29580,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30379,15 +29674,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30426,15 +29713,7 @@ Content type: `application/json`
 {
   "status": 503,
   "message": "The page is still being rendered. Try again in a moment.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30475,20 +29754,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -30522,15 +29793,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30569,15 +29832,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30655,15 +29910,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30757,15 +30004,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30804,15 +30043,7 @@ Content type: `application/json`
 {
   "status": 503,
   "message": "The page is still being rendered. Try again in a moment.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30853,20 +30084,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -30900,15 +30123,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -30947,15 +30162,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31033,15 +30240,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31215,12 +30414,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -31262,15 +30455,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31309,15 +30494,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31494,15 +30671,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "recipient must be a non-empty string.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31541,15 +30710,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Signer not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31588,15 +30749,7 @@ Content type: `application/json`
 {
   "status": 429,
   "message": "The signing link was just sent. Wait a couple of minutes before asking again.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31635,15 +30788,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31817,15 +30962,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -31989,9 +31126,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -32111,15 +31247,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -32348,14 +31476,7 @@ Content type: `application/json`
   "status": 403,
   "message": "WhatsApp notification is not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -32457,15 +31578,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -32648,14 +31761,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -32694,15 +31800,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -32780,15 +31878,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -33023,14 +32113,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Scheduled sends are not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -33132,15 +32215,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -33264,14 +32339,7 @@ Content type: `application/json`
   "status": 403,
   "message": "Bad request.",
   "data": null,
-  "code": "InsufficientScope",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "InsufficientScope"
 }
 ```
 
@@ -33397,15 +32465,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -33560,14 +32620,7 @@ Content type: `application/json`
   "status": 403,
   "message": "WhatsApp notification is not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -33801,15 +32854,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -33989,15 +33034,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34036,15 +33073,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34191,9 +33220,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -34278,15 +33306,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34325,15 +33345,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34447,15 +33459,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34533,15 +33537,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34580,15 +33576,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34746,15 +33734,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34793,15 +33773,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34840,15 +33812,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -34926,15 +33890,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35007,6 +33963,31 @@ Content type: `application/json`
 ```
 
 
+**Response `400`:** The contact is on a document of the workspace, one its retention policy hid and an owner can still restore included. The latest live one is named, unless it is of a team the member does not see (`a document of another team`); with only hidden ones, none is (`a hidden document`).
+
+Content type: `application/json`
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "data": null,
+  "message": "Signer is associated to an active document (Contract.pdf)."
+}
+```
+
+
 **Response `404`:** The requested resource does not exist.
 
 Content type: `application/json`
@@ -35041,15 +34022,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35127,15 +34100,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35174,15 +34139,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35239,15 +34196,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35333,15 +34282,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35380,15 +34321,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "This endpoint cannot be accessed with an OAuth application token.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35466,15 +34399,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35570,15 +34495,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35656,15 +34573,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35734,15 +34643,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35820,15 +34721,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Logo does not exist.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35867,15 +34760,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -35936,15 +34821,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36062,15 +34939,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36148,15 +35017,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36240,15 +35101,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36344,15 +35197,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Consent is required to start identity verification.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36430,15 +35275,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36515,7 +35352,6 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
-    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -36536,13 +35372,7 @@ Content type: `application/json`
       "has_accepted_terms": false,
       "language": null
     },
-    "tags": [
-      {
-        "id": "<string>",
-        "name": "<string>",
-        "color": "ff8800"
-      }
-    ],
+    "tags": [],
     "assignment": {
       "resource": "assignment",
       "id": "615606ef81d199996981dbce",
@@ -36626,12 +35456,10 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
     "envelope": {
       "id": "fe1c140cb49b79f940aab95fddd",
       "name": "Contrato de prestação de serviços"
     },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z",
     "current_signer": {
@@ -36695,15 +35523,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36742,15 +35562,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36828,15 +35640,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -36924,7 +35728,6 @@ Content type: `application/json`
     "id": "615601fab04c0a3147bb1246",
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
-    "team_id": null,
     "name": "document.pdf",
     "status": "metadata_ready",
     "artifacts": {
@@ -36945,13 +35748,7 @@ Content type: `application/json`
       "has_accepted_terms": false,
       "language": null
     },
-    "tags": [
-      {
-        "id": "<string>",
-        "name": "<string>",
-        "color": "ff8800"
-      }
-    ],
+    "tags": [],
     "assignment": {
       "resource": "assignment",
       "id": "615606ef81d199996981dbce",
@@ -37035,12 +35832,10 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
     "envelope": {
       "id": "fe1c140cb49b79f940aab95fddd",
       "name": "Contrato de prestação de serviços"
     },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z",
     "current_signer": {
@@ -37116,14 +35911,7 @@ Content type: `application/json`
   "status": 400,
   "message": "Signer data must be confirmed before viewing the document.",
   "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "SignerDataUnconfirmed"
 }
 ```
 
@@ -37162,15 +35950,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested document has been deleted.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37218,14 +35998,7 @@ Content type: `application/json`
   "status": 409,
   "message": "The document is not ready to be viewed yet.",
   "data": null,
-  "code": "DocumentNotReady",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "DocumentNotReady"
 }
 ```
 
@@ -37303,15 +36076,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37454,15 +36219,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37551,14 +36308,7 @@ Content type: `application/json`
   "status": 400,
   "message": "Signer data confirmation is required.",
   "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "SignerDataUnconfirmed"
 }
 ```
 
@@ -37597,15 +36347,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Assignment not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37653,14 +36395,7 @@ Content type: `application/json`
   "status": 409,
   "message": "The document is not ready to be signed yet.",
   "data": null,
-  "code": "DocumentNotReady",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "DocumentNotReady"
 }
 ```
 
@@ -37738,15 +36473,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37843,15 +36570,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37926,15 +36645,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The attribute decline_reason is required.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -37973,15 +36684,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Assignment not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38059,15 +36762,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38165,15 +36860,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38262,14 +36949,7 @@ Content type: `application/json`
   "status": 400,
   "message": "The document doc1 is not pending signature.",
   "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "SignerDataUnconfirmed"
 }
 ```
 
@@ -38308,15 +36988,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Documents not found: doc1, doc2.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38394,15 +37066,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38501,15 +37165,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38550,7 +37206,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** A listed document is not this signer's, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; or the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`). Nothing is declined.
+**Response `400`:** A listed document is not this signer's, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; or the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or, outside an envelope, a listed document other than the code's own, whose signer has a certificate or identity check, has not passed that document's own check yet (that document's `SignerDataUnconfirmed`, `TermsNotAccepted` or `IdentityVerificationRequired`, as its own code gets). Nothing is declined.
 
 Content type: `application/json`
 
@@ -38584,15 +37240,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Signer is not associated to document doc1.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38631,15 +37279,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Documents not found: doc1, doc2.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38717,15 +37357,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38806,15 +37438,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38889,15 +37513,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Invalid verification code.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -38936,15 +37552,7 @@ Content type: `application/json`
 {
   "status": 429,
   "message": "Too many invalid verification codes. Try again later.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39022,15 +37630,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39126,15 +37726,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39173,15 +37765,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39256,15 +37840,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The provided email does not match the signer's email.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39342,15 +37918,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39407,15 +37975,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39526,14 +38086,7 @@ Content type: `application/json`
   "status": 400,
   "message": "Email verification is required.",
   "data": null,
-  "code": "SignerDataUnconfirmed",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "SignerDataUnconfirmed"
 }
 ```
 
@@ -39611,15 +38164,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39705,15 +38250,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39800,9 +38337,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -39887,15 +38423,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -39952,15 +38480,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40017,15 +38537,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40046,15 +38558,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40093,15 +38597,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40204,15 +38700,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40287,15 +38775,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The signature image must be a PNG or JPEG file.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40373,15 +38853,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40444,15 +38916,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40504,15 +38968,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40551,15 +39007,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40637,15 +39085,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40738,15 +39178,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40767,7 +39199,21 @@ Content type: `application/json`
         "data": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/Document"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Document"
+              },
+              {
+                "properties": {
+                  "is_readable": {
+                    "description": "With a signer access code only: whether the check this document asks of its signer before it is read lets this code read it now. For a digital-certificate signer, their data confirmed and the terms accepted. For an identity-check signer, the check approved or submitted and waiting for the workspace's review (`true` while in review; it says nothing of approval). True when the document's signer has neither check, and for the documents of the code's envelope, which the code's check covers. While false, reading the document (its data, files, pages and thumbnail) answers `400`, and the signer opens it from its own link. It says nothing of the other refusals: a closed document or a signing step not started yet still answer as they do.",
+                    "type": "boolean",
+                    "example": true
+                  }
+                },
+                "type": "object"
+              }
+            ]
           }
         }
       },
@@ -40785,11 +39231,9 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document",
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
-      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -40810,13 +39254,7 @@ Content type: `application/json`
         "has_accepted_terms": false,
         "language": null
       },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
+      "tags": [],
       "assignment": {
         "resource": "assignment",
         "id": "615606ef81d199996981dbce",
@@ -40900,14 +39338,9 @@ Content type: `application/json`
           "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         }
       ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
       "created_at": "2026-06-03T03:54:16Z",
-      "updated_at": "2026-06-03T03:54:16Z"
+      "updated_at": "2026-06-03T03:54:16Z",
+      "is_readable": true
     }
   ]
 }
@@ -40948,15 +39381,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The access code does not belong to this signer.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -40995,15 +39420,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Signer not found",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41122,15 +39539,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41225,15 +39634,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41254,7 +39655,21 @@ Content type: `application/json`
         "data": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/Document"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Document"
+              },
+              {
+                "properties": {
+                  "is_readable": {
+                    "description": "With a signer access code only: whether the check this document asks of its signer before it is read lets this code read it now. For a digital-certificate signer, their data confirmed and the terms accepted. For an identity-check signer, the check approved or submitted and waiting for the workspace's review (`true` while in review; it says nothing of approval). True when the document's signer has neither check, and for the documents of the code's envelope, which the code's check covers. While false, reading the document (its data, files, pages and thumbnail) answers `400`, and the signer opens it from its own link. It says nothing of the other refusals: a closed document or a signing step not started yet still answer as they do.",
+                    "type": "boolean",
+                    "example": true
+                  }
+                },
+                "type": "object"
+              }
+            ]
           }
         }
       },
@@ -41272,7 +39687,6 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document",
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
@@ -41387,12 +39801,6 @@ Content type: `application/json`
           "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         }
       ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
       "created_at": "2026-06-03T03:54:16Z",
       "updated_at": "2026-06-03T03:54:16Z"
     }
@@ -41435,15 +39843,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The access code does not belong to this signer.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41482,15 +39882,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Signer not found",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41609,15 +40001,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41696,15 +40080,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41743,11 +40119,9 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document",
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
-      "team_id": null,
       "name": "document.pdf",
       "status": "metadata_ready",
       "artifacts": {
@@ -41768,13 +40142,7 @@ Content type: `application/json`
         "has_accepted_terms": false,
         "language": null
       },
-      "tags": [
-        {
-          "id": "<string>",
-          "name": "<string>",
-          "color": "ff8800"
-        }
-      ],
+      "tags": [],
       "assignment": {
         "resource": "assignment",
         "id": "615606ef81d199996981dbce",
@@ -41858,12 +40226,6 @@ Content type: `application/json`
           "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         }
       ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
       "created_at": "2026-06-03T03:54:16Z",
       "updated_at": "2026-06-03T03:54:16Z"
     }
@@ -41906,15 +40268,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The access code does not belong to this signer.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -41953,15 +40307,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Signer not found",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42080,15 +40426,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42169,15 +40507,7 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42216,7 +40546,6 @@ Content type: `application/json`
   "message": "",
   "data": [
     {
-      "resource": "document",
       "id": "615601fab04c0a3147bb1246",
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
@@ -42331,12 +40660,6 @@ Content type: `application/json`
           "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
         }
       ],
-      "envelope_id": null,
-      "envelope": {
-        "id": "fe1c140cb49b79f940aab95fddd",
-        "name": "Contrato de prestação de serviços"
-      },
-      "has_contract": true,
       "created_at": "2026-06-03T03:54:16Z",
       "updated_at": "2026-06-03T03:54:16Z"
     }
@@ -42379,15 +40702,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The access code does not belong to this signer.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42426,15 +40741,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Signer not found",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42553,15 +40860,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42660,20 +40959,12 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "The signed document is sent to the signer by e-mail or WhatsApp.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `404`:** The signer or the document is not the code's, or the code doesn't reach the document.
+**Response `404`:** The signer or the document is not the code's, the code doesn't reach the document, or its file is not in storage.
 
 Content type: `application/json`
 
@@ -42707,20 +40998,12 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `410`:** The signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago; the code no longer opens the document.
+**Response `410`:** The signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago; the code no longer opens the document. Without an access code: the document was erased under its workspace's retention period.
 
 Content type: `application/json`
 
@@ -42754,20 +41037,12 @@ Content type: `application/json`
 {
   "status": 410,
   "message": "This signing link is closed. The signed document can be sent again from the signing page.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `400`:** The signer's step has not started yet (sequential signing).
+**Response `400`:** The signer's step has not started yet (sequential signing), or a certificate or identity-check signer has not yet passed what this document asks before it is read, whether the access code is this document's or, outside an envelope, another document's of theirs: confirmed their data (`SignerDataUnconfirmed`), accepted the terms (`TermsNotAccepted`) or passed the identity check (`IdentityVerificationRequired`).
 
 Content type: `application/json`
 
@@ -42801,15 +41076,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "This signer is in a pending step and has not been notified yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -42887,15 +41154,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43038,15 +41297,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Document not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43085,15 +41336,7 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "The signed document is not ready yet.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43132,15 +41375,7 @@ Content type: `application/json`
 {
   "status": 429,
   "message": "The signed document was just sent. Wait a couple of minutes before asking again.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43179,15 +41414,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "The message could not be sent.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43222,15 +41449,46 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
+  "data": null
+}
+```
+
+
+**Response `410`:** The document's workspace retention period erased it: its files no longer exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
     {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This document was erased under the workspace's retention policy: its files no longer exist."
+        }
+      },
+      "type": "object"
     }
   ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This document was erased under the workspace's retention policy: its files no longer exist.",
+  "data": null
 }
 ```
 
@@ -43282,7 +41540,7 @@ function DownloadCertifiedCopy(const Token: string; PAdES: Boolean = False): TAs
 
 `GET /v1/signers/downloads/{token}`
 
-The link in the completion and re-send messages. Valid 7 days in the completion message and 30 minutes when re-sent. Add `/pades` for the PAdES version on documents that have one. An expired or unknown link is redirected (`302`) to the expired-link page; for a known link the redirect carries `?token=`, with which the page can ask for a new one (`POST /v1/signers/downloads/{token}/resend`).
+The link in the completion and re-send messages. Valid 7 days in the completion message, 30 minutes when re-sent, and until the document is erased in the message its signers get when its workspace's retention period hides it. Add `/pades` for the PAdES version on documents that have one. An expired or unknown link is redirected (`302`) to the expired-link page; for a known link the redirect carries `?token=`, with which the page can ask for a new one (`POST /v1/signers/downloads/{token}/resend`). A link of a document its workspace's retention period erased answers `410`, expired or not.
 
 The default downloads the certified PDF. Passing `True` as the second argument calls [DownloadPAdESCopy](#downloadpadescopy).
 
@@ -43357,6 +41615,45 @@ Content type: `application/json`
 ```
 
 
+**Response `410`:** The document's workspace retention period erased it: its files no longer exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This document was erased under the workspace's retention policy: its files no longer exist."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This document was erased under the workspace's retention policy: its files no longer exist.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -43391,15 +41688,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43446,7 +41735,7 @@ Raw binary bytes; preserved without JSON decoding.
 
 **Response `302`:** Expired or unknown link, or a document not certified yet: redirected to the expired-link page.
 
-**Response `404`:** The document has no PAdES version.
+**Response `404`:** The document has no PAdES version, or its file is not in storage.
 
 Content type: `application/json`
 
@@ -43485,6 +41774,45 @@ Content type: `application/json`
 ```
 
 
+**Response `410`:** The document's workspace retention period erased it: its files no longer exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This document was erased under the workspace's retention policy: its files no longer exist."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This document was erased under the workspace's retention policy: its files no longer exist.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -43519,15 +41847,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43621,6 +41941,45 @@ Content type: `application/json`
 
 **Response `409`:** Nothing can be sent from here (copy receiver, no recorded contact, or the document is not certified): ask the sender.
 
+**Response `410`:** The document's workspace retention period erased it: its files no longer exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This document was erased under the workspace's retention policy: its files no longer exist."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This document was erased under the workspace's retention policy: its files no longer exist.",
+  "data": null
+}
+```
+
+
 **Response `429`:** E-mail: asked again within 2 minutes or more than 10 times in 24 hours. WhatsApp: already re-sent once.
 
 **Response `500`:** Unexpected server error.
@@ -43657,15 +42016,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43800,9 +42151,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -43848,15 +42198,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -43934,15 +42276,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44069,9 +42403,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -44117,15 +42450,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44203,15 +42528,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44371,15 +42688,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44418,15 +42727,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44567,9 +42868,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -44611,15 +42911,7 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "Bad request.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44697,15 +42989,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44744,15 +43028,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -44896,9 +43172,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -44944,15 +43219,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45030,15 +43297,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45077,15 +43336,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45206,15 +43457,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45253,15 +43496,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45339,15 +43574,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45459,15 +43686,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45545,15 +43764,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45693,9 +43904,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -45741,15 +43951,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45827,15 +44029,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -45978,9 +44172,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -46026,15 +44219,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46073,15 +44258,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46159,15 +44336,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46180,7 +44349,7 @@ function DeleteTeam(const AAccountId: string; const TeamId: string; Query: TStri
 
 `DELETE /v1/accounts/{accountId}/teams/{teamId}`
 
-Owners only. A team that still has documents, envelopes or templates answers 409: move them first, or give `team_id` to move them in the same call. Requires the `teams:write` OAuth scope.
+Owners only. A team that still has documents, envelopes or templates answers 409, documents its workspace's retention period hid and has not erased included (an owner can still restore them): move them first, or give `team_id` to move them in the same call. Requires the `teams:write` OAuth scope.
 
 Omit `Query` to refuse deletion of a nonempty team. Use `Query.Add('team_id=')` only to make its contents visible to the whole workspace.
 
@@ -46289,9 +44458,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -46337,15 +44505,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46384,15 +44544,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46431,15 +44583,7 @@ Content type: `application/json`
 {
   "status": 409,
   "message": "This team still has documents, envelopes or templates: move them first.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46517,15 +44661,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46538,7 +44674,7 @@ function MoveTeamContents(const AAccountId: string; const TeamId: string; Body: 
 
 `PUT /v1/accounts/{accountId}/teams/{teamId}/move`
 
-Owners only. Files every document, envelope and template of the team under another team (`team_id`), or under none (`null`, never an empty string), where the whole workspace sees them. Moving into a team needs the plan's Teams; taking them out does not. Scheduled sends of the moved documents still go at their time. Requires the `teams:write` OAuth scope.
+Owners only. Files every document, envelope and template of the team, documents its workspace's retention period hid and has not erased included, under another team (`team_id`), or under none (`null`, never an empty string), where the whole workspace sees them. Moving into a team needs the plan's Teams; taking them out does not. Scheduled sends of the moved documents still go at their time. Requires the `teams:write` OAuth scope.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `teams:write`.
 
@@ -46673,9 +44809,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -46721,15 +44856,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46768,15 +44895,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -46854,15 +44973,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47031,9 +45142,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -47079,15 +45189,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47126,15 +45228,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47212,15 +45306,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47343,15 +45429,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47390,15 +45468,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47476,15 +45546,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47599,15 +45661,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47646,15 +45700,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47732,15 +45778,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47882,9 +45920,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -47930,15 +45967,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -47977,15 +46006,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48063,15 +46084,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48295,15 +46308,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "common\\\\resources\\\\TemplateStatus: the code 'Archived' does not exist.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48381,15 +46386,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48428,15 +46425,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48619,9 +46608,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -48667,15 +46655,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48714,15 +46694,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48800,15 +46772,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -48889,7 +46853,7 @@ Generate a new document from a template. The request is checked (roles, fields, 
             "example": "Maria Silva"
           },
           "whatsapp_phone_number": {
-            "description": "WhatsApp number for a signer created from `email`.",
+            "description": "WhatsApp number for a signer created from `email`. A signer reused from `email` keeps its own number, not this one: one without a number, on WhatsApp, answers `400` (`WhatsApp phone number is required for WhatsApp notification.`).",
             "type": "string",
             "example": "+5548999999999"
           },
@@ -49217,12 +47181,6 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
-    "envelope": {
-      "id": "fe1c140cb49b79f940aab95fddd",
-      "name": "Contrato de prestação de serviços"
-    },
-    "has_contract": true,
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -49230,7 +47188,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`; a copy receiver's `sign_as` is ignored.
+**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
 
 Content type: `application/json`
 
@@ -49264,20 +47222,12 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "The request could not be processed.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
 
-**Response `404`:** The requested resource does not exist.
+**Response `404`:** The template or another resource the request names does not exist, or the template's file is not in storage.
 
 Content type: `application/json`
 
@@ -49311,15 +47261,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -49373,13 +47315,6 @@ Content type: `application/json`
   "message": "Bad request.",
   "data": null,
   "code": "CreditCeilingExceeded",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ],
   "total_credits": 1.5,
   "max_total_credits": 1
 }
@@ -49431,14 +47366,7 @@ Content type: `application/json`
   "status": 403,
   "message": "WhatsApp notification is not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -49516,15 +47444,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -49749,15 +47669,7 @@ Content type: `application/json`
 {
   "status": 400,
   "message": "A signer using a digital certificate must be alone in its signing step.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -49807,14 +47719,7 @@ Content type: `application/json`
   "status": 403,
   "message": "WhatsApp notification is not available for your current plan.",
   "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "code": "PlanRestricted"
 }
 ```
 
@@ -49853,15 +47758,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "Template not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -49939,15 +47836,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50110,15 +47999,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50157,15 +48038,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50312,15 +48185,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50359,15 +48224,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50531,9 +48388,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -50618,15 +48474,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50665,15 +48513,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50820,15 +48660,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -50867,15 +48699,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51013,15 +48837,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51060,15 +48876,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51254,15 +49062,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51340,15 +49140,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51471,9 +49263,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -51519,15 +49310,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51605,15 +49388,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51652,15 +49427,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51826,15 +49593,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -51873,15 +49632,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52077,9 +49828,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -52125,15 +49875,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52211,15 +49953,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52326,9 +50060,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -52374,15 +50107,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52460,15 +50185,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52507,15 +50224,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52636,15 +50345,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52722,15 +50423,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52769,15 +50462,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -52968,9 +50653,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -53016,15 +50700,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53102,15 +50778,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53149,15 +50817,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53264,15 +50924,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53350,15 +51002,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53397,15 +51041,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53511,9 +51147,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -53559,15 +51194,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53645,15 +51272,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53692,15 +51311,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53845,9 +51456,8 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "One or more fields failed validation.",
   "data": null,
-  "code": "PlanRestricted",
+  "message": "Full Name cannot be blank.",
   "errors": [
     {
       "field": "full_name",
@@ -53893,15 +51503,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -53979,15 +51581,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54026,15 +51620,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54158,15 +51744,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54246,15 +51824,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54293,15 +51863,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54419,15 +51981,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54548,15 +52102,7 @@ Content type: `application/json`
 {
   "status": 404,
   "message": "The requested resource was not found.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54634,15 +52180,7 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -54681,15 +52219,7 @@ Content type: `application/json`
 {
   "status": 500,
   "message": "An unexpected error occurred.",
-  "data": null,
-  "code": "PlanRestricted",
-  "errors": [
-    {
-      "field": "full_name",
-      "code": "Required",
-      "message": "Full Name cannot be blank."
-    }
-  ]
+  "data": null
 }
 ```
 
@@ -60332,7 +57862,7 @@ The template could not be processed. **Subject:** Account · **Object:** Templat
 
 ### document_contract_updated
 
-A user created or changed the contract terms of the document. Read them with `GET /v1/accounts/{accountId}/documents/{documentId}/contract`. Also sent by the hourly run when it hands the contract of an owner who left the workspace to another owner. Also sent whenever the terms change by other means (see the `by_system` example: subject Account, no `user_name`) — right after `document_contract_amended`, `document_contract_renewed`, `document_contract_expired` or `document_contract_terminated` — with the subject of that event (Account on the hourly or queued run, without `user_name`). **Subject:** User, or Account · **Object:** Document · **Payload:** `user_name` (User subject only), `end_date` (the end date after the change; null when none), `changed` (the fields of the contract resource that changed, such as `["value", "end_date", "term"]`; for terms just created, every field that differs from a contract with no terms).
+A user created or changed the contract terms of the document. Read them with `GET /v1/accounts/{accountId}/documents/{documentId}/contract`. Also sent by the hourly run when it hands the contract of an owner who left the workspace to another owner. Also sent whenever the terms change by other means (see the `by_system` example: subject Account, no `user_name`) — right after `document_contract_amended`, `document_contract_renewed`, `document_contract_expired` or `document_contract_terminated` — with the subject of that event (Account on the hourly or queued run, without `user_name`). **Subject:** User, or Account · **Object:** Document · **Payload:** `user_name` (User subject only), `end_date` (the end date after the change; null when none), `changed` (the fields of the contract resource that changed, such as `["value", "end_date", "term"]`; for terms just created, every field that differs from a contract with no terms). On edits, optional `changes` gives `from` and `to` for changed lifecycle fields only: status, start and end dates, term, auto-renewal, renewal length and notice days. Creation has no previous values.
 
 **Request headers:**
 
@@ -60400,6 +57930,16 @@ A user created or changed the contract terms of the document. Read them with `GE
   "payload": {
     "user_name": "Mariana Costa",
     "end_date": "2027-10-31",
+    "changes": {
+      "end_date": {
+        "from": "2026-10-31",
+        "to": "2027-10-31"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
     "changed": [
       "value",
       "end_date",
@@ -60555,6 +58095,16 @@ A user created or changed the contract terms of the document. Read them with `GE
   "message": null,
   "payload": {
     "end_date": "2027-10-31",
+    "changes": {
+      "end_date": {
+        "from": "2026-10-31",
+        "to": "2027-10-31"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
     "changed": [
       "end_date",
       "term"
@@ -61111,7 +58661,7 @@ The contract ends within `days_before` days: 45 and 30. Each is sent once per te
 
 ### document_contract_expired
 
-The contract ended without auto-renew; its status is now `expired`. Sent on the hourly run after the end date passes, Brasília time. **Subject:** Account · **Object:** Document · **Payload:** `end_date`, `changed` (the contract fields that moved: `["status"]`).
+The contract ended without auto-renew; its status is now `expired`. Sent on the hourly run after the end date passes, Brasília time. **Subject:** Account · **Object:** Document · **Payload:** `end_date`, `changed` (the contract fields that moved: `["status"]`). `changes.status` gives `from` and `to`.
 
 **Request headers:**
 
@@ -61178,6 +58728,12 @@ The contract ended without auto-renew; its status is now `expired`. Sent on the 
   "message": null,
   "payload": {
     "end_date": "2027-10-31",
+    "changes": {
+      "status": {
+        "from": "active",
+        "to": "expired"
+      }
+    },
     "changed": [
       "status"
     ]
@@ -61321,7 +58877,7 @@ The contract ended without auto-renew; its status is now `expired`. Sent on the 
 
 ### document_contract_renewed
 
-The contract started its next term: by auto-renew on the run after it ended (subject Account, see the `by_auto_renew` example) or by a user through the renew endpoint (subject User, `user_name` in the payload). `end_date` is the new one, and the `term` on the contract stepped. **Subject:** Account or User · **Object:** Document · **Payload:** `end_date`, `changed` (the contract fields that moved, such as `["end_date", "term"]`); `user_name` when a user renewed.
+The contract started its next term: by auto-renew on the run after it ended (subject Account, see the `by_auto_renew` example) or by a user through the renew endpoint (subject User, `user_name` in the payload). `end_date` is the new one, and the `term` on the contract stepped. **Subject:** Account or User · **Object:** Document · **Payload:** `end_date`, `changed` (the contract fields that moved, such as `["end_date", "term"]`); `user_name` when a user renewed. `changes` gives `from` and `to` for the end date, term and any status change.
 
 **Request headers:**
 
@@ -61389,6 +58945,16 @@ The contract started its next term: by auto-renew on the run after it ended (sub
   "payload": {
     "user_name": "Mariana Costa",
     "end_date": "2028-10-31",
+    "changes": {
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-10-31"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
     "changed": [
       "end_date",
       "term"
@@ -61543,6 +59109,16 @@ The contract started its next term: by auto-renew on the run after it ended (sub
   "message": null,
   "payload": {
     "end_date": "2028-10-31",
+    "changes": {
+      "end_date": {
+        "from": "2027-10-31",
+        "to": "2028-10-31"
+      },
+      "term": {
+        "from": 1,
+        "to": 2
+      }
+    },
     "changed": [
       "end_date",
       "term"
@@ -61684,7 +59260,7 @@ The contract started its next term: by auto-renew on the run after it ended (sub
 
 ### document_contract_terminated
 
-A user terminated the contract; its status is now `terminated`. **Subject:** User · **Object:** Document · **Payload:** `user_name`, `reason` (null when none was given), `end_date`, `changed` (the contract fields that moved: `["status"]`).
+A user terminated the contract; its status is now `terminated`. **Subject:** User · **Object:** Document · **Payload:** `user_name`, `reason` (null when none was given), `end_date`, `changed` (the contract fields that moved: `["status"]`). `changes.status` gives `from` and `to`.
 
 **Request headers:**
 
@@ -61753,6 +59329,12 @@ A user terminated the contract; its status is now `terminated`. **Subject:** Use
     "user_name": "Mariana Costa",
     "reason": "Fornecedor substituído",
     "end_date": "2027-10-31",
+    "changes": {
+      "status": {
+        "from": "active",
+        "to": "terminated"
+      }
+    },
     "changed": [
       "status"
     ]

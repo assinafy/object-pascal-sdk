@@ -54,7 +54,7 @@ def workspace_flow():
     yield 'PUT', templates + '/template/team', {'team_id': None}, template | {'team_id': None}
     yield 'PUT', account + '/envelopes/envelope/team', {'team_id': None}, {'team_id': None}
     yield 'DELETE', team + '/members/member', None, renamed
-    yield 'DELETE', team, None, None
+    yield 'DELETE', team, None, (409, 'Team still has documents')
     yield 'PUT', team + '/move', {'team_id': None}, {'documents': 1, 'envelopes': 0, 'templates': 0}
     yield 'DELETE', team + '?team_id=', None, {'deleted': True}
     yield 'GET', teams, None, []
@@ -71,6 +71,27 @@ def workspace_flow():
     expiry = '/v1/documents/document/assignments/assignment/reset-expiration'
     yield 'PUT', expiry, {'expires_at': 4102444800}, {'expires_at': '2100-01-01T00:00:00Z'}
     yield 'PUT', expiry, {'expires_at': None}, {'expires_at': None}
+    policy = account + '/document-retention'
+    document = '/v1/documents/document/retention'
+    hidden = policy + '/hidden'
+    kept = {'deletes_on': None, 'kept': True}
+    yield 'PUT', policy, {'period': 'P6M'}, {'period': 'P6M'}
+    yield 'GET', policy, None, {'period': 'P6M'}
+    yield 'GET', document, None, {'deletes_on': '2027-01-08', 'kept': False}
+    yield 'PUT', document + '/keep', None, kept
+    yield 'GET', document, None, kept
+    yield 'PUT', policy, {'period': None}, {'period': None}
+    yield 'GET', hidden + '?page=1&per-page=10', None, [
+        {'id': 'old', 'name': None, 'hidden_on': '2027-01-08', 'erases_on': '2027-02-07'}]
+    yield 'PUT', hidden + '/old/restore', None, kept
+    yield 'GET', hidden, None, []
+    yield 'PUT', hidden + '/erased/restore', None, (410, 'Document erased')
+    yield 'GET', account + '/documents/search?expand=awaiting_certification', None, [
+        {'status': 'pending_signature', 'awaiting_certification': True}]
+    preferences = {'PlanLimitNear': False, 'PlanLimitReached': True}
+    spec = json.loads((Path(__file__).resolve().parents[1] / 'docs/openapi.json').read_text(encoding='utf-8'))
+    keys = spec['components']['schemas']['NotificationPreferences']['properties']
+    yield 'PUT', '/v1/users/self/notification-preferences', preferences, dict.fromkeys(keys, True) | preferences
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -180,10 +201,12 @@ class Handler(BaseHTTPRequestHandler):
             if payload is not None:
                 check(self.headers['Content-Type'] == 'application/json', 'Workspace JSON media type')
             check((json.loads(raw) if raw else None) == payload, f'Unexpected body for {url}')
-            if result is None:
-                self.respond(409, b'{"message":"Team still has documents"}')
+            if isinstance(result, tuple):
+                status, message = result
+                result = None
             else:
-                self.respond(200, json.dumps({'data': result}).encode())
+                message = ''
+            self.respond(status, json.dumps({'status': status, 'message': message, 'data': result}).encode())
             return
         if path.endswith(('/scheduled-sends', '/scheduled-sends/scheduled/cancel', '/scheduled-sends/scheduled/send')):
             check(data['authorization'] == 'Bearer test-bearer' and not data['key'], 'Schedule workspace credentials')

@@ -31,6 +31,8 @@ DIRECT_CERTIFICATE_NOTE = (
     '`EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.'
 )
 SDK_OPERATION_NOTES = {
+    'ListHiddenDocuments': 'This route accepts up to 100 documents per page. Its specific limit '
+    'takes precedence over the shared `per-page` schema below.',
     'ListAssignments': 'With an API key the SDK adds the configured workspace as `accountId` '
     'unless the query already specifies it. With OAuth the token selects the workspace.',
     'GetUser': 'The current user is returned as `data.user` alongside `data.accounts`. '
@@ -49,6 +51,12 @@ SDK_OPERATION_NOTES = {
     'API key with `403 InsufficientScope`, so the SDK requires `Client.AccessToken` and never sends the API key.',
 }
 OVERRIDES = {
+    'Get the document retention period': 'GetDocumentRetentionPeriod',
+    'Set the document retention period': 'SetDocumentRetentionPeriod',
+    "Get a document's retention": 'GetDocumentRetention',
+    'Keep a document': 'KeepDocument',
+    'List documents hidden by retention': 'ListHiddenDocuments',
+    'Restore a document hidden by retention': 'RestoreHiddenDocument',
     "Choose the signer's language": 'SetSignerLanguage',
     "Get a member's credential reach": 'GetMemberCredentialReach',
     "Set a member's credential reach": 'SetMemberCredentialReach',
@@ -399,7 +407,8 @@ def example(schema, trail=()):
     if isinstance(kind, list):
         kind = next((x for x in kind if x != 'null'), 'null')
     if kind == 'object' or 'properties' in schema:
-        return {name: example(value, trail) for name, value in schema.get('properties', {}).items()}
+        return {name: example(value, trail) for name, value in schema.get('properties', {}).items()
+                if not value.get('x-only_where_declared')}
     if kind == 'array':
         if schema.get('items') == [] or schema.get('maxItems') == 0:
             return []
@@ -427,14 +436,41 @@ def query_value(schema):
     return str(value)
 
 
-def payload_examples(content):
+def response_example(schema, op):
+    value = example(schema)
+    data = value.get('data') if isinstance(value, dict) else None
+    for document in data if isinstance(data, list) else [data]:
+        if not isinstance(document, dict) or document.get('resource') != 'document':
+            continue
+        if isinstance(data, list):
+            document.pop('resource')
+        if op['signer']:
+            document.pop('team_id', None)
+            document['tags'] = []
+        else:
+            document.pop('is_readable', None)
+        if op['name'] != 'SearchDocuments':
+            document.pop('awaiting_certification', None)
+        if op['name'] != 'GetDocument':
+            document.pop('has_contract', None)
+            document.pop('envelope_id', None)
+            if op['name'] not in {'ViewDocumentToSign', 'GetSignerDocument'}:
+                document.pop('envelope', None)
+    return value
+
+
+def payload_examples(content, op=None):
     if 'examples' in content:
         lines = []
         for name, item in content['examples'].items():
             item = resolve(item)
             lines += [f"**{item.get('summary', name)}**", '', code(item['value'])]
         return lines
-    value = content['example'] if 'example' in content else example(content.get('schema', {}))
+    schema = content.get('schema', {})
+    if 'example' in content:
+        value = content['example']
+    else:
+        value = response_example(schema, op) if op else example(schema)
     return ['**Payload shape:**', '', code(value)]
 
 
@@ -491,7 +527,7 @@ def generate_docs(ops):
                 schema = content.get('schema', {})
                 lines += ['', f'Content type: `{media}`', '', code(schema)]
                 if 'json' in media:
-                    lines += payload_examples(content)
+                    lines += payload_examples(content, op)
                 else:
                     lines += ['Raw binary bytes; preserved without JSON decoding.']
             if response.get('headers'):

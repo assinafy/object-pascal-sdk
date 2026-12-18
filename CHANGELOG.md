@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.0] - 2026-12-18
+
+- Add workspace retention settings, document retention status, permanent retention exemptions, hidden document listing and restoration.
+- Document certification waiting status, signer read access, plan email preferences and contract webhook changes.
+- Show HTTP 410 responses for erased documents and omit undeclared error fields from generated examples.
+
 ## [0.12.0] - 2026-12-17
 
 - Add `MoveTemplateToTeam` and document template filters and team inheritance.

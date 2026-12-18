@@ -277,6 +277,43 @@ begin
     nil, Body, '', '', 'application/json', '');
 end;
 
+function TAssinafyClient.GetDocumentRetentionPeriod(const AAccountId: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/document-retention', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.SetDocumentRetentionPeriod(const AAccountId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/document-retention', aaAPI,
+    nil, Body, '', '', 'application/json', '');
+end;
+
+function TAssinafyClient.GetDocumentRetention(const DocumentId: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/retention', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.KeepDocument(const DocumentId: string): TAssinafyResponse;
+begin
+  Result := Call('PUT', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/retention/keep', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.ListHiddenDocuments(const AAccountId: string; Query: TStrings): TAssinafyResponse;
+begin
+  Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/document-retention/hidden', aaAPI,
+    Query, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.RestoreHiddenDocument(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
+begin
+  Result := Call('PUT', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/document-retention/hidden/' + PathValue(DocumentId, 'DocumentId') + '/restore', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
 function TAssinafyClient.ListDocumentTags(const AAccountId: string; const DocumentId: string): TAssinafyResponse;
 begin
   Result := Call('GET', '/accounts/' + PathValue(AAccountId, 'AccountId') + '/documents/' + PathValue(DocumentId, 'DocumentId') + '/tags', aaAPI,
