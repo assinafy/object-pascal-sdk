@@ -30,7 +30,11 @@ jobs:
           brew install fpc openssl@3
           echo "DYLD_LIBRARY_PATH=$(brew --prefix openssl@3)/lib" >> "$GITHUB_ENV"
       - name: Check stable compiler
-        run: test "$(fpc -iV)" = "3.2.2"
+        run: |
+          case "$(fpc -iV)" in
+            3.2.2|3.2.4) ;;
+            *) echo "Unsupported Free Pascal version" >&2; exit 1 ;;
+          esac
       - name: Compile, test and verify generated contracts
         run: make check
 
