@@ -45,7 +45,7 @@ Não passe chaves ou tokens pela query. Métodos públicos omitem credenciais. M
 
 1. Envie um PDF, DOC, DOCX ou ODT de até 25 MiB/2.000 páginas e guarde seu ID; arquivos Office são convertidos em PDF. `UploadDocument` aceita `ContentType` opcional, mantendo `application/pdf` por padrão. Uma atribuição `virtual` pode ser criada durante o processamento; `collect` exige `metadata_ready` para posicionar campos.
 2. Crie ou reutilize signatários. Guarde seus IDs e informe CPF/CNPJ em `government_id` quando o método exigir.
-3. Escolha verificação e notificação, estime o custo e confira `has_sufficient_resources`.
+3. Escolha verificação e notificação, estime o custo e confira `has_sufficient_resources`. Use `total_credits` como teto no envio, inclusive quando for zero. Se receber `409 CreditCeilingExceeded`, faça uma nova estimativa e confirme o custo antes de prosseguir.
 4. Crie a atribuição com etapas contíguas. Em `signing_urls`, o link de e-mail permite solicitar o reenvio do convite. Para WhatsApp ou assinatura incorporada, `url` é nulo. O campo `signing_urls` pode faltar para membros com acesso somente de leitura. Nunca registre os links em logs.
 5. Acompanhe webhooks/estado até conclusão, rejeição ou expiração; `CancelDocument` cancela um documento pendente e preserva arquivos e histórico. Baixe os artefatos disponíveis; prefira `pades` para manter assinaturas ICP-Brasil.
 
@@ -70,6 +70,10 @@ try
   try
     if not JSONBoolean(JSONFind(Response.Data, 'has_sufficient_resources')) then
       raise EAssinafyInputError.Create('Recursos insuficientes');
+    if JSONKind(JSONFind(Response.Data, 'total_credits')) <> jtNumber then
+      raise EAssinafyProtocolError.Create('Estimativa sem total de créditos', Response);
+    JSONAdd(AssignmentBody, 'max_total_credits',
+      TJSONData(JSONFind(Response.Data, 'total_credits').Clone));
   finally Response.Free; end;
   Response := Client.CreateAssignment(DocumentID, AssignmentBody);
   Response.Free;
@@ -93,13 +97,34 @@ Antes da verificação, o signatário pode escolher o idioma com `SetSignerLangu
 
 Para `collect`, crie os campos com `CreateField` e posicione os itens após `metadata_ready`. Um campo `choice` aceita de 2 a 20 opções distintas em `choices`. Use `display: "radio"` para botões ou `"menu"` para uma lista. Valide o valor com `ValidateFieldValueAsSigner` e envie em `SignAssignmentItems` o texto exato de uma opção da atribuição original. Um `checkbox` recebe um booleano JSON e exige `true` quando obrigatório. Campos numéricos aceitam números, inclusive zero. Para deixar um item opcional em branco, omita `value` ou envie `null`.
 
-Para e-mail e WhatsApp, valide o código com `VerifySignerCode`. Confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para `collect`, salve assinatura e rubrica com `UploadSignatureImage` (`type=signature` e `type=initial`), mesmo sem campo de rubrica. Use PNG ou `ContentType = 'image/jpeg'`, até 25 MiB por imagem. A assinatura concluída preserva a imagem daquele momento.
+Para e-mail e WhatsApp, valide o código com `VerifySignerCode` e consulte `GetSignerWorkflow` para identificar o papel do participante. Se for signatário, confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para `collect`, salve assinatura e rubrica com `UploadSignatureImage` (`type=signature` e `type=initial`), mesmo sem campo de rubrica. Use PNG ou `ContentType = 'image/jpeg'`, até 25 MiB por imagem. A assinatura concluída preserva a imagem daquele momento.
 
 Para exigir rolagem até o fim, envie `"require_scroll_to_end": true` no JSON de `CreateAssignment` ou `ScheduleAssignment`. Consulte `ViewDocumentToSign` com `expand=require_scroll_to_end`. Se o valor for verdadeiro, habilite a assinatura só depois que o signatário chegar ao fim. Só então envie `Query.Add('scrolled_to_end=true')` na consulta da assinatura. A declaração fica registrada no certificado. Sem ela, a API retorna `400 ScrollToEndRequired`.
 
 Passe a consulta como último argumento de `SignAssignmentItems(DocumentID, AssignmentID, SignerAccessCode, Body, Query)`, com `[]` para `virtual` ou os itens preenchidos para `collect`. Em `SignMultipleDocuments(SignerAccessCode, Body, Query)`, envie `{"document_ids":["id1","id2"]}` apenas para documentos virtuais. A declaração vale para todos os documentos do lote.
 
 Com o código do signatário, consulte `ListSignerDocuments` e confira `is_readable` antes de abrir o documento. Esse campo indica se a verificação permite a leitura. Durante a análise biométrica, `true` não significa aprovação. Para identificar documentos já assinados por todos que ainda aparecem como `pending_signature`, chame `SearchDocuments` com `expand=awaiting_certification` e leia o booleano de mesmo nome.
+
+Para revalidar uma imagem privada, passe o `ETag` anterior após `Query` em `DownloadDocumentPage`, `DownloadDocumentThumbnail` ou na variante `AsSigner`. A resposta `304` vem sem corpo. Separe as imagens por usuário e respeite `Cache-Control`. Nunca guarde em cache a versão assinada (`artifact=certificated`). Veja as [opções de download](docs/SDK.md#page-and-thumbnail-downloads).
+
+### Aprovação, transferência e substituição
+
+Em planos pagos, você pode usar `approvers` e `allow_handoff` de forma independente. Envie as mesmas opções na estimativa e na criação da atribuição. Cada aprovador é um contato distinto do workspace, com verificação `Email` (padrão) ou `Whatsapp`. É obrigatório manter pelo menos um signatário. O exemplo abaixo exige aprovação prévia e permite transferência.
+
+```json
+{
+  "method": "virtual",
+  "approvers": [{"id": "aprovador", "verification_method": "Email"}],
+  "signers": [{"id": "signatario", "verification_method": "Email", "notification_methods": ["Email"]}],
+  "allow_handoff": true
+}
+```
+
+- **Aprovador** — Depois da verificação, use `ApproveDocument(SignerAccessCode)` para aprovar sem assinar. Quando necessário, envie `{"scrolled_to_end":true}` no corpo após a leitura. Todos precisam aprovar antes da primeira etapa de assinatura. Para recusar, chame `RejectAssignment` com `decline_reason`. Uma recusa encerra o fluxo.
+- **Signatário** — Se `handoff` for nulo em [GetSignerWorkflow](docs/API.md#getsignerworkflow), a transferência está indisponível. Com `allow_handoff` habilitado, um signatário verificado por e-mail ou WhatsApp pode transferir uma única vez. Envie a [HandoffDocuments](docs/API.md#handoffdocuments) a lista atual de `document_ids`, `full_name`, `reason` e o contato para o canal original (`email` ou `whatsapp_phone_number`). Os links pendentes antigos expiram. Em envelopes, a opção abrange todos os documentos elegíveis pendentes e cobra um convite pelo canal original.
+- **Remetente** — Chame [PreviewSignerReplacement](docs/API.md#previewsignerreplacement) com o documento e o signatário atual. Confira documentos, canais e créditos. Chame [ReplaceSigner](docs/API.md#replacesigner) com os mesmos IDs no caminho. No corpo, envie `document_ids` na ordem recebida, o `signer_id` do novo contato, `reason` e, se desejado, `max_total_credits`. Campos e assinaturas existentes são preservados. Essas duas operações exigem credenciais do workspace e não publicam permissão para aplicativos OAuth.
+
+Limite `reason` a 255 caracteres. Em caso de `409`, consulte novamente as pendências e confirme a mudança antes de enviar outra solicitação. Um código encerrado pode retornar `410`.
 
 ### Verificação biométrica e análise de identidade
 
@@ -172,6 +197,8 @@ if not VerifyWebhookHeaders(EndpointSecret, RequestHeaders, RawRequestBody) then
 
 Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco minutos, deduplique `webhook-id`, enfileire o processamento e responda `2xx` rapidamente. Para convites e lembretes por e-mail, `signature_request_delivered` indica entrega e `signature_request_opened` indica uma possível abertura ou clique. A abertura pode ser automática. Consulte todos os eventos, headers e payloads em [Webhook deliveries](docs/API.md#webhook-deliveries).
 
+Quando um endpoint volta a receber eventos, entregas já encerradas não voltam à fila automaticamente enquanto o histórico é mantido por sete dias. Confira `ListWebhookDeliveries` e use `RetryWebhookDelivery` para reenviar uma entrega específica.
+
 ## Contratos, modelos e demais recursos
 
 Use `ListTemplates` com `status=Ready`, `tags` (IDs separados por vírgula, todos obrigatórios) e `sort=-updated_at`. Para cada papel, associe `role_id` a um `id` de signatário ou `email`. Chame `EstimateDocumentFromTemplateCost` e depois `CreateDocumentFromTemplate`. Se o modelo tiver equipe, o documento herda essa equipe. Omita `team_id` ou use a mesma equipe. A estimativa não verifica essa permissão. A criação retorna `uploaded` com `assignment: null`. Acompanhe `GetDocument` ou os eventos `assignment_created` e `document_processing_failed`.
@@ -182,7 +209,9 @@ Com chave de API, `ListAssignments` envia o workspace configurado quando a consu
 
 `ScheduleAssignment` e `ScheduleEnvelope` guardam o payload de criação mais `send_at` (entre uma hora e 90 dias); `ListScheduledSends`, `CancelScheduledSend` e `SendScheduledSendNow` acompanham, cancelam ou enviam imediatamente. Não há cobrança ao agendar; o envio verifica novamente permissões e saldo. Agendar não aceita idempotência nem faz retry automático. Para listar agendamentos via OAuth, solicite `documents:read` e `documents:write`. `SetDocumentWatchers`/`ListDocumentWatchers` gerenciam até dez contatos notificados ao encerrar; envie `watcher_ids: []` para removê-los. `GetDocumentNotificationHistory` inclui entrega/abertura e `EstimateEnvelopeReminderCost` estima sem enviar.
 
-`CreateAssignment` aceita `copy_receiver_ids`; a criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP; lembretes manuais e o aviso anterior ao prazo continuam ativos. Use `ResetAssignmentExpiration` com `expires_at` em ISO 8601 ou em segundos Unix. Envie `{"expires_at":null}` para remover o prazo. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
+`CreateAssignment` aceita `copy_receiver_ids`. Um contato sem e-mail é aceito pelo ID, mas não recebe a cópia por e-mail. Isso também vale para modelos. A criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP. Lembretes manuais e o aviso anterior ao prazo continuam ativos.
+
+Use `ResetAssignmentExpiration` com `expires_at` em ISO 8601 ou em segundos Unix. Envie `{"expires_at":null}` para remover o prazo. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
 
 ## Respostas, erros e testes
 

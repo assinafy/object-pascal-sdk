@@ -120,6 +120,15 @@ begin
       33: begin TestQuery.Clear; TestQuery.Add('X-Api-Key=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
       34: begin TestQuery.Clear; TestQuery.Add('refresh_token=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
       35: begin TestQuery.Clear; TestQuery.Add('api_key=secret'); Response := Client.ListDocuments('', TestQuery); Response.Free; end;
+      36: Client.GetSignerWorkflow('').Free;
+      37: Client.ApproveDocument('').Free;
+      38: Client.HandoffDocuments('', TestBody).Free;
+      39: Client.HandoffDocuments('code', nil).Free;
+      40: Client.PreviewSignerReplacement('', 'signer').Free;
+      41: Client.ReplaceSigner('document', '', TestBody).Free;
+      42: Client.ReplaceSigner('document', 'signer', nil).Free;
+      43: Client.DownloadDocumentThumbnail('doc', nil, 'tag' + #13#10 + 'other').Free;
+      44: Client.DownloadDocumentPageAsSigner('doc', 'page', 'code', nil, '', 'date' + #0).Free;
     end;
     raise Exception.Create(Name + ': expected input error');
   except
@@ -209,6 +218,14 @@ begin
         Check(E.ResponseBody = Fake.NextBody, 'Error payload retained');
       end;
     end;
+  end;
+  Fake.NextStatus := 403;
+  Fake.NextBody := '{"status":403,"code":"PlanRestricted","data":null}';
+  try
+    Client.PreviewSignerReplacement('document', 'signer').Free;
+    raise Exception.Create('Restricted replacement preview accepted');
+  except on E: EAssinafyAPIError do
+    Check((E.StatusCode = 403) and (E.ErrorCode = 'PlanRestricted'), 'Replacement plan restriction');
   end;
   Fake.NextStatus := 409;
   Fake.NextBody := '{"code":"ContractChanged","message":"Read and retry"}';
@@ -1085,7 +1102,7 @@ begin
     Response := Client.GetDocument('doc/with space');
     Response.Free;
     Check(Pos('doc%2Fwith%20space', Fake.LastURL) > 0, 'Path segments encoded');
-    for I := 1 to 35 do ExpectInputError('Input ' + IntToStr(I), I);
+    for I := 1 to 44 do ExpectInputError('Input ' + IntToStr(I), I);
     TestResponses;
     TestAuthenticationAndURLs;
     TestUploadLimits;

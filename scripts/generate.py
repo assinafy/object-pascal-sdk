@@ -31,6 +31,19 @@ DIRECT_CERTIFICATE_NOTE = (
     '`EAssinafyInputError.ErrorCode = digital_certificate_requires_virtual_method`.'
 )
 SDK_OPERATION_NOTES = {
+    'GetSignerWorkflow': 'Check the verified participant’s role before offering approval or signing. '
+    'A null `handoff` means transfer is unavailable.',
+    'ApproveDocument': 'Approval records a review without a signature. If required, send '
+    '`scrolled_to_end` in the JSON body after reading. To decline use [RejectAssignment](#rejectassignment).',
+    'HandoffDocuments': 'Use the pending documents from [GetSignerWorkflow](#getsignerworkflow). '
+    'A verified Email or Whatsapp signer may transfer once when the sender enabled `allow_handoff`. '
+    'Keep the original invitation channels. On `409`, read the workflow again before confirming a new request.',
+    'PreviewSignerReplacement': 'Use the pending documents in their returned order, required channels '
+    'and invitation credits to prepare [ReplaceSigner](#replacesigner). A `403 PlanRestricted` '
+    'means the workspace plan does not include replacement.',
+    'ReplaceSigner': 'The path identifies the current signer. The body’s `signer_id` selects the new '
+    'workspace contact. Use [PreviewSignerReplacement](#previewsignerreplacement) before replacing '
+    'and repeat the preview on `409` before confirming any changes.',
     'ListHiddenDocuments': 'This route accepts up to 100 documents per page. Its specific limit '
     'takes precedence over the shared `per-page` schema below.',
     'ListAssignments': 'With an API key the SDK adds the configured workspace as `accountId` '
@@ -51,6 +64,11 @@ SDK_OPERATION_NOTES = {
     'API key with `403 InsufficientScope`, so the SDK requires `Client.AccessToken` and never sends the API key.',
 }
 OVERRIDES = {
+    "Read the verified participant's role and hand-off scope": 'GetSignerWorkflow',
+    'Transfer the pending documents to a new recipient once': 'HandoffDocuments',
+    'Approve the current document without signing': 'ApproveDocument',
+    'Preview a sender replacement and invitation credits': 'PreviewSignerReplacement',
+    'Replace a pending signer with a selected workspace contact': 'ReplaceSigner',
     'Get the document retention period': 'GetDocumentRetentionPeriod',
     'Set the document retention period': 'SetDocumentRetentionPeriod',
     "Get a document's retention": 'GetDocumentRetention',
@@ -212,6 +230,7 @@ def operations():
             if has_body:
                 media_type = 'application/json'
             has_query = any(x['in'] == 'query' for x in parameters)
+            conditional = '304' in operation.get('responses', {})
             args = [('A' + x if x == 'AccountId' else x, 'string', None) for x in paths]
             if signer and not api:
                 args.append(('SignerAccessCode', 'string', None))
@@ -230,6 +249,8 @@ def operations():
                 args.append(('TeamID', 'string', "''"))
             if idempotency:
                 args.append(('IdempotencyKey', 'string', "''"))
+            if conditional:
+                args.extend([('IfNoneMatch', 'string', "''"), ('IfModifiedSince', 'string', "''")])
             if name == 'DownloadCertifiedCopy':
                 args.append(('PAdES', 'Boolean', 'False'))
             op = {
@@ -241,6 +262,7 @@ def operations():
                 'required_body': body_spec.get('required', False),
                 'custom_media': custom_media, 'team_upload': team_upload, 'workspace_of': '', 'signer_of': '',
                 'idempotency': idempotency, 'redirect': '302' in operation.get('responses', {}),
+                'conditional': conditional,
             }
             if signer and api and name in WORKSPACE_FIRST:
                 # Preserve workspace calls when the API adds signer access to an existing route.
@@ -328,10 +350,12 @@ def generate_methods(ops):
         indent = '    ' if account_query else '  '
         impl.append(f"{indent}Result := Call('{op['verb']}', {path_expression(op)}, {op['auth']},")
         extra = ', IdempotencyKey' if op['idempotency'] else ''
-        if op['redirect'] or op['team_upload']:
+        if op['redirect'] or op['team_upload'] or op['conditional']:
             extra = (extra or ", ''") + (', True' if op['redirect'] else ', False')
-        if op['team_upload']:
-            extra += ', TeamID'
+        if op['team_upload'] or op['conditional']:
+            extra += ', TeamID' if op['team_upload'] else ", ''"
+        if op['conditional']:
+            extra += ', IfNoneMatch, IfModifiedSince'
         impl.append(f"{indent}  {'Query' if op['query'] else 'nil'}, {'Body' if op['body'] else 'nil'}, {'FileName' if op['file'] else chr(39)*2}, {field}, {request_media}, {'SignerAccessCode' if op['signer'] else chr(39)*2}{extra});")
         if account_query:
             impl.append('  finally Params.Free; end;')
@@ -339,7 +363,7 @@ def generate_methods(ops):
         implementations.extend(impl)
         args = []
         for name, kind, default in op['args']:
-            if name == 'ContentType' or kind == 'Boolean':
+            if name in {'ContentType', 'IfNoneMatch', 'IfModifiedSince'} or kind == 'Boolean':
                 args.append(default)
                 continue
             args.append("''" if name == 'AAccountId' else "'" + name + "'" if kind == 'string' and name != 'FileName' else 'FixtureFile' if name == 'FileName' else 'TestBody' if name == 'Body' else 'TestQuery')
@@ -439,22 +463,43 @@ def query_value(schema):
 def response_example(schema, op):
     value = example(schema)
     data = value.get('data') if isinstance(value, dict) else None
+    name = op['name']
     for document in data if isinstance(data, list) else [data]:
         if not isinstance(document, dict) or document.get('resource') != 'document':
             continue
         if isinstance(data, list):
             document.pop('resource')
+        if name in {'UploadDocument', 'SearchDocuments', 'RenameDocument'}:
+            document.pop('assignment', None)
+            if name != 'UploadDocument':
+                document.pop('pages', None)
+        elif name == 'CreateDocumentFromTemplate':
+            document.update(status='uploaded', assignment=None)
+        elif name == 'CancelDocument':
+            document.update(status='rejected_by_user', is_closed=True)
         if op['signer']:
             document.pop('team_id', None)
+            document.pop('decline_reason', None)
             document['tags'] = []
+            assignment = document.get('assignment')
+            if isinstance(assignment, dict):
+                assignment.pop('signing_urls', None)
+                if name in {'GetDocumentAsSigner', 'ViewDocumentToSign', 'GetSignerDocument'}:
+                    for field in ('signers', 'copy_receivers', 'summary'):
+                        assignment.pop(field, None)
+                elif name == 'ListSignerDocuments':
+                    for signer in assignment.get('signers', []):
+                        signer.update(email=None, whatsapp_phone_number=None, government_id=None,
+                                      identity_verification_status=None, notification_history=[])
+                        signer.pop('completed', None)
         else:
             document.pop('is_readable', None)
-        if op['name'] != 'SearchDocuments':
+        if name != 'SearchDocuments':
             document.pop('awaiting_certification', None)
-        if op['name'] != 'GetDocument':
+        if name != 'GetDocument':
             document.pop('has_contract', None)
             document.pop('envelope_id', None)
-            if op['name'] not in {'ViewDocumentToSign', 'GetSignerDocument'}:
+            if name not in {'ViewDocumentToSign', 'GetSignerDocument'}:
                 document.pop('envelope', None)
     return value
 
@@ -495,6 +540,11 @@ def generate_docs(ops):
             lines += [f"For signer-code access use [{op['name']}AsSigner](#{op['name'].lower()}assigner). Existing calls keep workspace authentication.", '']
         if op['redirect']:
             lines += ['A documented `302` is returned as a response. Read `Response.Header(\'Location\')`; the SDK does not follow it or forward credentials.', '']
+        if op['conditional']:
+            lines += ['Pass the previous `ETag` as `IfNoneMatch` or `Last-Modified` as `IfModifiedSince` '
+                      'to send `If-None-Match` or `If-Modified-Since`. Empty arguments omit the headers. '
+                      'A conditional `304` returns an empty body. Respect `Cache-Control` and never store a '
+                      '`no-store` render.', '']
         auth = {'aaPublic': 'Public: workspace credentials are omitted.', 'aaAPI': 'API key or bearer token.', 'aaSigner': 'Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.', 'aaSignerOrAPI': f"Required `SignerAccessCode` as the `signer-access-code` query parameter; an empty code is rejected before transport and workspace credentials are never sent. For API key or bearer token access to the same route, use [{op['name']}AsWorkspace](#{op['name'].lower()}asworkspace).", 'aaBearer': 'Required bearer access token (`Client.AccessToken`).'}[op['auth']]
         if op['auth'] in {'aaAPI', 'aaBearer'}:
             security = op['op'].get('security', SPEC.get('security', []))
@@ -510,7 +560,7 @@ def generate_docs(ops):
             lines += ['', f"`ContentType` selects the upload media type; default `{op['media_type']}`. "
                       'It does not add a JSON field. All uploads are limited by the SDK to 25 MiB.']
         if not op['parameters']:
-            lines += ['', 'No path or query parameters.']
+            lines += ['', 'No additional path or query parameters.' if op['signer'] else 'No path or query parameters.']
         for parameter in op['parameters']:
             lines += ['', f"- `{parameter['name']}` ({parameter['in']}, {'required' if parameter.get('required') else 'optional'}): {parameter.get('description', '')}", code(parameter.get('schema', {}))]
         if op['content']:
@@ -523,6 +573,9 @@ def generate_docs(ops):
         for status, response in op['op'].get('responses', {}).items():
             response = resolve(response)
             lines += ['', f"**Response `{status}`:** {response.get('description', '')}"]
+            if status == '200' and not response.get('content'):
+                lines += ['', 'The API specifies no response schema. Read the raw bytes from '
+                          '`Response.Body` or the decoded JSON from `Response.JSON` when available.']
             for media, content in response.get('content', {}).items():
                 schema = content.get('schema', {})
                 lines += ['', f'Content type: `{media}`', '', code(schema)]

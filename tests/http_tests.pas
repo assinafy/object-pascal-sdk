@@ -189,6 +189,115 @@ begin
   end;
 end;
 
+procedure TestImageDownloads(Client: TAssinafyClient);
+var
+  Response: TAssinafyResponse;
+  Tag, Modified: string;
+  Query: TStringList;
+  procedure CheckUnchanged(Value: TAssinafyResponse);
+  begin
+    try
+      Check((Value.StatusCode = 304) and (Value.Body = '') and (Value.JSON = nil) and
+        (Value.Header('ETag') = Tag), 'Unchanged image retains headers without a body');
+    finally Value.Free; end;
+  end;
+begin
+  Response := Client.DownloadDocumentThumbnail('doc');
+  try
+    Check(Response.Body = 'image', 'Unconditional thumbnail');
+    Tag := Response.Header('ETag');
+    Modified := Response.Header('Last-Modified');
+  finally Response.Free; end;
+  CheckUnchanged(Client.DownloadDocumentThumbnail('doc', nil, Tag));
+  CheckUnchanged(Client.DownloadDocumentThumbnailAsSigner('doc', 'reader', nil, '', Modified));
+  CheckUnchanged(Client.DownloadDocumentPage('doc', 'page', nil, '', Modified));
+  CheckUnchanged(Client.DownloadDocumentPageAsSigner('doc', 'page', 'reader', nil, Tag));
+  Response := Client.DownloadDocumentPage('doc', 'page', nil, '"old"');
+  try Check((Response.StatusCode = 200) and (Response.Body = 'image'), 'Changed page');
+  finally Response.Free; end;
+  Query := TStringList.Create;
+  try
+    Query.Add('artifact=certificated');
+    Response := Client.DownloadDocumentPage('doc', 'page', Query);
+    try Check((Response.Body = 'signed') and (Response.Header('Cache-Control') = 'no-store'), 'Signed page');
+    finally Response.Free; end;
+  finally Query.Free; end;
+end;
+
+procedure TestParticipants(Client: TAssinafyClient);
+const
+  Reviewer = 'review + code';
+var
+  Response: TAssinafyResponse;
+  Body: TJSONObject;
+  Attempt: Integer;
+begin
+  Body := JSONObj(['method', 'virtual', 'allow_handoff', True,
+    'signers', JSONArr([JSONObj(['id', 'original', 'verification_method', 'Email',
+      'notification_methods', JSONArr(['Email'])])]),
+    'approvers', JSONArr([JSONObj(['id', 'reviewer', 'verification_method', 'Whatsapp'])])]);
+  try
+    Response := Client.EstimateAssignmentCost('proposal', Body);
+    try
+      Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_resources')), 'Participant estimate');
+      JSONAdd(Body, 'max_total_credits', TJSONData(JSONFind(Response.Data, 'total_credits').Clone));
+    finally Response.Free; end;
+    Client.CreateAssignment('proposal', Body).Free;
+  finally Body.Free; end;
+  Body := JSONObj(['verification-code', '123456']);
+  try Client.VerifySignerCode(Reviewer, Body).Free; finally Body.Free; end;
+  Response := Client.GetSignerWorkflow(Reviewer);
+  try
+    Check((JSONString(JSONFind(Response.Data, 'role')) = 'approver') and
+      (JSONKind(JSONFind(Response.Data, 'handoff')) = jtNull), 'Approval without handoff');
+  finally Response.Free; end;
+  Body := JSONObj(['scrolled_to_end', True]);
+  try Client.ApproveDocument(Reviewer, Body).Free; finally Body.Free; end;
+  Client.ApproveDocument('other').Free;
+  try
+    Client.ApproveDocument('closed').Free;
+    raise Exception.Create('Closed review accepted');
+  except on E: EAssinafyAPIError do Check(E.StatusCode = 409, 'Closed review conflict'); end;
+  for Attempt := 1 to 2 do
+  begin
+    Response := Client.GetSignerWorkflow('original');
+    try
+      Check(JSONString(JSONFind(Response.Data, 'role')) = 'signer', 'Signer workflow');
+      Body := JSONObj(['document_ids', JSONFind(Response.Data, 'handoff.document_ids').Clone,
+        'full_name', 'New Signer', 'email', 'new@example.com', 'reason', 'Substituição']);
+    finally Response.Free; end;
+    try
+      try
+        Client.HandoffDocuments('original', Body).Free;
+        Check(Attempt = 2, 'Stale handoff accepted');
+      except on E: EAssinafyAPIError do
+        Check((Attempt = 1) and (E.StatusCode = 409) and
+          (Pos('Pending documents changed', E.ResponseBody) > 0), 'Handoff conflict');
+      end;
+    finally Body.Free; end;
+  end;
+  try
+    Client.GetSignerWorkflow('original').Free;
+    raise Exception.Create('Closed link accepted');
+  except on E: EAssinafyAPIError do Check(E.StatusCode = 410, 'Closed participant link'); end;
+  for Attempt := 1 to 2 do
+  begin
+    Response := Client.PreviewSignerReplacement('annex', 'previous');
+    try
+      Body := JSONObj(['document_ids', JSONFind(Response.Data, 'document_ids').Clone,
+        'signer_id', 'selected', 'reason', 'Unavailable', 'max_total_credits', 0]);
+    finally Response.Free; end;
+    try
+      try
+        Client.ReplaceSigner('annex', 'previous', Body).Free;
+        Check(Attempt = 2, 'Stale replacement accepted');
+      except on E: EAssinafyAPIError do
+        Check((Attempt = 1) and (E.StatusCode = 409), 'Replacement conflict');
+      end;
+    finally Body.Free; end;
+  end;
+end;
+
 procedure TestSigningFields(Client: TAssinafyClient; const FieldID, Code: string);
 var
   Response: TAssinafyResponse;
@@ -274,6 +383,8 @@ begin
         JSONBoolean(JSONFind(Response.Data, 'PlanLimitReached')), 'Plan email preferences');
       finally Response.Free; end;
     finally FlowBody.Free; end;
+    TestParticipants(Client);
+    TestImageDownloads(Client);
     Response := Client.GetAccount('');
     try
       Check(JSONString(JSONFind(Response.Data, 'key')) = 'test-key', 'API key reaches HTTP server');
@@ -330,7 +441,7 @@ begin
     Response := Client.EstimateEnvelopeReminderCost('account', 'envelope', 'signer');
     try Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_credits')), 'Reminder estimate response');
     finally Response.Free; end;
-    FlowBody := JSONObj(['name', 'Envelope', 'max_total_credits', 1.5,
+    FlowBody := JSONObj(['name', 'Envelope', 'max_total_credits', 1.5, 'allow_handoff', True,
       'signers', JSONArr([JSONObj(['id', 'signer', 'embedded', True, 'sign_as', 'Witness',
         'verification_method', 'Email', 'notification_methods', JSONArr(['Email'])])]),
       'documents', JSONArr([JSONObj(['id', 'document', 'signer_ids', JSONArr(['signer'])])])]);

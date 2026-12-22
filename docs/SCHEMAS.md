@@ -536,7 +536,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 
 ```json
 {
-  "description": "A field placement rectangle on a document page. Geometry values are pixels in Assinafy's 150-DPI page image, measured from the upper-left corner. Clients must keep the rectangle within the selected page's width and height; the API does not clamp out-of-bounds values.",
+  "description": "A field placement rectangle on a document page. Geometry values are pixels in Assinafy's 150-DPI page image, measured from the upper-left corner. Clients must keep the rectangle within the selected page's width and height; the API does not clamp out-of-bounds values. Send it as an object: text holding a JSON object is read as that object, and any other text (a list, a number, other text, or an object whose `left`, `top`, `width`, `height` or `fontSize` is too large to stamp: `1e400` as a number or as text, or values whose sum overflows) answers `400` (`Give display_settings as an object.`).",
   "required": [
     "left",
     "top",
@@ -2935,6 +2935,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "minimum": 0,
       "example": 1.5
     },
+    "allow_handoff": {
+      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.",
+      "type": "boolean",
+      "default": false
+    },
     "reminder": {
       "description": "Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.",
       "type": [
@@ -3054,6 +3059,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "name": "Contrato de prestação de serviços",
   "message": "Segue o contrato e seus anexos.",
   "max_total_credits": 1.5,
+  "allow_handoff": false,
   "reminder": "weekly",
   "signers": [
     {
@@ -4082,7 +4088,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": 100
     },
     "spent": {
-      "description": "Quantity consumed in the current cycle.",
+      "description": "Quantity consumed in the current cycle. Credits: documents past the plan's, notifications, digital certificate signatures and identity document verifications.",
       "type": "number",
       "example": 0
     }

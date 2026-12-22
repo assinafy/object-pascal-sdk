@@ -183,13 +183,13 @@
     // GET /v1/oauth/userinfo; payloads: docs/API.md#getoauthuserinfo
     function GetOAuthUserInfo: TAssinafyResponse;
     // GET /v1/documents/{documentId}/thumbnail; payloads: docs/API.md#downloaddocumentthumbnail
-    function DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings = nil): TAssinafyResponse;
+    function DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
     // GET /v1/documents/{documentId}/thumbnail (signer credentials); payloads: docs/API.md#downloaddocumentthumbnailassigner
-    function DownloadDocumentThumbnailAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings = nil): TAssinafyResponse;
+    function DownloadDocumentThumbnailAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
     // GET /v1/documents/{documentId}/pages/{pageId}/download; payloads: docs/API.md#downloaddocumentpage
-    function DownloadDocumentPage(const DocumentId: string; const PageId: string; Query: TStrings = nil): TAssinafyResponse;
+    function DownloadDocumentPage(const DocumentId: string; const PageId: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
     // GET /v1/documents/{documentId}/pages/{pageId}/download (signer credentials); payloads: docs/API.md#downloaddocumentpageassigner
-    function DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: string; const SignerAccessCode: string; Query: TStrings = nil): TAssinafyResponse;
+    function DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: string; const SignerAccessCode: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
     // GET /v1/public/documents/{documentId}; payloads: docs/API.md#viewpublicdocument
     function ViewPublicDocument(const DocumentId: string): TAssinafyResponse;
     // PUT /v1/public/documents/{documentId}/send-token; payloads: docs/API.md#sendaccesstokenforpublicdocument
@@ -272,6 +272,16 @@
     function DownloadPAdESCopy(const Token: string): TAssinafyResponse;
     // POST /v1/signers/downloads/{token}/resend; payloads: docs/API.md#resendcertifiedcopy
     function ResendCertifiedCopy(const Token: string): TAssinafyResponse;
+    // GET /v1/signers/workflow; payloads: docs/API.md#getsignerworkflow
+    function GetSignerWorkflow(const SignerAccessCode: string): TAssinafyResponse;
+    // POST /v1/signers/handoff; payloads: docs/API.md#handoffdocuments
+    function HandoffDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+    // POST /v1/signers/approve; payloads: docs/API.md#approvedocument
+    function ApproveDocument(const SignerAccessCode: string; Body: TJSONData = nil): TAssinafyResponse;
+    // GET /v1/documents/{documentId}/signers/{signerId}/replacement; payloads: docs/API.md#previewsignerreplacement
+    function PreviewSignerReplacement(const DocumentId: string; const SignerId: string): TAssinafyResponse;
+    // POST /v1/documents/{documentId}/signers/{signerId}/replacement; payloads: docs/API.md#replacesigner
+    function ReplaceSigner(const DocumentId: string; const SignerId: string; Body: TJSONData): TAssinafyResponse;
     // GET /v1/accounts/{accountId}/stats; payloads: docs/API.md#getaccountstats
     function GetAccountStats(const AAccountId: string; Query: TStrings = nil): TAssinafyResponse;
     // GET /v1/users/self/stats; payloads: docs/API.md#getuserstats

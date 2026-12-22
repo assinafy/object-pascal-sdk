@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0] - 2026-12-22
+
+- Add `GetSignerWorkflow`, `ApproveDocument` and `HandoffDocuments` for verified participants.
+- Add `PreviewSignerReplacement` and `ReplaceSigner` for workspace senders.
+- Accept conditional headers on page and thumbnail downloads and return `304` with an empty body when the image is unchanged.
+- Support approvers on assignments and optional handoff on assignments and envelopes. The signing example limits spending to the estimated credits.
+- Update document response examples, copy recipient rules, validation errors and webhook delivery guidance.
+
 ## [0.13.0] - 2026-12-18
 
 - Add workspace retention settings, document retention status, permanent retention exemptions, hidden document listing and restoration.

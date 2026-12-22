@@ -12,7 +12,7 @@ var
   Client: TAssinafyClient;
   Response: TAssinafyResponse;
   SignerBody, AssignmentBody: TJSONObject;
-  Signers: TJSONArray;
+  TotalCredits: TJSONData;
   DocumentID, SignerID, BaseURL, AccountID, APIKey, AccessToken: string;
 begin
   if ParamCount <> 2 then
@@ -47,16 +47,19 @@ begin
       Response := Client.CreateSigner(AccountID, SignerBody);
       try SignerID := JSONString(JSONFind(Response.Data, 'id')); finally Response.Free; end;
     finally SignerBody.Free; end;
-    AssignmentBody := JSONObj(['method', 'virtual']);
+    AssignmentBody := JSONObj(['method', 'virtual', 'signers', JSONArr([
+      JSONObj(['id', SignerID, 'verification_method', 'Email',
+        'notification_methods', JSONArr(['Email'])])])]);
     try
-      Signers := TJSONArray.Create;
-      JSONAdd(AssignmentBody, 'signers', Signers);
-      JSONAdd(Signers, JSONObj(['id', SignerID, 'verification_method', 'Email']));
       Response := Client.EstimateAssignmentCost(DocumentID, AssignmentBody);
       try
-        WriteLn('Estimated cost: ', JSONText(Response.Data));
         if not JSONBoolean(JSONFind(Response.Data, 'has_sufficient_resources')) then
           raise EAssinafyInputError.Create('Insufficient resources to request signatures');
+        TotalCredits := JSONFind(Response.Data, 'total_credits');
+        if JSONKind(TotalCredits) <> jtNumber then
+          raise EAssinafyProtocolError.Create('Expected a numeric credit estimate', Response);
+        WriteLn('Estimated credits: ', JSONText(TotalCredits));
+        JSONAdd(AssignmentBody, 'max_total_credits', TJSONData(TotalCredits.Clone));
       finally Response.Free; end;
       Response := Client.CreateAssignment(DocumentID, AssignmentBody);
       try WriteLn('Assignment ID: ', JSONString(JSONFind(Response.Data, 'id'))); finally Response.Free; end;

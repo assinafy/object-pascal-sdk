@@ -9,7 +9,7 @@ uses
   Classes, SysUtils, AssinafyJson, AssinafyHttp;
 
 const
-  AssinafyVersion = '0.13.0';
+  AssinafyVersion = '0.14.0';
   AssinafyProductionURL = 'https://api.assinafy.com.br/v1';
   AssinafySandboxURL = 'https://sandbox.assinafy.com.br/v1';
 
@@ -28,7 +28,8 @@ type
     function Call(const Method, Path: string; Auth: TAssinafyAuth;
       Query: TStrings; Body: TJSONData; const FileName, FileField, ContentType,
       SignerAccessCode: string; const IdempotencyKey: string = '';
-      AllowRedirect: Boolean = False; const TeamID: string = ''): TAssinafyResponse;
+      AllowRedirect: Boolean = False; const TeamID: string = '';
+      const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
   public
     constructor Create(const AAPIKey: string = ''; const AAccountID: string = '';
       const ABaseURL: string = AssinafyProductionURL; Transport: TAssinafyTransport = nil);
@@ -135,12 +136,18 @@ end;
 function TAssinafyClient.Call(const Method, Path: string; Auth: TAssinafyAuth;
   Query: TStrings; Body: TJSONData; const FileName, FileField, ContentType,
   SignerAccessCode: string; const IdempotencyKey: string;
-  AllowRedirect: Boolean; const TeamID: string): TAssinafyResponse;
+  AllowRedirect: Boolean; const TeamID, IfNoneMatch, IfModifiedSince: string): TAssinafyResponse;
 var
   Request: TAssinafyRequest;
   Headers: TStringList;
   Params, Token, QueryName: string;
   I: Integer;
+  procedure AddOptionalHeader(const Name, Value: string);
+  begin
+    if Value = '' then Exit;
+    RequireValue(Value, Name);
+    Headers.Add(Name + ': ' + Value);
+  end;
 begin
   if FTimeoutMS <= 0 then raise EAssinafyInputError.Create('TimeoutMS must be positive');
   if TeamID <> '' then RequireValue(TeamID, 'Team ID');
@@ -150,11 +157,9 @@ begin
     try
       Headers.Add('Accept: application/json, application/pdf, application/zip, image/*, application/octet-stream');
       Headers.Add('User-Agent: assinafy-object-pascal/' + AssinafyVersion);
-      if IdempotencyKey <> '' then
-      begin
-        RequireValue(IdempotencyKey, 'Idempotency key');
-        Headers.Add('Idempotency-Key: ' + IdempotencyKey);
-      end;
+      AddOptionalHeader('Idempotency-Key', IdempotencyKey);
+      AddOptionalHeader('If-None-Match', IfNoneMatch);
+      AddOptionalHeader('If-Modified-Since', IfModifiedSince);
       Params := EncodeQuery(Query);
       if Query <> nil then
         for I := 0 to Query.Count - 1 do
@@ -214,7 +219,8 @@ begin
         end;
       end;
       if ((Result.StatusCode < 200) or (Result.StatusCode >= 300)) and
-        not (AllowRedirect and (Result.StatusCode = 302)) then
+        not (AllowRedirect and (Result.StatusCode = 302)) and
+        not ((Result.StatusCode = 304) and ((IfNoneMatch <> '') or (IfModifiedSince <> ''))) then
         raise EAssinafyAPIError.Create(Result);
     except
       FreeAndNil(Result);

@@ -20,8 +20,36 @@ module_spec.loader.exec_module(generate)
 
 
 class GeneratorTests(unittest.TestCase):
-    def test_document_examples_respect_expansions_and_signer_access(self):
+    def test_document_payloads_follow_the_operation_and_participant(self):
         operations = {op['name']: op for op in generate.operations()}
+
+        def document(name):
+            op = operations[name]
+            response = generate.resolve(op['op']['responses']['200'])
+            schema = response['content']['application/json']['schema']
+            data = generate.response_example(schema, op)['data']
+            return data[0] if isinstance(data, list) else data
+
+        self.assertNotIn('assignment', document('UploadDocument'))
+        self.assertIn('pages', document('UploadDocument'))
+        self.assertFalse({'pages', 'assignment'} & document('SearchDocuments').keys())
+        template = document('CreateDocumentFromTemplate')
+        self.assertEqual(template['status'], 'uploaded')
+        self.assertIsNone(template['assignment'])
+        self.assertEqual(document('CancelDocument')['status'], 'rejected_by_user')
+        for name in ['GetDocumentAsSigner', 'GetSignerDocument', 'ViewDocumentToSign']:
+            assignment = document(name)['assignment']
+            self.assertIn('items', assignment)
+            self.assertFalse({'signing_urls', 'signers', 'copy_receivers', 'summary'} & assignment.keys())
+        listed = document('ListSignerDocuments')['assignment']
+        self.assertNotIn('signing_urls', listed)
+        self.assertIsNone(listed['signers'][0]['email'])
+        self.assertEqual(listed['signers'][0]['notification_history'], [])
+        self.assertNotIn('signing_urls', document('SearchSignerDocuments')['assignment'])
+        self.assertIn('signing_urls', document('ListSignerDocumentsAsWorkspace')['assignment'])
+
+        conditional = {'team_id', 'awaiting_certification', 'has_contract', 'envelope',
+                       'envelope_id', 'is_readable'}
         for name, fields in {
             'ListDocuments': {'team_id'},
             'GetDocument': {'team_id', 'has_contract', 'envelope', 'envelope_id'},
@@ -32,14 +60,7 @@ class GeneratorTests(unittest.TestCase):
             'ListSignerDocumentsAsWorkspace': {'team_id'},
         }.items():
             with self.subTest(operation=name):
-                op = operations[name]
-                response = generate.resolve(op['op']['responses']['200'])
-                schema = response['content']['application/json']['schema']
-                data = generate.response_example(schema, op)['data']
-                document = data[0] if isinstance(data, list) else data
-                conditional = {'team_id', 'awaiting_certification', 'has_contract', 'envelope',
-                               'envelope_id', 'is_readable'}
-                self.assertEqual(document.keys() & conditional, fields)
+                self.assertEqual(document(name).keys() & conditional, fields)
 
     def test_erased_document_example_has_no_unrelated_error_fields(self):
         response = generate.SPEC['components']['responses']['DocumentErased']
@@ -73,6 +94,11 @@ class GeneratorTests(unittest.TestCase):
             'GetDocumentAsSigner': 'Workspace credentials are omitted',
             'ListScheduledSends': 'Required OAuth scopes: `documents:read` and `documents:write`',
             'MoveTemplateToTeam': 'Required OAuth scopes: `templates:write`',
+            'PreviewSignerReplacement': 'No OAuth application grant',
+            'ReplaceSigner': 'No OAuth application grant',
+            'GetSignerWorkflow': 'Required `SignerAccessCode`',
+            'HandoffDocuments': 'Required `SignerAccessCode`',
+            'ApproveDocument': 'Required `SignerAccessCode`',
             'RestoreHiddenDocument': 'No OAuth application grant',
             'GetAccountIdentity': 'No OAuth application grant',
         }.items():

@@ -92,6 +92,33 @@ def workspace_flow():
     spec = json.loads((Path(__file__).resolve().parents[1] / 'docs/openapi.json').read_text(encoding='utf-8'))
     keys = spec['components']['schemas']['NotificationPreferences']['properties']
     yield 'PUT', '/v1/users/self/notification-preferences', preferences, dict.fromkeys(keys, True) | preferences
+    assignments = '/v1/documents/proposal/assignments'
+    request = {'method': 'virtual', 'allow_handoff': True,
+               'signers': [{'id': 'original', 'verification_method': 'Email', 'notification_methods': ['Email']}],
+               'approvers': [{'id': 'reviewer', 'verification_method': 'Whatsapp'}]}
+    yield 'POST', assignments + '/estimate-cost', request, {'total_credits': 1.5, 'has_sufficient_resources': True}
+    yield 'POST', assignments, request | {'max_total_credits': 1.5}, {'id': 'assignment'}
+    reviewer = '?signer-access-code=review%20%2B%20code'
+    workflow = '/v1/signers/workflow'
+    approve = '/v1/signers/approve'
+    yield 'POST', '/v1/verify' + reviewer, {'verification-code': '123456'}, []
+    yield 'GET', workflow + reviewer, None, {'role': 'approver', 'handoff': None}
+    yield 'POST', approve + reviewer, {'scrolled_to_end': True}, []
+    yield 'POST', approve + '?signer-access-code=other', None, []
+    yield 'POST', approve + '?signer-access-code=closed', None, (409, 'Review is no longer pending')
+    signer = '?signer-access-code=original'
+    handoff = '/v1/signers/handoff' + signer
+    recipient = {'full_name': 'New Signer', 'email': 'new@example.com', 'reason': 'Substituição'}
+    yield 'GET', workflow + signer, None, {'role': 'signer', 'handoff': {'document_ids': ['proposal', 'annex']}}
+    yield 'POST', handoff, recipient | {'document_ids': ['proposal', 'annex']}, (409, 'Pending documents changed')
+    yield 'GET', workflow + signer, None, {'role': 'signer', 'handoff': {'document_ids': ['proposal']}}
+    yield 'POST', handoff, recipient | {'document_ids': ['proposal']}, []
+    yield 'GET', workflow + signer, None, (410, 'Signing link closed')
+    replacement = '/v1/documents/annex/signers/previous/replacement'
+    contact = {'signer_id': 'selected', 'reason': 'Unavailable', 'max_total_credits': 0}
+    for ids, result in [(['annex', 'addendum'], (409, 'Recipient changed')), (['annex'], [])]:
+        yield 'GET', replacement, None, {'document_ids': ids}
+        yield 'POST', replacement, contact | {'document_ids': ids}, result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -197,7 +224,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.workspace_requests:
             verb, url, payload, result = self.server.workspace_requests.pop(0)
             check((self.command, self.path) == (verb, url), f'Expected {verb} {url}')
-            check(data['key'] == 'test-key' and not data['authorization'], 'Workspace API key')
+            if 'signer-access-code=' in url:
+                check(not data['key'] and not data['authorization'], 'Participant must omit workspace credentials')
+            else:
+                check(data['key'] == 'test-key' and not data['authorization'], 'Workspace API key')
             if payload is not None:
                 check(self.headers['Content-Type'] == 'application/json', 'Workspace JSON media type')
             check((json.loads(raw) if raw else None) == payload, f'Unexpected body for {url}')
@@ -207,6 +237,23 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 message = ''
             self.respond(status, json.dumps({'status': status, 'message': message, 'data': result}).encode())
+            return
+        if path in {'/v1/documents/doc/thumbnail', '/v1/documents/doc/pages/page/download'}:
+            check(self.command == 'GET' and not raw, 'Image download')
+            query = parse_qs(urlsplit(self.path).query)
+            if 'signer-access-code' in query:
+                check(query == {'signer-access-code': ['reader']} and not data['authorization'] and
+                      not data['key'], 'Image signer credentials')
+            else:
+                check(data['key'] == 'test-key' and not data['authorization'], 'Image workspace credentials')
+            headers = {'ETag': '"page-v1"', 'Last-Modified': 'Tue, 01 Dec 2026 10:00:00 GMT',
+                       'Cache-Control': 'private, max-age=86400'}
+            if query.get('artifact') == ['certificated']:
+                self.respond(200, b'signed', 'image/png', {'Cache-Control': 'no-store'})
+                return
+            unchanged = (self.headers.get('If-None-Match') == headers['ETag'] or
+                         self.headers.get('If-Modified-Since') == headers['Last-Modified'])
+            self.respond(304 if unchanged else 200, b'' if unchanged else b'image', 'image/png', headers)
             return
         if path.endswith(('/scheduled-sends', '/scheduled-sends/scheduled/cancel', '/scheduled-sends/scheduled/send')):
             check(data['authorization'] == 'Bearer test-bearer' and not data['key'], 'Schedule workspace credentials')
@@ -283,6 +330,7 @@ class Handler(BaseHTTPRequestHandler):
                 check(sent['signers'] == [{'id': 'signer', 'embedded': True, 'sign_as': 'Witness', 'verification_method': 'Email',
                                            'notification_methods': ['Email']}], 'Embedded signer and channel')
                 check(sent['max_total_credits'] == 1.5, 'Credit ceiling preserved')
+                check(sent['allow_handoff'] is True, 'Envelope handoff enabled')
             elif path.endswith('/download/bundle'):
                 check('application/zip' in self.headers.get('Accept', ''), 'Envelope ZIP media type accepted')
                 self.respond(200, b'PK\x03\x04\x00\xff', 'application/zip')

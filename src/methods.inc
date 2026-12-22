@@ -598,28 +598,28 @@ begin
     nil, nil, '', '', '', '');
 end;
 
-function TAssinafyClient.DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings): TAssinafyResponse;
+function TAssinafyClient.DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings; const IfNoneMatch: string; const IfModifiedSince: string): TAssinafyResponse;
 begin
   Result := Call('GET', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/thumbnail', aaAPI,
-    Query, nil, '', '', '', '');
+    Query, nil, '', '', '', '', '', False, '', IfNoneMatch, IfModifiedSince);
 end;
 
-function TAssinafyClient.DownloadDocumentThumbnailAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings): TAssinafyResponse;
+function TAssinafyClient.DownloadDocumentThumbnailAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings; const IfNoneMatch: string; const IfModifiedSince: string): TAssinafyResponse;
 begin
   Result := Call('GET', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/thumbnail', aaSigner,
-    Query, nil, '', '', '', SignerAccessCode);
+    Query, nil, '', '', '', SignerAccessCode, '', False, '', IfNoneMatch, IfModifiedSince);
 end;
 
-function TAssinafyClient.DownloadDocumentPage(const DocumentId: string; const PageId: string; Query: TStrings): TAssinafyResponse;
+function TAssinafyClient.DownloadDocumentPage(const DocumentId: string; const PageId: string; Query: TStrings; const IfNoneMatch: string; const IfModifiedSince: string): TAssinafyResponse;
 begin
   Result := Call('GET', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/pages/' + PathValue(PageId, 'PageId') + '/download', aaAPI,
-    Query, nil, '', '', '', '');
+    Query, nil, '', '', '', '', '', False, '', IfNoneMatch, IfModifiedSince);
 end;
 
-function TAssinafyClient.DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: string; const SignerAccessCode: string; Query: TStrings): TAssinafyResponse;
+function TAssinafyClient.DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: string; const SignerAccessCode: string; Query: TStrings; const IfNoneMatch: string; const IfModifiedSince: string): TAssinafyResponse;
 begin
   Result := Call('GET', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/pages/' + PathValue(PageId, 'PageId') + '/download', aaSigner,
-    Query, nil, '', '', '', SignerAccessCode);
+    Query, nil, '', '', '', SignerAccessCode, '', False, '', IfNoneMatch, IfModifiedSince);
 end;
 
 function TAssinafyClient.ViewPublicDocument(const DocumentId: string): TAssinafyResponse;
@@ -889,6 +889,38 @@ function TAssinafyClient.ResendCertifiedCopy(const Token: string): TAssinafyResp
 begin
   Result := Call('POST', '/signers/downloads/' + PathValue(Token, 'Token') + '/resend', aaPublic,
     nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.GetSignerWorkflow(const SignerAccessCode: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/signers/workflow', aaSigner,
+    nil, nil, '', '', '', SignerAccessCode);
+end;
+
+function TAssinafyClient.HandoffDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('POST', '/signers/handoff', aaSigner,
+    nil, Body, '', '', 'application/json', SignerAccessCode);
+end;
+
+function TAssinafyClient.ApproveDocument(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+begin
+  Result := Call('POST', '/signers/approve', aaSigner,
+    nil, Body, '', '', 'application/json', SignerAccessCode);
+end;
+
+function TAssinafyClient.PreviewSignerReplacement(const DocumentId: string; const SignerId: string): TAssinafyResponse;
+begin
+  Result := Call('GET', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/signers/' + PathValue(SignerId, 'SignerId') + '/replacement', aaAPI,
+    nil, nil, '', '', '', '');
+end;
+
+function TAssinafyClient.ReplaceSigner(const DocumentId: string; const SignerId: string; Body: TJSONData): TAssinafyResponse;
+begin
+  if Body = nil then raise EAssinafyInputError.Create('Request body is required');
+  Result := Call('POST', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/signers/' + PathValue(SignerId, 'SignerId') + '/replacement', aaAPI,
+    nil, Body, '', '', 'application/json', '');
 end;
 
 function TAssinafyClient.GetAccountStats(const AAccountId: string; Query: TStrings): TAssinafyResponse;

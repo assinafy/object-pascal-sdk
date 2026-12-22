@@ -1,6 +1,6 @@
 # API reference
 
-Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 166 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
+Contract: [OpenAPI](openapi.json), published at <https://api.assinafy.com.br/v1/docs>. The client exposes 171 operations. The Authentication group (sign-in, password, two-factor, social login and API key management) is not exposed: integrations use the API key or OAuth2 client created in Assinafy.
 
 Shared request/response models are defined in [Schemas](SCHEMAS.md).
 
@@ -153,6 +153,11 @@ Payload examples show the documented fields, including optional fields. They ill
 | [DownloadCertifiedCopy](#downloadcertifiedcopy) | `GET /v1/signers/downloads/{token}` |
 | [DownloadPAdESCopy](#downloadpadescopy) | `GET /v1/signers/downloads/{token}/pades` |
 | [ResendCertifiedCopy](#resendcertifiedcopy) | `POST /v1/signers/downloads/{token}/resend` |
+| [GetSignerWorkflow](#getsignerworkflow) | `GET /v1/signers/workflow` |
+| [HandoffDocuments](#handoffdocuments) | `POST /v1/signers/handoff` |
+| [ApproveDocument](#approvedocument) | `POST /v1/signers/approve` |
+| [PreviewSignerReplacement](#previewsignerreplacement) | `GET /v1/documents/{documentId}/signers/{signerId}/replacement` |
+| [ReplaceSigner](#replacesigner) | `POST /v1/documents/{documentId}/signers/{signerId}/replacement` |
 | [GetAccountStats](#getaccountstats) | `GET /v1/accounts/{accountId}/stats` |
 | [GetUserStats](#getuserstats) | `GET /v1/users/self/stats` |
 | [ListTags](#listtags) | `GET /v1/accounts/{accountId}/tags` |
@@ -721,6 +726,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -1216,6 +1260,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -3355,6 +3438,34 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 ```json
 {
   "properties": {
+    "allow_handoff": {
+      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer once, without further approval. The original channels and invitation prices apply.",
+      "type": "boolean",
+      "default": false
+    },
+    "approvers": {
+      "description": "Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer remains required.",
+      "type": "array",
+      "items": {
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verification_method": {
+            "type": "string",
+            "default": "Email",
+            "enum": [
+              "Email",
+              "Whatsapp"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
     "method": {
       "description": "`virtual` (the default) signs without input fields; `collect` places input fields on pages. Signers with `DigitalCertificate` verification need `virtual` (`collect` returns `400`).",
       "type": "string",
@@ -3538,7 +3649,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
       ]
     },
     "copy_receiver_ids": {
-      "description": "IDs of the workspace's signers who receive a copy of the signed document. An empty or unknown ID answers `400`.",
+      "description": "IDs of the workspace contacts selected to receive a copy of the signed document. A copy recipient without an email address is accepted by ID but receives no copy by email. An empty or unknown ID answers `400`.",
       "type": "array",
       "items": {
         "type": "string"
@@ -4165,7 +4276,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
+**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
 
 Content type: `application/json`
 
@@ -4573,8 +4684,36 @@ Identity document verification, per plan:
 ```json
 {
   "properties": {
+    "allow_handoff": {
+      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer once, without further approval. The original channels and invitation prices apply.",
+      "type": "boolean",
+      "default": false
+    },
+    "approvers": {
+      "description": "Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer remains required.",
+      "type": "array",
+      "items": {
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "verification_method": {
+            "type": "string",
+            "default": "Email",
+            "enum": [
+              "Email",
+              "Whatsapp"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
     "method": {
-      "description": "Send the method you will create the assignment with. With `collect`, a `DigitalCertificate` signer returns `400`, because certificate signing works only on `virtual` assignments.",
+      "description": "Send the method you will create the assignment with. Defaults to `virtual`, as on Create assignment. With `collect`, a `DigitalCertificate` signer returns `400`, because certificate signing works only on `virtual` assignments.",
       "type": "string",
       "enum": [
         "virtual",
@@ -4678,6 +4817,13 @@ Identity document verification, per plan:
 
 ```json
 {
+  "allow_handoff": false,
+  "approvers": [
+    {
+      "id": "<string>",
+      "verification_method": "Email"
+    }
+  ],
   "method": "virtual",
   "signers": [
     {
@@ -4752,7 +4898,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The body cannot make an assignment: the same checks of signers, methods and steps as creating it (and, for a contact listed twice, once per capacity, of their fields with `collect`), and the document must be able to take one (e.g. `At least one signer is required.`).
+**Response `400`:** The body cannot make an assignment: the same checks of signers, methods and steps as creating it (and, for a contact listed twice, once per capacity, of their fields with `collect`), with `collect` each field's `display_settings` text as creating it checks it (`Give display_settings as an object.`), and the document must be able to take one (e.g. `At least one signer is required.`).
 
 Content type: `application/json`
 
@@ -7267,6 +7413,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -7610,6 +7795,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 
@@ -8114,6 +8338,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -10782,7 +11045,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** `envelope_id` refused as sent: not text, an entry of `errors`.
+**Response `400`:** A filter refused as sent, an entry of `errors`: `envelope_id` not text, or another filter sent as a list or an object (such as `search[]=`: `Search must be a string.`).
 
 Content type: `application/json`
 
@@ -11089,80 +11352,6 @@ Content type: `application/json`
         "color": "ff8800"
       }
     ],
-    "assignment": {
-      "resource": "assignment",
-      "id": "615606ef81d199996981dbce",
-      "document_id": "615601fab04c0a3147bb1246",
-      "created_at": "2026-06-03T03:54:16Z",
-      "sender_email": "developer@example.com",
-      "method": "virtual",
-      "expires_at": null,
-      "message": "<string>",
-      "signers": [
-        {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false,
-          "language": null,
-          "verification_method": "Email",
-          "notification_methods": [
-            "Email"
-          ],
-          "step": 1,
-          "notified": false,
-          "identity_verification_status": "InReview",
-          "completed": false,
-          "notification_history": [
-            {
-              "event": "signature_request",
-              "status": "failed",
-              "error_code": "MailboxFull",
-              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-              "sent_at": "2026-07-07T12:00:00Z",
-              "failed_at": "2026-07-07T12:05:00Z"
-            }
-          ]
-        }
-      ],
-      "copy_receivers": [
-        {}
-      ],
-      "items": [
-        {
-          "id": "<string>",
-          "page": {
-            "id": "615601faf166d6d1d8e7dc30",
-            "number": 1,
-            "height": 2100,
-            "width": 1275,
-            "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-          },
-          "signer": {},
-          "field": {},
-          "display_settings": "<string>",
-          "value": "<string>",
-          "completed": false
-        }
-      ],
-      "summary": {
-        "signer_count": 1,
-        "completed_count": 1,
-        "signers": [
-          {}
-        ]
-      },
-      "signing_urls": [
-        {
-          "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-          "embedded": false
-        }
-      ]
-    },
     "pages": [
       {
         "id": "615601faf166d6d1d8e7dc30",
@@ -11299,6 +11488,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 
@@ -11497,89 +11725,6 @@ Content type: `application/json`
           "color": "ff8800"
         }
       ],
-      "assignment": {
-        "resource": "assignment",
-        "id": "615606ef81d199996981dbce",
-        "document_id": "615601fab04c0a3147bb1246",
-        "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "developer@example.com",
-        "method": "virtual",
-        "expires_at": null,
-        "message": "<string>",
-        "signers": [
-          {
-            "resource": "signer",
-            "id": "62d6ee35c7741ca4006b9e11",
-            "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
-            "has_accepted_terms": false,
-            "language": null,
-            "verification_method": "Email",
-            "notification_methods": [
-              "Email"
-            ],
-            "step": 1,
-            "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
-          }
-        ],
-        "copy_receivers": [
-          {}
-        ],
-        "items": [
-          {
-            "id": "<string>",
-            "page": {
-              "id": "615601faf166d6d1d8e7dc30",
-              "number": 1,
-              "height": 2100,
-              "width": 1275,
-              "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-            },
-            "signer": {},
-            "field": {},
-            "display_settings": "<string>",
-            "value": "<string>",
-            "completed": false
-          }
-        ],
-        "summary": {
-          "signer_count": 1,
-          "completed_count": 1,
-          "signers": [
-            {}
-          ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-            "embedded": false
-          }
-        ]
-      },
-      "pages": [
-        {
-          "id": "615601faf166d6d1d8e7dc30",
-          "number": 1,
-          "height": 2100,
-          "width": 1275,
-          "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-        }
-      ],
       "awaiting_certification": false,
       "created_at": "2026-06-03T03:54:16Z",
       "updated_at": "2026-06-03T03:54:16Z"
@@ -11589,7 +11734,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** `envelope_id` refused as sent: not text, an entry of `errors`.
+**Response `400`:** A filter refused as sent, an entry of `errors`: `envelope_id` not text, or another filter sent as a list or an object (such as `search[]=`: `Search must be a string.`).
 
 Content type: `application/json`
 
@@ -12485,7 +12630,6 @@ Content type: `application/json`
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "decline_reason": null,
     "declined_by": {
       "resource": "signer",
       "id": "62d6ee35c7741ca4006b9e11",
@@ -12506,39 +12650,6 @@ Content type: `application/json`
       "method": "virtual",
       "expires_at": null,
       "message": "<string>",
-      "signers": [
-        {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false,
-          "language": null,
-          "verification_method": "Email",
-          "notification_methods": [
-            "Email"
-          ],
-          "step": 1,
-          "notified": false,
-          "identity_verification_status": "InReview",
-          "completed": false,
-          "notification_history": [
-            {
-              "event": "signature_request",
-              "status": "failed",
-              "error_code": "MailboxFull",
-              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-              "sent_at": "2026-07-07T12:00:00Z",
-              "failed_at": "2026-07-07T12:05:00Z"
-            }
-          ]
-        }
-      ],
-      "copy_receivers": [
-        {}
-      ],
       "items": [
         {
           "id": "<string>",
@@ -12554,20 +12665,6 @@ Content type: `application/json`
           "display_settings": "<string>",
           "value": "<string>",
           "completed": false
-        }
-      ],
-      "summary": {
-        "signer_count": 1,
-        "completed_count": 1,
-        "signers": [
-          {}
-        ]
-      },
-      "signing_urls": [
-        {
-          "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-          "embedded": false
         }
       ]
     },
@@ -13238,89 +13335,6 @@ Content type: `application/json`
         "color": "ff8800"
       }
     ],
-    "assignment": {
-      "resource": "assignment",
-      "id": "615606ef81d199996981dbce",
-      "document_id": "615601fab04c0a3147bb1246",
-      "created_at": "2026-06-03T03:54:16Z",
-      "sender_email": "developer@example.com",
-      "method": "virtual",
-      "expires_at": null,
-      "message": "<string>",
-      "signers": [
-        {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false,
-          "language": null,
-          "verification_method": "Email",
-          "notification_methods": [
-            "Email"
-          ],
-          "step": 1,
-          "notified": false,
-          "identity_verification_status": "InReview",
-          "completed": false,
-          "notification_history": [
-            {
-              "event": "signature_request",
-              "status": "failed",
-              "error_code": "MailboxFull",
-              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-              "sent_at": "2026-07-07T12:00:00Z",
-              "failed_at": "2026-07-07T12:05:00Z"
-            }
-          ]
-        }
-      ],
-      "copy_receivers": [
-        {}
-      ],
-      "items": [
-        {
-          "id": "<string>",
-          "page": {
-            "id": "615601faf166d6d1d8e7dc30",
-            "number": 1,
-            "height": 2100,
-            "width": 1275,
-            "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-          },
-          "signer": {},
-          "field": {},
-          "display_settings": "<string>",
-          "value": "<string>",
-          "completed": false
-        }
-      ],
-      "summary": {
-        "signer_count": 1,
-        "completed_count": 1,
-        "signers": [
-          {}
-        ]
-      },
-      "signing_urls": [
-        {
-          "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-          "embedded": false
-        }
-      ]
-    },
-    "pages": [
-      {
-        "id": "615601faf166d6d1d8e7dc30",
-        "number": 1,
-        "height": 2100,
-        "width": 1275,
-        "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-      }
-    ],
     "created_at": "2026-06-03T03:54:16Z",
     "updated_at": "2026-06-03T03:54:16Z"
   }
@@ -13590,11 +13604,11 @@ Content type: `application/json`
     "template_id": null,
     "team_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "rejected_by_user",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
-    "is_closed": false,
+    "is_closed": true,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
@@ -16775,6 +16789,52 @@ Content type: `application/json`
 ```
 
 
+**Response `400`:** A tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space), in `errors` naming `name`; nothing is attached.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 400
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "data": null,
+  "message": "Full Name cannot be blank.",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `404`:** The document is not found: not in the workspace, or of a team the member does not see.
 
 Content type: `application/json`
@@ -17033,6 +17093,52 @@ Content type: `application/json`
       "documents_count": 1,
       "templates_count": 1,
       "default_for_templates_count": 1
+    }
+  ]
+}
+```
+
+
+**Response `400`:** A tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space), in `errors` naming `name`; nothing is attached.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 400
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "data": null,
+  "message": "Full Name cannot be blank.",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
     }
   ]
 }
@@ -18062,6 +18168,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -18307,6 +18452,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 
@@ -19640,6 +19824,11 @@ Send several documents to the same signers at once. Each document gets its own a
       "minimum": 0,
       "example": 1.5
     },
+    "allow_handoff": {
+      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.",
+      "type": "boolean",
+      "default": false
+    },
     "reminder": {
       "description": "Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.",
       "type": [
@@ -19759,6 +19948,7 @@ Send several documents to the same signers at once. Each document gets its own a
   "name": "Contrato de prestação de serviços",
   "message": "Segue o contrato e seus anexos.",
   "max_total_credits": 1.5,
+  "allow_handoff": false,
   "reminder": "weekly",
   "signers": [
     {
@@ -19882,7 +20072,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.
 
 Content type: `application/json`
 
@@ -20265,6 +20455,11 @@ What creating the envelope would cost, creating and charging nothing. Takes the 
       "minimum": 0,
       "example": 1.5
     },
+    "allow_handoff": {
+      "description": "Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.",
+      "type": "boolean",
+      "default": false
+    },
     "reminder": {
       "description": "Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.",
       "type": [
@@ -20384,6 +20579,7 @@ What creating the envelope would cost, creating and charging nothing. Takes the 
   "name": "Contrato de prestação de serviços",
   "message": "Segue o contrato e seus anexos.",
   "max_total_credits": 1.5,
+  "allow_handoff": false,
   "reminder": "weekly",
   "signers": [
     {
@@ -23013,7 +23209,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `entries[j].fields[k].display_settings` (text that holds no JSON object); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 Content type: `application/json`
 
@@ -24404,7 +24600,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` over 255 characters, an invalid `regex`, a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
+**Response `400`:** A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` that is not text or is over 255 characters, an invalid `regex`, a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
 
 Content type: `application/json`
 
@@ -27334,6 +27530,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -27613,6 +27848,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -28944,7 +29218,7 @@ Content type: `application/json`
 ## DownloadDocumentThumbnail
 
 ```pascal
-function DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings = nil): TAssinafyResponse;
+function DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
 ```
 
 `GET /v1/documents/{documentId}/thumbnail`
@@ -28952,6 +29226,8 @@ function DownloadDocumentThumbnail(const DocumentId: string; Query: TStrings = n
 Download the thumbnail image of a document's first page.
 
 For signer-code access use [DownloadDocumentThumbnailAsSigner](#downloaddocumentthumbnailassigner). Existing calls keep workspace authentication.
+
+Pass the previous `ETag` as `IfNoneMatch` or `Last-Modified` as `IfModifiedSince` to send `If-None-Match` or `If-Modified-Since`. Empty arguments omit the headers. A conditional `304` returns an empty body. Respect `Cache-Control` and never store a `no-store` render.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
@@ -29266,7 +29542,7 @@ Content type: `application/json`
 ## DownloadDocumentThumbnailAsSigner
 
 ```pascal
-function DownloadDocumentThumbnailAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings = nil): TAssinafyResponse;
+function DownloadDocumentThumbnailAsSigner(const DocumentId: string; const SignerAccessCode: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
 ```
 
 `GET /v1/documents/{documentId}/thumbnail`
@@ -29274,6 +29550,8 @@ function DownloadDocumentThumbnailAsSigner(const DocumentId: string; const Signe
 Download the thumbnail image of a document's first page.
 
 Signer-code form of [DownloadDocumentThumbnail](#downloaddocumentthumbnail): workspace credentials are omitted.
+
+Pass the previous `ETag` as `IfNoneMatch` or `Last-Modified` as `IfModifiedSince` to send `If-None-Match` or `If-Modified-Since`. Empty arguments omit the headers. A conditional `304` returns an empty body. Respect `Cache-Control` and never store a `no-store` render.
 
 **Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
 
@@ -29588,7 +29866,7 @@ Content type: `application/json`
 ## DownloadDocumentPage
 
 ```pascal
-function DownloadDocumentPage(const DocumentId: string; const PageId: string; Query: TStrings = nil): TAssinafyResponse;
+function DownloadDocumentPage(const DocumentId: string; const PageId: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
 ```
 
 `GET /v1/documents/{documentId}/pages/{pageId}/download`
@@ -29596,6 +29874,8 @@ function DownloadDocumentPage(const DocumentId: string; const PageId: string; Qu
 Download the rendered image of a specific document page.
 
 For signer-code access use [DownloadDocumentPageAsSigner](#downloaddocumentpageassigner). Existing calls keep workspace authentication.
+
+Pass the previous `ETag` as `IfNoneMatch` or `Last-Modified` as `IfModifiedSince` to send `If-None-Match` or `If-Modified-Since`. Empty arguments omit the headers. A conditional `304` returns an empty body. Respect `Cache-Control` and never store a `no-store` render.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `documents:read`.
 
@@ -29918,7 +30198,7 @@ Content type: `application/json`
 ## DownloadDocumentPageAsSigner
 
 ```pascal
-function DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: string; const SignerAccessCode: string; Query: TStrings = nil): TAssinafyResponse;
+function DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: string; const SignerAccessCode: string; Query: TStrings = nil; const IfNoneMatch: string = ''; const IfModifiedSince: string = ''): TAssinafyResponse;
 ```
 
 `GET /v1/documents/{documentId}/pages/{pageId}/download`
@@ -29926,6 +30206,8 @@ function DownloadDocumentPageAsSigner(const DocumentId: string; const PageId: st
 Download the rendered image of a specific document page.
 
 Signer-code form of [DownloadDocumentPage](#downloaddocumentpage): workspace credentials are omitted.
+
+Pass the previous `ETag` as `IfNoneMatch` or `Last-Modified` as `IfModifiedSince` to send `If-None-Match` or `If-Modified-Since`. Empty arguments omit the headers. A conditional `304` returns an empty body. Respect `Cache-Control` and never store a `no-store` render.
 
 **Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
 
@@ -31408,7 +31690,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; a `require_scroll_to_end` other than `true`, `false` or `null`; or the request refused as **Estimate assignment cost** refuses it.
+**Response `400`:** `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; a `require_scroll_to_end` other than `true`, `false` or `null`; a `message` that is not text, in `errors`; or the request refused as **Estimate assignment cost** refuses it.
 
 Content type: `application/json`
 
@@ -31946,6 +32228,7 @@ Keeps a **Create envelope** request and makes it at `send_at`, as the member who
   "name": "Contrato de prestação de serviços",
   "message": "Segue o contrato e seus anexos.",
   "max_total_credits": 1.5,
+  "allow_handoff": false,
   "reminder": "weekly",
   "signers": [
     {
@@ -32961,6 +33244,52 @@ Content type: `application/json`
 ```
 
 
+**Response `400`:** A filter sent as a list or an object (such as `search[]=`), in `errors` (`Search must be a string.`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 400
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "data": null,
+  "message": "Full Name cannot be blank.",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -33034,6 +33363,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -33306,6 +33674,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -34158,7 +34565,7 @@ Return the signer identified by the signer access code, including the `has_signa
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request body:** none.
 
@@ -34418,7 +34825,7 @@ The brand of the workspace that sent the document: its name, its colors (`primar
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request body:** none.
 
@@ -34592,7 +34999,7 @@ The logo image of the workspace that sent the document. Available before verific
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request body:** none.
 
@@ -34783,7 +35190,7 @@ Current state of the signer's identity document verification. Backfills a pendin
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request body:** none.
 
@@ -35038,7 +35445,7 @@ Records the signer's biometric-processing consent and opens a provider session. 
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request: `application/json` (required)**
 
@@ -35361,7 +35768,6 @@ Content type: `application/json`
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "decline_reason": null,
     "declined_by": {
       "resource": "signer",
       "id": "62d6ee35c7741ca4006b9e11",
@@ -35382,39 +35788,6 @@ Content type: `application/json`
       "method": "virtual",
       "expires_at": null,
       "message": "<string>",
-      "signers": [
-        {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false,
-          "language": null,
-          "verification_method": "Email",
-          "notification_methods": [
-            "Email"
-          ],
-          "step": 1,
-          "notified": false,
-          "identity_verification_status": "InReview",
-          "completed": false,
-          "notification_history": [
-            {
-              "event": "signature_request",
-              "status": "failed",
-              "error_code": "MailboxFull",
-              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-              "sent_at": "2026-07-07T12:00:00Z",
-              "failed_at": "2026-07-07T12:05:00Z"
-            }
-          ]
-        }
-      ],
-      "copy_receivers": [
-        {}
-      ],
       "items": [
         {
           "id": "<string>",
@@ -35430,20 +35803,6 @@ Content type: `application/json`
           "display_settings": "<string>",
           "value": "<string>",
           "completed": false
-        }
-      ],
-      "summary": {
-        "signer_count": 1,
-        "completed_count": 1,
-        "signers": [
-          {}
-        ]
-      },
-      "signing_urls": [
-        {
-          "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-          "embedded": false
         }
       ]
     },
@@ -35737,7 +36096,6 @@ Content type: `application/json`
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
     "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
     "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "decline_reason": null,
     "declined_by": {
       "resource": "signer",
       "id": "62d6ee35c7741ca4006b9e11",
@@ -35758,39 +36116,6 @@ Content type: `application/json`
       "method": "virtual",
       "expires_at": null,
       "message": "<string>",
-      "signers": [
-        {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false,
-          "language": null,
-          "verification_method": "Email",
-          "notification_methods": [
-            "Email"
-          ],
-          "step": 1,
-          "notified": false,
-          "identity_verification_status": "InReview",
-          "completed": false,
-          "notification_history": [
-            {
-              "event": "signature_request",
-              "status": "failed",
-              "error_code": "MailboxFull",
-              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-              "sent_at": "2026-07-07T12:00:00Z",
-              "failed_at": "2026-07-07T12:05:00Z"
-            }
-          ]
-        }
-      ],
-      "copy_receivers": [
-        {}
-      ],
       "items": [
         {
           "id": "<string>",
@@ -35806,20 +36131,6 @@ Content type: `application/json`
           "display_settings": "<string>",
           "value": "<string>",
           "completed": false
-        }
-      ],
-      "summary": {
-        "signer_count": 1,
-        "completed_count": 1,
-        "signers": [
-          {}
-        ]
-      },
-      "signing_urls": [
-        {
-          "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-          "embedded": false
         }
       ]
     },
@@ -37085,7 +37396,7 @@ Decline several documents in one request. Uses the signer access code.
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request: `application/json` (required)**
 
@@ -37376,7 +37687,7 @@ Submit the verification code (OTP) sent to the signer to unlock the signing flow
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request: `application/json` (required)**
 
@@ -37937,7 +38248,7 @@ Record that the signer accepted the terms of use. Uses the signer access code.
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request body:** none.
 
@@ -38183,7 +38494,7 @@ Save the language the signer reads the signing page and their messages in. It st
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request: `application/json` (required)**
 
@@ -38442,7 +38753,7 @@ The signer stops the automatic reminders of their request (Create assignment's `
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request body:** none.
 
@@ -39243,7 +39554,6 @@ Content type: `application/json`
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
       "declined_by": {
         "resource": "signer",
         "id": "62d6ee35c7741ca4006b9e11",
@@ -39269,9 +39579,9 @@ Content type: `application/json`
             "resource": "signer",
             "id": "62d6ee35c7741ca4006b9e11",
             "full_name": "John Signer",
-            "email": "developer@example.com",
-            "whatsapp_phone_number": "+5548999990000",
-            "government_id": "39053344705",
+            "email": null,
+            "whatsapp_phone_number": null,
+            "government_id": null,
             "has_accepted_terms": false,
             "language": null,
             "verification_method": "Email",
@@ -39280,18 +39590,8 @@ Content type: `application/json`
             ],
             "step": 1,
             "notified": false,
-            "identity_verification_status": "InReview",
-            "completed": false,
-            "notification_history": [
-              {
-                "event": "signature_request",
-                "status": "failed",
-                "error_code": "MailboxFull",
-                "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-                "sent_at": "2026-07-07T12:00:00Z",
-                "failed_at": "2026-07-07T12:05:00Z"
-              }
-            ]
+            "identity_verification_status": null,
+            "notification_history": []
           }
         ],
         "copy_receivers": [
@@ -39320,14 +39620,7 @@ Content type: `application/json`
           "signers": [
             {}
           ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-            "embedded": false
-          }
-        ]
+        }
       },
       "pages": [
         {
@@ -39425,7 +39718,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
+**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, or another filter is sent as a list or an object (such as `search[]=`), an entry of `errors`.
 
 Content type: `application/json`
 
@@ -39887,7 +40180,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
+**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, or another filter is sent as a list or an object (such as `search[]=`), an entry of `errors`.
 
 Content type: `application/json`
 
@@ -40131,7 +40424,6 @@ Content type: `application/json`
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
       "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
       "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "decline_reason": null,
       "declined_by": {
         "resource": "signer",
         "id": "62d6ee35c7741ca4006b9e11",
@@ -40208,14 +40500,7 @@ Content type: `application/json`
           "signers": [
             {}
           ]
-        },
-        "signing_urls": [
-          {
-            "signer_id": "<string>",
-            "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-            "embedded": false
-          }
-        ]
+        }
       },
       "pages": [
         {
@@ -40312,7 +40597,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
+**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, or another filter is sent as a list or an object (such as `search[]=`), an entry of `errors`.
 
 Content type: `application/json`
 
@@ -40746,7 +41031,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
+**Response `400`:** With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, or another filter is sent as a list or an object (such as `search[]=`), an entry of `errors`.
 
 Content type: `application/json`
 
@@ -41173,7 +41458,7 @@ Sends the signer their certified document again, with a download link valid for 
 
 **Parameters:**
 
-No path or query parameters.
+No additional path or query parameters.
 
 **Request: `application/json` (optional)**
 
@@ -42021,6 +42306,820 @@ Content type: `application/json`
 ```
 
 
+## GetSignerWorkflow
+
+```pascal
+function GetSignerWorkflow(const SignerAccessCode: string): TAssinafyResponse;
+```
+
+`GET /v1/signers/workflow`
+
+Read the verified participant's role and hand-off scope
+
+Check the verified participant’s role before offering approval or signing. A null `handoff` means transfer is unavailable.
+
+**Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
+
+**Parameters:**
+
+No additional path or query parameters.
+
+**Request body:** none.
+
+**Response `410`:** With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This signing link is closed. The signed document can be sent again from the signing page."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+  "data": null
+}
+```
+
+
+**Response `200`:** Role signer or approver. A null handoff means transfer is unavailable.
+
+The API specifies no response schema. Read the raw bytes from `Response.Body` or the decoded JSON from `Response.JSON` when available.
+
+**Response `401`:** Missing or revoked signing code.
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## HandoffDocuments
+
+```pascal
+function HandoffDocuments(const SignerAccessCode: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`POST /v1/signers/handoff`
+
+Transfer the pending documents to a new recipient once
+
+Use the pending documents from [GetSignerWorkflow](#getsignerworkflow). A verified Email or Whatsapp signer may transfer once when the sender enabled `allow_handoff`. Keep the original invitation channels. On `409`, read the workflow again before confirming a new request.
+
+**Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
+
+**Parameters:**
+
+No additional path or query parameters.
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "document_ids",
+    "full_name",
+    "reason"
+  ],
+  "properties": {
+    "document_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "email": {
+      "type": "string"
+    },
+    "whatsapp_phone_number": {
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "document_ids": [
+    "<string>"
+  ],
+  "full_name": "<string>",
+  "reason": "<string>",
+  "email": "<string>",
+  "whatsapp_phone_number": "<string>"
+}
+```
+
+
+**Response `410`:** With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This signing link is closed. The signed document can be sent again from the signing page."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+  "data": null
+}
+```
+
+
+**Response `200`:** Transferred. The old pending links have expired.
+
+The API specifies no response schema. Read the raw bytes from `Response.Body` or the decoded JSON from `Response.JSON` when available.
+
+**Response `409`:** The pending document list changed.
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## ApproveDocument
+
+```pascal
+function ApproveDocument(const SignerAccessCode: string; Body: TJSONData = nil): TAssinafyResponse;
+```
+
+`POST /v1/signers/approve`
+
+For verified approvers only. To reject, use the existing assignment rejection with decline_reason.
+
+Approval records a review without a signature. If required, send `scrolled_to_end` in the JSON body after reading. To decline use [RejectAssignment](#rejectassignment).
+
+**Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
+
+**Parameters:**
+
+No additional path or query parameters.
+
+**Request: `application/json` (optional)**
+
+```json
+{
+  "properties": {
+    "scrolled_to_end": {
+      "type": "boolean"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "scrolled_to_end": false
+}
+```
+
+
+**Response `410`:** With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 410
+        },
+        "message": {
+          "type": "string",
+          "example": "This signing link is closed. The signed document can be sent again from the signing page."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 410,
+  "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+  "data": null
+}
+```
+
+
+**Response `200`:** The review is recorded.
+
+The API specifies no response schema. Read the raw bytes from `Response.Body` or the decoded JSON from `Response.JSON` when available.
+
+**Response `409`:** Review is no longer pending.
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## PreviewSignerReplacement
+
+```pascal
+function PreviewSignerReplacement(const DocumentId: string; const SignerId: string): TAssinafyResponse;
+```
+
+`GET /v1/documents/{documentId}/signers/{signerId}/replacement`
+
+Preview a sender replacement and invitation credits
+
+Use the pending documents in their returned order, required channels and invitation credits to prepare [ReplaceSigner](#replacesigner). A `403 PlanRestricted` means the workspace plan does not include replacement.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `documentId` (path, required): Document ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `signerId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request body:** none.
+
+**Response `200`:** Pending documents in order, required channels and credits.
+
+The API specifies no response schema. Read the raw bytes from `Response.Body` or the decoded JSON from `Response.JSON` when available.
+
+**Response `404`:** Pending participant not found.
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
+## ReplaceSigner
+
+```pascal
+function ReplaceSigner(const DocumentId: string; const SignerId: string; Body: TJSONData): TAssinafyResponse;
+```
+
+`POST /v1/documents/{documentId}/signers/{signerId}/replacement`
+
+Replace a pending signer with a selected workspace contact
+
+The path identifies the current signer. The body’s `signer_id` selects the new workspace contact. Use [PreviewSignerReplacement](#previewsignerreplacement) before replacing and repeat the preview on `409` before confirming any changes.
+
+**Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
+
+**Parameters:**
+
+- `documentId` (path, required): Document ID.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `signerId` (path, required):
+```json
+{
+  "type": "string"
+}
+```
+
+
+**Request: `application/json` (required)**
+
+```json
+{
+  "required": [
+    "document_ids",
+    "signer_id",
+    "reason"
+  ],
+  "properties": {
+    "document_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "signer_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "max_total_credits": {
+      "type": "number"
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "document_ids": [
+    "<string>"
+  ],
+  "signer_id": "<string>",
+  "reason": "<string>",
+  "max_total_credits": 1
+}
+```
+
+
+**Response `200`:** Replaced. Existing signatures and fields are preserved.
+
+The API specifies no response schema. Read the raw bytes from `Response.Body` or the decoded JSON from `Response.JSON` when available.
+
+**Response `409`:** The pending document list or recipient changed.
+
+**Response `401`:** Missing or invalid credentials.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 401
+        },
+        "message": {
+          "type": "string",
+          "example": "Your request was made with invalid credentials."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 401,
+  "data": null,
+  "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `403`:** Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 403
+        },
+        "message": {
+          "type": "string",
+          "example": "You are not allowed to perform this action."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 403,
+  "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `500`:** Unexpected server error.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 500
+        },
+        "message": {
+          "type": "string",
+          "example": "An unexpected error occurred."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 500,
+  "message": "An unexpected error occurred.",
+  "data": null
+}
+```
+
+
 ## GetAccountStats
 
 ```pascal
@@ -42238,6 +43337,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 
@@ -42615,6 +43753,52 @@ Content type: `application/json`
 ```
 
 
+**Response `400`:** A filter sent as a list or an object (such as `search[]=`), in `errors` (`Search must be a string.`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 400
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "data": null,
+  "message": "Full Name cannot be blank.",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -42688,6 +43872,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -42989,6 +44212,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -43730,6 +44992,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -43991,6 +45292,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 
@@ -46274,7 +47614,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** A `status` that does not exist.
+**Response `400`:** A `status` that does not exist; or a filter sent as a list or an object (such as `search[]=`), in `errors` (`Search must be a string.`).
 
 Content type: `application/json`
 
@@ -46386,6 +47726,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -46838,7 +48217,7 @@ Generate a new document from a template. The request is checked (roles, fields, 
             "example": "fa8c14f32d732271e071998246e"
           },
           "id": {
-            "description": "An existing signer's ID. Send either `id` or `email`; `id` wins when both are sent, and an unknown `id` returns `400`.",
+            "description": "An existing signer's ID. Send either `id` or `email`; `id` wins when both are sent, and an unknown `id` returns `400`. A copy recipient without an email address is accepted by ID but receives no copy by email.",
             "type": "string",
             "example": "fa8c140cb49b79f940aab95fddd"
           },
@@ -47072,7 +48451,7 @@ Content type: `application/json`
     "template_id": null,
     "team_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "uploaded",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
@@ -47098,80 +48477,7 @@ Content type: `application/json`
         "color": "ff8800"
       }
     ],
-    "assignment": {
-      "resource": "assignment",
-      "id": "615606ef81d199996981dbce",
-      "document_id": "615601fab04c0a3147bb1246",
-      "created_at": "2026-06-03T03:54:16Z",
-      "sender_email": "developer@example.com",
-      "method": "virtual",
-      "expires_at": null,
-      "message": "<string>",
-      "signers": [
-        {
-          "resource": "signer",
-          "id": "62d6ee35c7741ca4006b9e11",
-          "full_name": "John Signer",
-          "email": "developer@example.com",
-          "whatsapp_phone_number": "+5548999990000",
-          "government_id": "39053344705",
-          "has_accepted_terms": false,
-          "language": null,
-          "verification_method": "Email",
-          "notification_methods": [
-            "Email"
-          ],
-          "step": 1,
-          "notified": false,
-          "identity_verification_status": "InReview",
-          "completed": false,
-          "notification_history": [
-            {
-              "event": "signature_request",
-              "status": "failed",
-              "error_code": "MailboxFull",
-              "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
-              "sent_at": "2026-07-07T12:00:00Z",
-              "failed_at": "2026-07-07T12:05:00Z"
-            }
-          ]
-        }
-      ],
-      "copy_receivers": [
-        {}
-      ],
-      "items": [
-        {
-          "id": "<string>",
-          "page": {
-            "id": "615601faf166d6d1d8e7dc30",
-            "number": 1,
-            "height": 2100,
-            "width": 1275,
-            "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
-          },
-          "signer": {},
-          "field": {},
-          "display_settings": "<string>",
-          "value": "<string>",
-          "completed": false
-        }
-      ],
-      "summary": {
-        "signer_count": 1,
-        "completed_count": 1,
-        "signers": [
-          {}
-        ]
-      },
-      "signing_urls": [
-        {
-          "signer_id": "<string>",
-          "url": "https://app.assinafy.com.br/sign/doc1?email=developer%40example.com",
-          "embedded": false
-        }
-      ]
-    },
+    "assignment": null,
     "pages": [
       {
         "id": "615601faf166d6d1d8e7dc30",
@@ -47188,7 +48494,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
+**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
 
 Content type: `application/json`
 
@@ -48190,6 +49496,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -48479,6 +49824,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -48660,6 +50044,45 @@ Content type: `application/json`
 {
   "status": 403,
   "message": "You are not allowed to perform this action.",
+  "data": null
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
   "data": null
 }
 ```
@@ -49067,6 +50490,52 @@ Content type: `application/json`
 ```
 
 
+**Response `400`:** `endpoint_id`, `event` or `delivered` sent as a list or an object (such as `event[]=`), in `errors` (`Event must be a string.`); `from` or `to` sent as a list or an object (`From must be an integer.`).
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 400
+        },
+        "message": {
+          "type": "string",
+          "example": "One or more fields failed validation."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 400,
+  "data": null,
+  "message": "Full Name cannot be blank.",
+  "errors": [
+    {
+      "field": "full_name",
+      "code": "Required",
+      "message": "Full Name cannot be blank."
+    }
+  ]
+}
+```
+
+
 **Response `401`:** Missing or invalid credentials.
 
 Content type: `application/json`
@@ -49102,6 +50571,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 
@@ -49598,6 +51106,45 @@ Content type: `application/json`
 ```
 
 
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
+}
+```
+
+
 **Response `500`:** Unexpected server error.
 
 Content type: `application/json`
@@ -49915,6 +51462,45 @@ Content type: `application/json`
   "status": 401,
   "data": null,
   "message": "Your request was made with invalid credentials."
+}
+```
+
+
+**Response `404`:** The workspace does not exist.
+
+Content type: `application/json`
+
+```json
+{
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorEnvelope"
+    },
+    {
+      "properties": {
+        "status": {
+          "type": "integer",
+          "example": 404
+        },
+        "message": {
+          "type": "string",
+          "example": "Account not found."
+        }
+      },
+      "type": "object"
+    }
+  ]
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 404,
+  "message": "Account not found.",
+  "data": null
 }
 ```
 

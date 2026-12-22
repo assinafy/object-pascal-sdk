@@ -694,7 +694,7 @@
 
   TestQuery.Clear;
   TestQuery.Add('artifact=<string>');
-  Response := Client.DownloadDocumentThumbnail('DocumentId', TestQuery);
+  Response := Client.DownloadDocumentThumbnail('DocumentId', TestQuery, '', '');
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'DownloadDocumentThumbnail verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/thumbnail?artifact=%3Cstring%3E', 'DownloadDocumentThumbnail URL');
@@ -702,7 +702,7 @@
 
   TestQuery.Clear;
   TestQuery.Add('artifact=<string>');
-  Response := Client.DownloadDocumentThumbnailAsSigner('DocumentId', 'SignerAccessCode', TestQuery);
+  Response := Client.DownloadDocumentThumbnailAsSigner('DocumentId', 'SignerAccessCode', TestQuery, '', '');
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'DownloadDocumentThumbnailAsSigner verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/thumbnail?artifact=%3Cstring%3E&signer-access-code=SignerAccessCode', 'DownloadDocumentThumbnailAsSigner URL');
@@ -710,7 +710,7 @@
 
   TestQuery.Clear;
   TestQuery.Add('artifact=<string>');
-  Response := Client.DownloadDocumentPage('DocumentId', 'PageId', TestQuery);
+  Response := Client.DownloadDocumentPage('DocumentId', 'PageId', TestQuery, '', '');
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'DownloadDocumentPage verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/pages/PageId/download?artifact=%3Cstring%3E', 'DownloadDocumentPage URL');
@@ -718,7 +718,7 @@
 
   TestQuery.Clear;
   TestQuery.Add('artifact=<string>');
-  Response := Client.DownloadDocumentPageAsSigner('DocumentId', 'PageId', 'SignerAccessCode', TestQuery);
+  Response := Client.DownloadDocumentPageAsSigner('DocumentId', 'PageId', 'SignerAccessCode', TestQuery, '', '');
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'DownloadDocumentPageAsSigner verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/pages/PageId/download?artifact=%3Cstring%3E&signer-access-code=SignerAccessCode', 'DownloadDocumentPageAsSigner URL');
@@ -1037,6 +1037,42 @@
   Check(Fake.LastMethod = 'POST', 'ResendCertifiedCopy verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/downloads/Token/resend', 'ResendCertifiedCopy URL');
   Check(Fake.LastAuth = 'public', 'ResendCertifiedCopy authentication');
+
+  Response := Client.GetSignerWorkflow('SignerAccessCode');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'GetSignerWorkflow verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/workflow?signer-access-code=SignerAccessCode', 'GetSignerWorkflow URL');
+  Check(Fake.LastAuth = 'signer', 'GetSignerWorkflow authentication');
+
+  Response := Client.HandoffDocuments('SignerAccessCode', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'POST', 'HandoffDocuments verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/handoff?signer-access-code=SignerAccessCode', 'HandoffDocuments URL');
+  Check(Fake.LastAuth = 'signer', 'HandoffDocuments authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'HandoffDocuments body');
+  Check(Fake.LastContentType = 'application/json', 'HandoffDocuments content type');
+
+  Response := Client.ApproveDocument('SignerAccessCode', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'POST', 'ApproveDocument verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/approve?signer-access-code=SignerAccessCode', 'ApproveDocument URL');
+  Check(Fake.LastAuth = 'signer', 'ApproveDocument authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'ApproveDocument body');
+  Check(Fake.LastContentType = 'application/json', 'ApproveDocument content type');
+
+  Response := Client.PreviewSignerReplacement('DocumentId', 'SignerId');
+  Response.Free;
+  Check(Fake.LastMethod = 'GET', 'PreviewSignerReplacement verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/signers/SignerId/replacement', 'PreviewSignerReplacement URL');
+  Check(Fake.LastAuth = 'bearer', 'PreviewSignerReplacement authentication');
+
+  Response := Client.ReplaceSigner('DocumentId', 'SignerId', TestBody);
+  Response.Free;
+  Check(Fake.LastMethod = 'POST', 'ReplaceSigner verb');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/signers/SignerId/replacement', 'ReplaceSigner URL');
+  Check(Fake.LastAuth = 'bearer', 'ReplaceSigner authentication');
+  Check(Fake.LastBody = JSONText(TestBody), 'ReplaceSigner body');
+  Check(Fake.LastContentType = 'application/json', 'ReplaceSigner content type');
 
   TestQuery.Clear;
   TestQuery.Add('granularity=monthly');
