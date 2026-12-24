@@ -85,12 +85,12 @@ begin
   finally Params.Free; end;
 end;
 
-function TAssinafyClient.CreateAssignment(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+function TAssinafyClient.CreateAssignment(const DocumentId: string; Body: TJSONData; const IdempotencyKey: string): TAssinafyResponse;
 begin
   if Body = nil then raise EAssinafyInputError.Create('Request body is required');
   ValidateDigitalCertificateMethod(Body);
   Result := Call('POST', '/documents/' + PathValue(DocumentId, 'DocumentId') + '/assignments', aaAPI,
-    nil, Body, '', '', 'application/json', '');
+    nil, Body, '', '', 'application/json', '', IdempotencyKey);
 end;
 
 function TAssinafyClient.EstimateAssignmentCost(const DocumentId: string; Body: TJSONData): TAssinafyResponse;

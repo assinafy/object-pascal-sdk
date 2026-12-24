@@ -23,7 +23,21 @@ Methods are generated from the bundled [OpenAPI contract](openapi.json). Request
 
 `GetDocument`, `DownloadDocumentArtifact`, `DownloadDocumentThumbnail`, `DownloadDocumentPage`, `ValidateFieldValue` and `ValidateMultipleFieldValues` use workspace authentication. Their `AsSigner` variants require a signer code and omit workspace credentials. `DownloadSignerDocumentArtifact` requires a signer code. Signer credentials never fall back to an API key or bearer token. Resource queries reject `api_key`, `x-api-key`, `access_token`, `refresh_token` and `signer-access-code`, including case, hyphen and underscore variants.
 
-`CreateEnvelope(AccountID, Body, IdempotencyKey = '')` and `CreateDocumentFromTemplate(AccountID, TemplateID, Body, IdempotencyKey = '')` send a nonempty key in the `Idempotency-Key` header, without changing the JSON payload. The server scopes envelope keys to a workspace and template-document keys to a template. Save a key before sending and reuse it only for the same intended creation. The SDK never retries automatically. A blank default omits the header; CR/LF/NUL injection is rejected before transport. Full replay, conflict, deletion and charging rules are in the [API reference](API.md#createenvelope).
+These methods accept an optional final `IdempotencyKey` string. The default `''` omits the header. A nonempty value is sent as `Idempotency-Key` without changing the JSON payload. CR, LF and NUL are rejected before transport.
+
+| Method | Key scope | Result when repeated |
+| --- | --- | --- |
+| [CreateAssignment(DocumentID, Body, IdempotencyKey)](API.md#createassignment) | Document | Returns the current assignment without sending or charging again. OAuth creation needs `documents:write`. Without `documents:read` the API ignores the key. |
+| [CreateEnvelope(AccountID, Body, IdempotencyKey)](API.md#createenvelope) | Workspace | Returns the original envelope. An inaccessible envelope can return `409` without a code. |
+| [CreateDocumentFromTemplate(AccountID, TemplateID, Body, IdempotencyKey)](API.md#createdocumentfromtemplate) | Template | Returns the original creation result, including for a failed document. Deletion leads to `404`. |
+
+Save a case-sensitive key before sending. It does not expire. Reuse it only for the same creation, since the server can return the first result even if the body has changed. On `409 IdempotencyKeyInUse`, wait for the original request to finish. On `409 CreditCeilingExceeded`, inspect `total_credits` and `max_total_credits` in `EAssinafyAPIError.ResponseBody`, estimate again and confirm the cost. The SDK never retries automatically.
+
+## Signature images and notifications
+
+Pass `require_signature_image` in the JSON body of `CreateAssignment`, `ScheduleAssignment`, `CreateEnvelope`, `ScheduleEnvelope` or `CreateDocumentFromTemplate`. A boolean `true` requires a stored signature for virtual signing, including documents added to the envelope later. It does not apply to digital certificates. Omission, `false` and JSON null keep the default. Collect assignments always need both signature and initials. On `400 SignatureMissing`, [upload the signature](API.md#uploadsignatureimage) before calling [SignAssignmentItems](API.md#signassignmentitems) or [SignMultipleDocuments](API.md#signmultipledocuments) again. A refused batch signs nothing.
+
+[UpdateMyNotificationPreferences](API.md#updatemynotificationpreferences) accepts a flat map such as `{"SignerEmailFailed":false}`. [UpdateNotificationPolicy](API.md#updatenotificationpolicy) takes `{"events":{"SignerEmailFailed":false}}` to suppress failed-invitation alerts for the workspace. Both merge supplied booleans. Read the resulting maps with `GetMyNotificationPreferences` and `GetNotificationPolicy`. Push preferences are separate. Third-party OAuth apps cannot manage these settings.
 
 `DownloadCertifiedCopy(Token, PAdES = False)` downloads the certified PDF through its public link token. For a PAdES PDF call [`DownloadPAdESCopy(Token)`](API.md#downloadpadescopy) or pass `True` as the second argument to `DownloadCertifiedCopy`. Both downloads take the 64-character lowercase hexadecimal link token as a single path segment and omit workspace credentials. A missing PAdES artifact returns the server's `404`. Erasure under the workspace retention policy returns `410` for either format. Expired links return `302` with `Location`, without following the redirect.
 

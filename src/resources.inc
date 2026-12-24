@@ -23,7 +23,7 @@
     // GET /v1/assignments; payloads: docs/API.md#listassignments
     function ListAssignments(Query: TStrings = nil): TAssinafyResponse;
     // POST /v1/documents/{documentId}/assignments; payloads: docs/API.md#createassignment
-    function CreateAssignment(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+    function CreateAssignment(const DocumentId: string; Body: TJSONData; const IdempotencyKey: string = ''): TAssinafyResponse;
     // POST /v1/documents/{documentId}/assignments/estimate-cost; payloads: docs/API.md#estimateassignmentcost
     function EstimateAssignmentCost(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
     // PUT /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/resend; payloads: docs/API.md#resendsignaturerequest

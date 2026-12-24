@@ -108,6 +108,49 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
 }
 ```
 
+## SendConflict
+
+```json
+{
+  "description": "What the error of a send refused with `409` adds, when it takes `max_total_credits` and an `Idempotency-Key`.",
+  "properties": {
+    "status": {
+      "type": "integer",
+      "example": 409
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "CreditCeilingExceeded",
+        "IdempotencyKeyInUse"
+      ]
+    },
+    "total_credits": {
+      "description": "With `CreditCeilingExceeded`: what the send costs now.",
+      "type": "number",
+      "example": 1.5
+    },
+    "max_total_credits": {
+      "description": "With `CreditCeilingExceeded`: the ceiling it was sent with.",
+      "type": "number",
+      "example": 1
+    }
+  },
+  "type": "object"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "status": 409,
+  "code": "CreditCeilingExceeded",
+  "total_credits": 1.5,
+  "max_total_credits": 1
+}
+```
+
 ## AuthUser
 
 ```json
@@ -402,7 +445,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ],
       "enum": [
         "pt-BR",
-        "en"
+        "en",
+        null
       ],
       "example": null
     }
@@ -2493,7 +2537,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
             "Approved",
             "Declined",
             "Expired",
-            "Abandoned"
+            "Abandoned",
+            null
           ],
           "example": "InReview"
         },
@@ -2590,7 +2635,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "NotOnWhatsapp",
         "RecipientRestricted",
         "NotSent",
-        "Unknown"
+        "Unknown",
+        null
       ],
       "example": "MailboxFull"
     },
@@ -2953,6 +2999,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       ],
       "example": "weekly"
     },
+    "require_signature_image": {
+      "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**, for every document of the envelope; one added later takes the envelope's. A `DigitalCertificate` signer needs none. `false`, `null` or left out, signing as before; anything else answers `400`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "signers": {
       "description": "Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.",
       "type": "array",
@@ -3061,6 +3115,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "max_total_credits": 1.5,
   "allow_handoff": false,
   "reminder": "weekly",
+  "require_signature_image": false,
   "signers": [
     {
       "id": "fa8c140cb49b79f940aab95fddd",
@@ -3594,7 +3649,8 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "enum": [
         "PendingPayment",
         "InsufficientDocuments",
-        "InsufficientCredits"
+        "InsufficientCredits",
+        null
       ],
       "example": null
     },
@@ -4907,11 +4963,14 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "example": null
     },
     "payload": {
-      "description": "Event-specific parameters; keys vary per event.",
+      "description": "Event-specific parameters. Events without parameters can carry `[]` or `null`.",
       "type": [
         "object",
+        "array",
         "null"
       ],
+      "items": {},
+      "maxItems": 0,
       "additionalProperties": true
     },
     "origin": {
@@ -5295,7 +5354,9 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
         "object",
         "array",
         "null"
-      ]
+      ],
+      "items": {},
+      "maxItems": 0
     },
     "origin": {
       "description": "Request origin when available.",
@@ -6004,6 +6065,11 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "boolean",
       "example": true
     },
+    "SignerEmailFailed": {
+      "description": "A signature request e-mail could not be delivered.",
+      "type": "boolean",
+      "example": true
+    },
     "ContractRenewalNotice": {
       "description": "A tracked contract entered its notice period: it is about to end or to renew.",
       "type": "boolean",
@@ -6052,6 +6118,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "DocumentProcessingFailed": true,
   "TemplateProcessingFailed": true,
   "SignerWhatsappFailed": true,
+  "SignerEmailFailed": true,
   "ContractRenewalNotice": true,
   "ContractExpiring": true,
   "ContractExpired": true,
@@ -6103,6 +6170,10 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
       "type": "boolean",
       "example": true
     },
+    "SignerEmailFailed": {
+      "type": "boolean",
+      "example": true
+    },
     "ContractRenewalNotice": {
       "type": "boolean",
       "example": true
@@ -6150,6 +6221,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
   "DocumentProcessingFailed": true,
   "TemplateProcessingFailed": true,
   "SignerWhatsappFailed": true,
+  "SignerEmailFailed": true,
   "ContractRenewalNotice": true,
   "ContractExpiring": true,
   "ContractExpired": true,
@@ -6200,6 +6272,7 @@ Complete shared request and response schemas from the [OpenAPI contract](openapi
     "DocumentProcessingFailed": true,
     "TemplateProcessingFailed": true,
     "SignerWhatsappFailed": true,
+    "SignerEmailFailed": true,
     "ContractRenewalNotice": true,
     "ContractExpiring": true,
     "ContractExpired": true,

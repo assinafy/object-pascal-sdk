@@ -90,13 +90,14 @@
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/assignments?accountId=%3Cstring%3E&sort=-created_at&page=1&per-page=25', 'ListAssignments URL');
   Check(Fake.LastAuth = 'bearer', 'ListAssignments authentication');
 
-  Response := Client.CreateAssignment('DocumentId', TestBody);
+  Response := Client.CreateAssignment('DocumentId', TestBody, 'IdempotencyKey');
   Response.Free;
   Check(Fake.LastMethod = 'POST', 'CreateAssignment verb');
   Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/documents/DocumentId/assignments', 'CreateAssignment URL');
   Check(Fake.LastAuth = 'bearer', 'CreateAssignment authentication');
   Check(Fake.LastBody = JSONText(TestBody), 'CreateAssignment body');
   Check(Fake.LastContentType = 'application/json', 'CreateAssignment content type');
+  Check(Fake.LastIdempotencyKey = 'IdempotencyKey', 'CreateAssignment idempotency header');
 
   Response := Client.EstimateAssignmentCost('DocumentId', TestBody);
   Response.Free;
@@ -167,7 +168,7 @@
   Check(Fake.LastContentType = 'application/json', 'UpdateAccountIdentity content type');
 
   TestQuery.Clear;
-  TestQuery.Add('status=draft');
+  TestQuery.Add('status=active,expired');
   TestQuery.Add('counterparty=<string>');
   TestQuery.Add('search=Prestação de serviços');
   TestQuery.Add('end_date_from=<string>');
@@ -182,7 +183,7 @@
   Response := Client.ListContracts('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'ListContracts verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/contracts?status=draft&counterparty=%3Cstring%3E&search=Presta%C3%A7%C3%A3o%20de%20servi%C3%A7os&end_date_from=%3Cstring%3E&end_date_to=%3Cstring%3E&ending_within_days=30&external_system=%3Cstring%3E&external_id=%3Cstring%3E&sort=end_date&expand=%3Cstring%3E&page=1&per-page=25', 'ListContracts URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/contracts?status=active%2Cexpired&counterparty=%3Cstring%3E&search=Presta%C3%A7%C3%A3o%20de%20servi%C3%A7os&end_date_from=%3Cstring%3E&end_date_to=%3Cstring%3E&ending_within_days=30&external_system=%3Cstring%3E&external_id=%3Cstring%3E&sort=end_date&expand=%3Cstring%3E&page=1&per-page=25', 'ListContracts URL');
   Check(Fake.LastAuth = 'bearer', 'ListContracts authentication');
 
   Response := Client.GetDocumentContract('', 'DocumentId');
@@ -224,7 +225,7 @@
   Check(Fake.LastContentType = 'application/json', 'TerminateDocumentContract content type');
 
   TestQuery.Clear;
-  TestQuery.Add('status=<string>');
+  TestQuery.Add('status=pending_signature');
   TestQuery.Add('envelope_id=<string>');
   TestQuery.Add('method=virtual');
   TestQuery.Add('search=<string>');
@@ -235,7 +236,7 @@
   Response := Client.ListDocuments('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'ListDocuments verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents?status=%3Cstring%3E&envelope_id=%3Cstring%3E&method=virtual&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'ListDocuments URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents?status=pending_signature&envelope_id=%3Cstring%3E&method=virtual&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'ListDocuments URL');
   Check(Fake.LastAuth = 'bearer', 'ListDocuments authentication');
 
   Response := Client.UploadDocument('', FixtureFile, 'application/pdf', 'TeamID');
@@ -251,15 +252,17 @@
   TestQuery.Clear;
   TestQuery.Add('expand=awaiting_certification');
   TestQuery.Add('search=<string>');
-  TestQuery.Add('status=<string>');
+  TestQuery.Add('status=pending_signature');
   TestQuery.Add('envelope_id=<string>');
+  TestQuery.Add('method=virtual');
+  TestQuery.Add('tags=<string>');
   TestQuery.Add('sort=-updated_at');
   TestQuery.Add('page=1');
   TestQuery.Add('per-page=25');
   Response := Client.SearchDocuments('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'SearchDocuments verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents/search?expand=awaiting_certification&search=%3Cstring%3E&status=%3Cstring%3E&envelope_id=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'SearchDocuments URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/documents/search?expand=awaiting_certification&search=%3Cstring%3E&status=pending_signature&envelope_id=%3Cstring%3E&method=virtual&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'SearchDocuments URL');
   Check(Fake.LastAuth = 'bearer', 'SearchDocuments authentication');
 
   Response := Client.ListDocumentStatuses;
@@ -969,41 +972,63 @@
   Check(Fake.LastAuth = 'signer', 'DownloadSignatureImage authentication');
 
   TestQuery.Clear;
+  TestQuery.Add('status=pending_signature');
+  TestQuery.Add('method=virtual');
   TestQuery.Add('envelope_id=<string>');
+  TestQuery.Add('search=<string>');
+  TestQuery.Add('tags=<string>');
+  TestQuery.Add('sort=-updated_at');
   TestQuery.Add('page=1');
   TestQuery.Add('per-page=25');
   Response := Client.ListSignerDocuments('SignerId', 'SignerAccessCode', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'ListSignerDocuments verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents?envelope_id=%3Cstring%3E&page=1&per-page=25&signer-access-code=SignerAccessCode', 'ListSignerDocuments URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents?status=pending_signature&method=virtual&envelope_id=%3Cstring%3E&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25&signer-access-code=SignerAccessCode', 'ListSignerDocuments URL');
   Check(Fake.LastAuth = 'signer', 'ListSignerDocuments authentication');
 
   TestQuery.Clear;
+  TestQuery.Add('status=pending_signature');
+  TestQuery.Add('method=virtual');
   TestQuery.Add('envelope_id=<string>');
+  TestQuery.Add('search=<string>');
+  TestQuery.Add('tags=<string>');
+  TestQuery.Add('sort=-updated_at');
   TestQuery.Add('page=1');
   TestQuery.Add('per-page=25');
   Response := Client.ListSignerDocumentsAsWorkspace('SignerId', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'ListSignerDocumentsAsWorkspace verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents?envelope_id=%3Cstring%3E&page=1&per-page=25', 'ListSignerDocumentsAsWorkspace URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents?status=pending_signature&method=virtual&envelope_id=%3Cstring%3E&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'ListSignerDocumentsAsWorkspace URL');
   Check(Fake.LastAuth = 'bearer', 'ListSignerDocumentsAsWorkspace authentication');
 
   TestQuery.Clear;
+  TestQuery.Add('status=pending_signature');
+  TestQuery.Add('method=virtual');
   TestQuery.Add('envelope_id=<string>');
   TestQuery.Add('search=<string>');
+  TestQuery.Add('tags=<string>');
+  TestQuery.Add('sort=-updated_at');
+  TestQuery.Add('page=1');
+  TestQuery.Add('per-page=25');
   Response := Client.SearchSignerDocuments('SignerId', 'SignerAccessCode', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'SearchSignerDocuments verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents/search?envelope_id=%3Cstring%3E&search=%3Cstring%3E&signer-access-code=SignerAccessCode', 'SearchSignerDocuments URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents/search?status=pending_signature&method=virtual&envelope_id=%3Cstring%3E&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25&signer-access-code=SignerAccessCode', 'SearchSignerDocuments URL');
   Check(Fake.LastAuth = 'signer', 'SearchSignerDocuments authentication');
 
   TestQuery.Clear;
+  TestQuery.Add('status=pending_signature');
+  TestQuery.Add('method=virtual');
   TestQuery.Add('envelope_id=<string>');
   TestQuery.Add('search=<string>');
+  TestQuery.Add('tags=<string>');
+  TestQuery.Add('sort=-updated_at');
+  TestQuery.Add('page=1');
+  TestQuery.Add('per-page=25');
   Response := Client.SearchSignerDocumentsAsWorkspace('SignerId', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'SearchSignerDocumentsAsWorkspace verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents/search?envelope_id=%3Cstring%3E&search=%3Cstring%3E', 'SearchSignerDocumentsAsWorkspace URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/signers/SignerId/documents/search?status=pending_signature&method=virtual&envelope_id=%3Cstring%3E&search=%3Cstring%3E&tags=%3Cstring%3E&sort=-updated_at&page=1&per-page=25', 'SearchSignerDocumentsAsWorkspace URL');
   Check(Fake.LastAuth = 'bearer', 'SearchSignerDocumentsAsWorkspace authentication');
 
   Response := Client.DownloadSignerDocumentArtifact('SignerId', 'DocumentId', 'ArtifactName', 'SignerAccessCode');
@@ -1281,11 +1306,11 @@
   Check(Fake.LastAuth = 'bearer', 'RetryWebhookDelivery authentication');
 
   TestQuery.Clear;
-  TestQuery.Add('url=https://app.example.com/resource');
+  TestQuery.Add('url=https://example.com/webhooks/assinafy');
   Response := Client.ListWebhookEndpoints('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'GET', 'ListWebhookEndpoints verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/webhooks/endpoints?url=https%3A%2F%2Fapp.example.com%2Fresource', 'ListWebhookEndpoints URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/webhooks/endpoints?url=https%3A%2F%2Fexample.com%2Fwebhooks%2Fassinafy', 'ListWebhookEndpoints URL');
   Check(Fake.LastAuth = 'bearer', 'ListWebhookEndpoints authentication');
 
   Response := Client.CreateWebhookEndpoint('', TestBody);
@@ -1297,11 +1322,11 @@
   Check(Fake.LastContentType = 'application/json', 'CreateWebhookEndpoint content type');
 
   TestQuery.Clear;
-  TestQuery.Add('url=https://app.example.com/resource');
+  TestQuery.Add('url=https://example.com/webhooks/assinafy');
   Response := Client.DeleteWebhookEndpointByURL('', TestQuery);
   Response.Free;
   Check(Fake.LastMethod = 'DELETE', 'DeleteWebhookEndpointByURL verb');
-  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/webhooks/endpoints?url=https%3A%2F%2Fapp.example.com%2Fresource', 'DeleteWebhookEndpointByURL URL');
+  Check(Fake.LastURL = 'https://sandbox.assinafy.com.br/v1/accounts/default-account/webhooks/endpoints?url=https%3A%2F%2Fexample.com%2Fwebhooks%2Fassinafy', 'DeleteWebhookEndpointByURL URL');
   Check(Fake.LastAuth = 'bearer', 'DeleteWebhookEndpointByURL authentication');
 
   Response := Client.GetWebhookEndpoint('', 'EndpointId');

@@ -372,7 +372,7 @@ def generate_methods(ops):
         for key in re.findall(r'\{([^}]+)\}', expected_path):
             value = 'default-account' if key == 'accountId' else key[:1].upper() + key[1:]
             expected_path = expected_path.replace('{' + key + '}', value)
-        query = {x['name']: query_value(x.get('schema', {}))
+        query = {x['name']: query_value(x)
                  for x in op['parameters'] if x['in'] == 'query'}
         if query:
             checks.append('  TestQuery.Clear;')
@@ -434,9 +434,9 @@ def example(schema, trail=()):
         return {name: example(value, trail) for name, value in schema.get('properties', {}).items()
                 if not value.get('x-only_where_declared')}
     if kind == 'array':
-        if schema.get('items') == [] or schema.get('maxItems') == 0:
+        if not schema.get('items') or schema.get('maxItems') == 0:
             return []
-        return [example(schema.get('items', {}), trail)]
+        return [example(schema['items'], trail)]
     if kind in ['integer', 'number']:
         return schema.get('minimum', 1)
     if kind == 'boolean':
@@ -451,8 +451,8 @@ def code(value, language='json'):
     return f'```{language}\n{text}\n```\n'
 
 
-def query_value(schema):
-    value = example(schema)
+def query_value(parameter):
+    value = parameter['example'] if 'example' in parameter else example(parameter.get('schema', {}))
     if isinstance(value, list):
         return ','.join(str(item).lower() if isinstance(item, bool) else str(item) for item in value)
     if isinstance(value, bool):
@@ -477,6 +477,14 @@ def response_example(schema, op):
             document.update(status='uploaded', assignment=None)
         elif name == 'CancelDocument':
             document.update(status='rejected_by_user', is_closed=True)
+        elif document.get('assignment'):
+            document['status'] = 'pending_signature'
+        if document['status'] != 'certificated':
+            document.update(verification_code=None, verification_url=None)
+        if document['status'] != 'rejected_by_signer':
+            document['declined_by'] = None
+        if name != 'ViewDocumentToSign':
+            document.pop('require_scroll_to_end', None)
         if op['signer']:
             document.pop('team_id', None)
             document.pop('decline_reason', None)
@@ -496,7 +504,10 @@ def response_example(schema, op):
             document.pop('is_readable', None)
         if name != 'SearchDocuments':
             document.pop('awaiting_certification', None)
-        if name != 'GetDocument':
+        if name == 'GetDocument':
+            if document.get('envelope'):
+                document['envelope_id'] = document['envelope']['id']
+        else:
             document.pop('has_contract', None)
             document.pop('envelope_id', None)
             if name not in {'ViewDocumentToSign', 'GetSignerDocument'}:
@@ -504,7 +515,7 @@ def response_example(schema, op):
     return value
 
 
-def payload_examples(content, op=None):
+def payload_examples(content, op=None, status=None):
     if 'examples' in content:
         lines = []
         for name, item in content['examples'].items():
@@ -516,7 +527,39 @@ def payload_examples(content, op=None):
         value = content['example']
     else:
         value = response_example(schema, op) if op else example(schema)
+        if status and status.isdigit() and isinstance(value, dict) and isinstance(value.get('status'), int):
+            if value['status'] != int(status):
+                value = value | {'status': int(status), 'message': '<string>'}
     return ['**Payload shape:**', '', code(value)]
+
+
+def request_examples(op, media, content):
+    if 'example' in content or 'examples' in content:
+        return payload_examples(content)
+    if op['file']:
+        if op['file_field']:
+            return [f"Send the file bytes in the `{op['file_field']}` multipart part."]
+        return ['Send the image bytes directly as the request body.']
+    name = op['name']
+    value = example(content['schema'])
+    if name in {'EstimateAssignmentCost', 'ScheduleAssignment'}:
+        value['signers'] = SPEC['components']['examples']['AssignmentCreateVirtualFull']['value']['signers']
+        value.pop('entries', None)
+    if name in {'CreateEnvelope', 'EstimateEnvelopeCost', 'ScheduleEnvelope'}:
+        for document in value['documents']:
+            if document['method'] == 'virtual':
+                document.pop('entries', None)
+    if name == 'ExchangeOAuthToken':
+        bodies = [
+            {key: value[key] for key in ('grant_type', 'client_id', 'code', 'redirect_uri', 'code_verifier')},
+            {'grant_type': 'refresh_token', 'client_id': value['client_id'], 'refresh_token': value['refresh_token']},
+        ]
+    else:
+        bodies = [value]
+    if media == 'application/x-www-form-urlencoded':
+        return ['The SDK sends JSON. The API also accepts these form-encoded fields.', '',
+                *(code(urlencode(body), 'text') for body in bodies)]
+    return ['**Payload shape:**', '', *(code(body) for body in bodies)]
 
 
 def generate_docs(ops):
@@ -529,7 +572,10 @@ def generate_docs(ops):
     lines = ['# API reference', '', contracts, '', coverage, '', '## Ownership and payloads', '', 'Every call returns a caller-owned `TAssinafyResponse`; free it in `finally`. `Response.JSON` contains the entire wire response; `Response.Data` refers to the envelope’s `data`, or the entire flat OAuth response. Both are borrowed until `Response.Free`. Requests borrow `Body` and `Query`; the caller frees them. Empty account IDs use the client’s configured account. Other path parameters are required and percent-encoded.', '', '`Query` is a `TStrings` of decoded `name=value` pairs; use the exact API field names. The SDK percent-encodes names and values, preserving duplicates and empty values. Send JSON booleans, arrays, numbers and explicit nulls using `AssinafyJson` helpers or the compiler’s native JSON classes. Binary response bytes remain in `Response.Body`; use `Response.SaveToStream` to write them after a successful request.', '', 'Payload examples show the documented fields, including optional fields. They illustrate shapes; follow each schema’s `required`, `enum`, constraints and descriptions when constructing an actual request. Placeholder values and mutually exclusive variants must be replaced with valid values. `{}` denotes an open object whose fields the API does not specify.', '', '## Operations', '', '| Method | HTTP operation |', '| --- | --- |']
     lines += [f"| [{op['name']}](#{op['name'].lower()}) | `{op['verb']} {op['path']}` |" for op in ops]
     for op in ops:
-        lines += ['', f"## {op['name']}", '', code(f"function {op['name']}{signature(op)}: TAssinafyResponse;", 'pascal'), f"`{op['verb']} {op['path']}`", '', op['op'].get('description', op['op']['summary']), '']
+        description = op['op'].get('description', op['op']['summary'])
+        if op['name'] == 'GetMyNotificationPreferences':
+            description = description.replace('All fifteen keys', 'All keys')
+        lines += ['', f"## {op['name']}", '', code(f"function {op['name']}{signature(op)}: TAssinafyResponse;", 'pascal'), f"`{op['verb']} {op['path']}`", '', description, '']
         if op['name'] in SDK_OPERATION_NOTES:
             lines += [SDK_OPERATION_NOTES[op['name']], '']
         if op['workspace_of']:
@@ -563,11 +609,13 @@ def generate_docs(ops):
             lines += ['', 'No additional path or query parameters.' if op['signer'] else 'No path or query parameters.']
         for parameter in op['parameters']:
             lines += ['', f"- `{parameter['name']}` ({parameter['in']}, {'required' if parameter.get('required') else 'optional'}): {parameter.get('description', '')}", code(parameter.get('schema', {}))]
+            if parameter['in'] == 'query' and 'example' in parameter:
+                lines += [f"Example before encoding: `{parameter['name']}={query_value(parameter)}`."]
         if op['content']:
             for media, content in op['content'].items():
                 schema = content.get('schema', {})
                 lines += ['', f"**Request: `{media}` ({'required' if op['required_body'] else 'optional'})**", '', code(resolve(schema))]
-                lines += payload_examples(content)
+                lines += request_examples(op, media, content)
         else:
             lines += ['', '**Request body:** none.']
         for status, response in op['op'].get('responses', {}).items():
@@ -580,7 +628,7 @@ def generate_docs(ops):
                 schema = content.get('schema', {})
                 lines += ['', f'Content type: `{media}`', '', code(schema)]
                 if 'json' in media:
-                    lines += payload_examples(content, op)
+                    lines += payload_examples(content, op, status)
                 else:
                     lines += ['Raw binary bytes; preserved without JSON decoding.']
             if response.get('headers'):

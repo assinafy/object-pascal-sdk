@@ -4,6 +4,8 @@ import contextlib
 import copy
 import importlib.util
 import io
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +39,14 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(template['status'], 'uploaded')
         self.assertIsNone(template['assignment'])
         self.assertEqual(document('CancelDocument')['status'], 'rejected_by_user')
+        for name in ('GetDocument', 'UploadDocument', 'CreateDocumentFromTemplate', 'CancelDocument'):
+            self.assertIsNone(document(name)['verification_url'])
+            self.assertIsNone(document(name)['verification_code'])
+        self.assertIsNone(document('UploadDocument')['declined_by'])
+        self.assertEqual(document('GetDocument')['status'], 'pending_signature')
+        self.assertEqual(document('GetDocument')['envelope_id'], document('GetDocument')['envelope']['id'])
+        self.assertIn('require_scroll_to_end', document('ViewDocumentToSign'))
+        self.assertNotIn('require_scroll_to_end', document('GetSignerDocument'))
         for name in ['GetDocumentAsSigner', 'GetSignerDocument', 'ViewDocumentToSign']:
             assignment = document(name)['assignment']
             self.assertIn('items', assignment)
@@ -69,21 +79,61 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(set(payload), {'status', 'data', 'message'})
 
     def test_empty_response_arrays_stay_empty(self):
-        response = generate.SPEC['paths']['/v1/oauth/revoke']['post']['responses']['200']
-        schema = response['content']['application/json']['schema']
-        self.assertEqual(generate.example(schema)['data'], [])
+        for path, verb in [('/v1/oauth/revoke', 'post'), ('/v1/signers/documents/sign-multiple', 'put'),
+                           ('/v1/signers/documents/decline-multiple', 'put'),
+                           ('/v1/documents/{documentId}/assignments/{assignmentId}/reject', 'put')]:
+            with self.subTest(path=path):
+                response = generate.SPEC['paths'][path][verb]['responses']['200']
+                schema = response['content']['application/json']['schema']
+                self.assertEqual(generate.example(schema)['data'], [])
 
     def test_published_payload_examples_are_in_the_reference(self):
+        original = copy.deepcopy(generate.SPEC)
         operations = list(generate.operations())
         docs = generate.generate_docs(operations)['docs/API.md']
+        self.assertEqual(generate.SPEC, original)
         for op in operations:
             section = docs.split('\n## ' + op['name'] + '\n', 1)[1].split('\n## ', 1)[0]
             messages = [op['op'].get('requestBody', {}), *op['op']['responses'].values()]
             for message in messages:
                 for media in generate.resolve(message).get('content', {}).values():
+                    if 'example' in media:
+                        self.assertIn(generate.code(media['example']), section)
                     for name, item in media.get('examples', {}).items():
                         with self.subTest(operation=op['name'], example=name):
                             self.assertIn(generate.code(generate.resolve(item)['value']), section)
+
+    def test_generated_requests_use_consistent_fields_and_wire_format(self):
+        operations = {op['name']: op for op in generate.operations()}
+
+        def bodies(name, media='application/json'):
+            op = operations[name]
+            lines = generate.request_examples(op, media, op['content'][media])
+            return [json.loads(body) for body in re.findall(r'```json\n(.*?)\n```', '\n'.join(lines), re.S)]
+
+        for name in ('EstimateAssignmentCost', 'ScheduleAssignment'):
+            request, = bodies(name)
+            self.assertNotIn('entries', request)
+            for signer in request['signers']:
+                self.assertTrue(signer['id'])
+                self.assertEqual(signer['notification_methods'], [signer['verification_method']])
+        for name in ('CreateEnvelope', 'ScheduleEnvelope', 'EstimateEnvelopeCost'):
+            request, = bodies(name)
+            self.assertNotIn('entries', request['documents'][0])
+        exchange, refresh = bodies('ExchangeOAuthToken')
+        self.assertEqual(set(exchange), {'grant_type', 'client_id', 'code', 'code_verifier', 'redirect_uri'})
+        self.assertEqual(set(refresh), {'grant_type', 'client_id', 'refresh_token'})
+        docs = generate.generate_docs([operations['ExchangeOAuthToken']])['docs/API.md']
+        self.assertIn('grant_type=refresh_token&client_id=', docs)
+        self.assertEqual(bodies('UploadSignatureImage', 'image/png'), [])
+
+    def test_response_status_examples_match_the_operation(self):
+        docs = generate.generate_docs(list(generate.operations()))['docs/API.md']
+        for status, section in re.findall(r'\*\*Response `(\d+)`:\*\*(.*?)(?=\n(?:\*\*Response `|## )|\Z)', docs, re.S):
+            for body in re.findall(r'```json\n(.*?)\n```', section, re.S):
+                value = json.loads(body)
+                if isinstance(value, dict) and isinstance(value.get('status'), int):
+                    self.assertEqual(value['status'], int(status))
 
     def test_oauth_scopes_follow_the_workspace_operation(self):
         docs = generate.generate_docs(list(generate.operations()))['docs/API.md']
@@ -128,9 +178,11 @@ class GeneratorTests(unittest.TestCase):
                     self.assertIn(generate.code(value), section)
 
     def test_query_array_examples_use_wire_format(self):
-        checks = generate.generate_methods(list(generate.operations()))['tests/operations.inc']
-        self.assertIn("TestQuery.Add('status=draft');", checks)
-        self.assertNotIn("status=['draft']", checks)
+        op = next(op for op in generate.operations() if op['name'] == 'ListContracts')
+        checks = generate.generate_methods([op])['tests/operations.inc']
+        self.assertIn("TestQuery.Add('status=active,expired');", checks)
+        self.assertIn('status=active%2Cexpired', checks)
+        self.assertIn('status=active,expired', generate.generate_docs([op])['docs/API.md'])
 
     def operation(self, security, **changes):
         spec = copy.deepcopy(generate.SPEC)
@@ -189,7 +241,7 @@ class GeneratorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported parameter'):
             self.operation([], parameters=[{'name': 'Unknown-Header', 'in': 'header'}])
         operations = {op['name']: op for op in generate.operations()}
-        for name in ['CreateEnvelope', 'CreateDocumentFromTemplate']:
+        for name in ['CreateAssignment', 'CreateEnvelope', 'CreateDocumentFromTemplate']:
             self.assertIn(('IdempotencyKey', 'string', "''"), operations[name]['args'])
 
     def test_documented_redirect_is_returned_without_following(self):

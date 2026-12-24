@@ -129,6 +129,7 @@ begin
       42: Client.ReplaceSigner('document', 'signer', nil).Free;
       43: Client.DownloadDocumentThumbnail('doc', nil, 'tag' + #13#10 + 'other').Free;
       44: Client.DownloadDocumentPageAsSigner('doc', 'page', 'code', nil, '', 'date' + #0).Free;
+      45: Client.CreateAssignment('doc', TestBody, 'key' + #13#10 + 'other').Free;
     end;
     raise Exception.Create(Name + ': expected input error');
   except
@@ -887,6 +888,7 @@ begin
   finally Child.Free; end;
   Value := ParseJSONStrict('1.5');
   try
+    Check(JSONKind(Value) = jtNumber, 'Fractional credits are JSON numbers');
     try
       JSONInteger(Value);
       raise Exception.Create('Fractional integer accepted');
@@ -980,6 +982,7 @@ begin
       Response := Client.CreateAssignment('document', Body);
       Response.Free;
       Check(Fake.LastBody = JSONText(Body), Method + ' assignment payload retained');
+      Check(Fake.LastIdempotencyKey = '', 'Omitted assignment key stays absent');
       JSONAdd(Body, 'send_at', '2030-01-01T12:00:00Z');
       Response := Client.ScheduleAssignment('document', Body);
       Response.Free;
@@ -1102,7 +1105,7 @@ begin
     Response := Client.GetDocument('doc/with space');
     Response.Free;
     Check(Pos('doc%2Fwith%20space', Fake.LastURL) > 0, 'Path segments encoded');
-    for I := 1 to 44 do ExpectInputError('Input ' + IntToStr(I), I);
+    for I := 1 to 45 do ExpectInputError('Input ' + IntToStr(I), I);
     TestResponses;
     TestAuthenticationAndURLs;
     TestUploadLimits;

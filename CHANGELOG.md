@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0] - 2026-12-24
+
+- Accept an optional `IdempotencyKey` in `CreateAssignment` and use the uploaded document ID as the key in the signing example.
+- Document signature image requirements, multi-status document filters, failed invitation email alerts and send conflicts.
+- Include the `document_approved`, `approval_rejected`, `signer_handoff` and `signer_replaced` webhook payloads.
+- Distinguish JSON numbers from strings in Delphi, including fractional credit estimates.
+- Limit the OAuth example’s workspace output to its ID.
+- Show separate OAuth grant requests, encoded query examples and empty signing responses.
+
 ## [0.14.0] - 2026-12-22
 
 - Add `GetSignerWorkflow`, `ApproveDocument` and `HandoffDocuments` for verified participants.

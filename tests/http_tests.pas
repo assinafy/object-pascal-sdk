@@ -242,7 +242,13 @@ begin
       Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_resources')), 'Participant estimate');
       JSONAdd(Body, 'max_total_credits', TJSONData(JSONFind(Response.Data, 'total_credits').Clone));
     finally Response.Free; end;
-    Client.CreateAssignment('proposal', Body).Free;
+    JSONAdd(Body, 'require_signature_image', True);
+    for Attempt := 1 to 2 do
+    begin
+      Response := Client.CreateAssignment('proposal', Body, 'Proposal-1');
+      try Check(JSONString(JSONFind(Response.Data, 'id')) = 'assignment', 'Same assignment on replay');
+      finally Response.Free; end;
+    end;
   finally Body.Free; end;
   Body := JSONObj(['verification-code', '123456']);
   try Client.VerifySignerCode(Reviewer, Body).Free; finally Body.Free; end;
@@ -280,6 +286,16 @@ begin
     Client.GetSignerWorkflow('original').Free;
     raise Exception.Create('Closed link accepted');
   except on E: EAssinafyAPIError do Check(E.StatusCode = 410, 'Closed participant link'); end;
+  Body := JSONObj(['verification-code', '654321']);
+  try Client.VerifySignerCode('new', Body).Free; finally Body.Free; end;
+  Response := Client.GetSignerWorkflow('new');
+  try Check(JSONString(JSONFind(Response.Data, 'role')) = 'signer', 'New recipient can sign');
+  finally Response.Free; end;
+  Body := JSONObj(['email', 'new@example.com']);
+  try Client.ConfirmSignerData('proposal', 'new', Body).Free; finally Body.Free; end;
+  Response := Client.AcceptTerms('new');
+  try Check(JSONBoolean(JSONFind(Response.Data, 'has_accepted_terms')), 'Signer accepted terms');
+  finally Response.Free; end;
   for Attempt := 1 to 2 do
   begin
     Response := Client.PreviewSignerReplacement('annex', 'previous');
@@ -296,6 +312,40 @@ begin
       end;
     finally Body.Free; end;
   end;
+end;
+
+procedure TestRequiredSignature(Client: TAssinafyClient);
+var
+  Items: TJSONArray;
+  Batch: TJSONObject;
+  Query: TStringList;
+  Response: TAssinafyResponse;
+  Single: Boolean;
+begin
+  Items := nil;
+  Batch := nil;
+  Query := TStringList.Create;
+  try
+    Items := TJSONArray.Create;
+    Batch := JSONObj(['document_ids', JSONArr(['proposal', 'second'])]);
+    for Single := False to True do
+      try
+        if Single then Client.SignAssignmentItems('proposal', 'assignment', 'new', Items).Free
+        else Client.SignMultipleDocuments('new', Batch).Free;
+        raise Exception.Create('Signed without a required image');
+      except on E: EAssinafyAPIError do
+        Check((E.StatusCode = 400) and (E.ErrorCode = 'SignatureMissing'), 'Missing signature image');
+      end;
+    Query.Add('type=signature');
+    Query.Add('reuse=false');
+    Client.UploadSignatureImage('new', ParamStr(2), Query).Free;
+    Response := Client.SignAssignmentItems('proposal', 'assignment', 'new', Items);
+    try Check(JSONString(JSONFind(Response.Data, 'id')) = 'assignment', 'Virtual signature with image');
+    finally Response.Free; end;
+    Response := Client.SignMultipleDocuments('new', Batch);
+    try Check((Response.Data is TJSONArray) and (TJSONArray(Response.Data).Count = 0), 'Batch after upload');
+    finally Response.Free; end;
+  finally Query.Free; Batch.Free; Items.Free; end;
 end;
 
 procedure TestSigningFields(Client: TAssinafyClient; const FieldID, Code: string);
@@ -371,19 +421,41 @@ begin
     TestWorkspace(Client, FieldID);
     TestRetention(Client);
     Query.Add('expand=awaiting_certification');
+    Query.Add('status=pending_signature,certificated');
+    Query.Add('method=virtual');
+    Query.Add('sort=-updated_at');
     Response := Client.SearchDocuments('', Query);
     try Check(JSONBoolean(JSONFind(TJSONArray(Response.Data).Items[0], 'awaiting_certification')),
       'Certification waiting after signing');
+    finally Response.Free; end;
+    Query.Delete(0);
+    Response := Client.ListSignerDocuments('signer', 'reader', Query);
+    try Check(JSONBoolean(JSONFind(TJSONArray(Response.Data).Items[0], 'is_readable')), 'Filtered signer list');
+    finally Response.Free; end;
+    Query.Add('tags=a,b');
+    Response := Client.SearchSignerDocumentsAsWorkspace('signer', Query);
+    try Check(Response.Data is TJSONArray, 'Workspace signer search with tags');
     finally Response.Free; Query.Clear; end;
-    FlowBody := JSONObj(['PlanLimitNear', False, 'PlanLimitReached', True]);
+    FlowBody := JSONObj(['PlanLimitNear', False, 'PlanLimitReached', True, 'SignerEmailFailed', False]);
     try
       Response := Client.UpdateMyNotificationPreferences(FlowBody);
-      try Check((TJSONObject(Response.Data).Count = 15) and
+      try Check((TJSONObject(Response.Data).Count = 16) and
         not JSONBoolean(JSONFind(Response.Data, 'PlanLimitNear')) and
         JSONBoolean(JSONFind(Response.Data, 'PlanLimitReached')), 'Plan email preferences');
       finally Response.Free; end;
     finally FlowBody.Free; end;
+    Response := Client.GetMyNotificationPreferences;
+    try Check(not JSONBoolean(JSONFind(Response.Data, 'SignerEmailFailed')) and
+      JSONBoolean(JSONFind(Response.Data, 'SignerWhatsappFailed')), 'Email preference preserves other channels');
+    finally Response.Free; end;
+    FlowBody := JSONObj(['events', JSONObj(['SignerEmailFailed', False])]);
+    try Client.UpdateNotificationPolicy('', FlowBody).Free; finally FlowBody.Free; end;
+    Response := Client.GetNotificationPolicy('');
+    try Check(not JSONBoolean(JSONFind(Response.Data, 'events.SignerEmailFailed')) and
+      JSONBoolean(JSONFind(Response.Data, 'owners_receive_all')), 'Workspace email policy merged');
+    finally Response.Free; end;
     TestParticipants(Client);
+    TestRequiredSignature(Client);
     TestImageDownloads(Client);
     Response := Client.GetAccount('');
     try
@@ -400,6 +472,7 @@ begin
       Check(JSONString(JSONFind(Response.Data, 'key')) = '', 'Bearer suppresses API key');
     finally Response.Free; end;
     FlowBody := JSONObj(['send_at', '2030-01-01T12:00:00Z', 'expires_at', nil, 'require_scroll_to_end', True,
+      'require_signature_image', nil,
       'signers', JSONArr([JSONObj(['id', 'signer', 'sign_as', 'Witness'])])]);
     try
       Response := Client.ScheduleAssignment('document', FlowBody);
@@ -409,6 +482,7 @@ begin
       finally Response.Free; end;
     finally FlowBody.Free; end;
     FlowBody := JSONObj(['name', 'Scheduled', 'send_at', '2030-01-01T12:00:00Z',
+      'require_signature_image', False,
       'signers', JSONArr([JSONObj(['id', 'signer', 'sign_as', 'Witness'])]),
       'documents', JSONArr([JSONObj(['id', 'document', 'signer_ids', JSONArr(['signer'])])])]);
     try
@@ -442,6 +516,7 @@ begin
     try Check(JSONBoolean(JSONFind(Response.Data, 'has_sufficient_credits')), 'Reminder estimate response');
     finally Response.Free; end;
     FlowBody := JSONObj(['name', 'Envelope', 'max_total_credits', 1.5, 'allow_handoff', True,
+      'require_signature_image', True,
       'signers', JSONArr([JSONObj(['id', 'signer', 'embedded', True, 'sign_as', 'Witness',
         'verification_method', 'Email', 'notification_methods', JSONArr(['Email'])])]),
       'documents', JSONArr([JSONObj(['id', 'document', 'signer_ids', JSONArr(['signer'])])])]);
@@ -495,9 +570,27 @@ begin
         JSONObj(['id', 'signer', 'sign_as', 'LegalRepresentative']),
         JSONObj(['id', 'signer', 'sign_as', 'AttorneyInFact'])])]);
     try
-      Response := Client.CreateAssignment('document', FlowBody);
+      try
+        Client.CreateAssignment('document', FlowBody, 'Assignment-1').Free;
+        raise Exception.Create('Expected pending assignment conflict');
+      except on E: EAssinafyAPIError do
+        Check((E.StatusCode = 409) and (E.ErrorCode = 'IdempotencyKeyInUse'), 'Pending assignment key');
+      end;
+      Response := Client.CreateAssignment('document', FlowBody, 'Assignment-1');
       try Check(JSONString(JSONFind(Response.Data, 'reminder')) = 'weekly', 'Assignment reminder response');
       finally Response.Free; end;
+    finally FlowBody.Free; end;
+    FlowBody := JSONObj(['method', 'virtual', 'max_total_credits', 0,
+      'signers', JSONArr([JSONObj(['id', 'signer', 'verification_method', 'Whatsapp',
+        'notification_methods', JSONArr(['Whatsapp'])])])]);
+    try
+      try
+        Client.CreateAssignment('paid', FlowBody, 'Assignment-2').Free;
+        raise Exception.Create('Expected credit ceiling conflict');
+      except on E: EAssinafyAPIError do
+        Check((E.StatusCode = 409) and (E.ErrorCode = 'CreditCeilingExceeded') and
+          (Pos('"total_credits":1.5', E.ResponseBody) > 0), 'Updated credits preserved');
+      end;
     finally FlowBody.Free; end;
     Query.Clear;
     Query.Add('unassigned_only=true');
@@ -510,7 +603,7 @@ begin
       try Check(JSONString(JSONFind(Response.Data, 'team_id')) = 'sales', 'Template team via OAuth');
       finally Response.Free; end;
     finally FlowBody.Free; end;
-    FlowBody := JSONObj(['name', 'template document',
+    FlowBody := JSONObj(['name', 'template document', 'require_signature_image', True,
       'signers', JSONArr([JSONObj(['role_id', 'role', 'id', 'signer'])])]);
     try
       Response := Client.CreateDocumentFromTemplate('account', 'template', FlowBody, 'template-key');

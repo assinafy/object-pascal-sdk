@@ -867,7 +867,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -914,12 +914,13 @@ Content type: `application/json`
           "items": {
             "properties": {
               "code": {
-                "description": "Machine-readable restriction code. `PendingDocuments` only appears together with `ActivePaidSubscription`, never alone. `SharedWorkspacePaidPlan` (user deletion only): a workspace that stays with other members has a paid plan the request neither cancels nor keeps; `force` does not lift it.",
+                "description": "Machine-readable restriction code. `PendingDocuments` only appears together with `ActivePaidSubscription`, never alone. `SharedWorkspacePaidPlan` (user deletion only): a workspace that stays with other members has a paid plan the request neither cancels nor keeps; `force` does not lift it. `ActiveContract` (user deletion only): the user has an active contract; it appears alone, and `force` does not lift it.",
                 "type": "string",
                 "enum": [
                   "ActivePaidSubscription",
                   "PendingDocuments",
-                  "SharedWorkspacePaidPlan"
+                  "SharedWorkspacePaidPlan",
+                  "ActiveContract"
                 ],
                 "example": "ActivePaidSubscription"
               },
@@ -1814,14 +1815,7 @@ Upload or replace the account logo image.
 }
 ```
 
-**Payload shape:**
-
-```json
-{
-  "file": "<binary bytes>"
-}
-```
-
+Send the file bytes in the `file` multipart part.
 
 **Response `200`:** Logo updated
 
@@ -2130,7 +2124,7 @@ Content type: `application/json`
         "data": {
           "description": "Always empty.",
           "type": "array",
-          "items": [],
+          "items": {},
           "maxItems": 0
         }
       },
@@ -3404,7 +3398,7 @@ Content type: `application/json`
 ## CreateAssignment
 
 ```pascal
-function CreateAssignment(const DocumentId: string; Body: TJSONData): TAssinafyResponse;
+function CreateAssignment(const DocumentId: string; Body: TJSONData; const IdempotencyKey: string = ''): TAssinafyResponse;
 ```
 
 `POST /v1/documents/{documentId}/assignments`
@@ -3413,7 +3407,7 @@ Request signatures on a document. Use `method: virtual` to sign without input fi
 
 **Digital certificate signing works only on `virtual` assignments.** A `DigitalCertificate` signer cannot sign placed fields, so a `collect` assignment with one is refused with `400` before anything is charged.
 
-A document takes one assignment: a retry after a lost response answers `400` and charges nothing. Read the document to see whether the first request went through.
+A document takes one assignment: without an `Idempotency-Key`, a retry after a lost response answers `400` and charges nothing. Read the document to see whether the first request went through.
 
 For **virtual**, the document may be in `uploaded`, `metadata_processing` or `metadata_ready`; it is promoted to `pending_signature` automatically once metadata processing completes. For **collect**, the document must be in `metadata_ready` (fields reference specific pages).
 
@@ -3429,6 +3423,15 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 ```json
 {
   "type": "string"
+}
+```
+
+
+- `Idempotency-Key` (header, optional): Any text, case-sensitive and new for each assignment you mean to create (a UUID, say). Retrying with the same key after a lost response answers the assignment the first request created, as it stands now, and sends and charges nothing, whatever the body says. An `account_id` in the body, if you send one, must be the document's workspace: another one answers `404`, with or without a key (an OAuth token uses its own workspace and ignores it). A key belongs to its document and doesn't expire; another key is a second assignment, refused as without one. An OAuth token without `documents:read` can't read the assignment back: its key is ignored. `409` with code `IdempotencyKeyInUse` if the first request is still running after 5 seconds: try again. An empty value counts as no key.
+```json
+{
+  "type": "string",
+  "example": "0f8fad5b-d9cb-469f-a165-70867728950e"
 }
 ```
 
@@ -3525,7 +3528,7 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
             "example": 1
           },
           "sign_as": {
-            "description": "The capacity the signer signs in (\"assinar como\"): a party, a witness, a guarantor… `Sign`, plain signing, when left out or `null`. Any other value prints on the signer's row of the certificate page as the sender's statement (for `Witness`, \"Indicado pelo remetente como testemunha\"); neither the invitation nor the signing page shows it. Fixed once the assignment is created and read back with **Get signer capacities**; no other answer or webhook carries it. Matched exactly; anything else, or two values for one signer, answers `400`, unless the signer is listed twice, once per value, as `id` says.",
+            "description": "The capacity the signer signs in (\"assinar como\"): a party, a witness, a guarantor… `Sign`, plain signing, when left out or `null`. Any other value prints on the signer's row of the certificate page as the sender's statement (for `Witness`, \"Indicado pelo remetente como testemunha\"); neither the invitation nor the signing page shows it. Fixed once the assignment is created and read back with **Get signer capacities**; no other answer or webhook carries it, except the `signer_handoff` and `signer_replaced` webhooks and their entries in the document's activities. Matched exactly; anything else, or two values for one signer, answers `400`, unless the signer is listed twice, once per value, as `id` says.",
             "type": [
               "string",
               "null"
@@ -3670,6 +3673,14 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
     },
     "require_scroll_to_end": {
       "description": "`true`: each signer must scroll the document to its end on the signing page before signing. The page holds its signing action until then and signs with `?scrolled_to_end=true`, its statement that the signer did; every signing route, signing several documents at once and with a digital certificate included, refuses this document's signature without it, with `400` and code `ScrollToEndRequired`. The signer's row of the certificate page reads \"O signatário declarou ter percorrido o documento até o fim\": the page's statement, not a proof. `false`, `null` or left out, signing as before; anything but a JSON boolean (text such as `\"true\"` included) answers `400`. Set on creation only; the signing page reads it with `GET /v1/sign?expand=require_scroll_to_end`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
+    "require_signature_image": {
+      "description": "`true`: a signer signs only once they have a signature image (`POST /v1/signature`). Without one, **Sign assignment items** and **Sign multiple documents** refuse this document's signature with `400` and code `SignatureMissing`. An image the signer created for an earlier document counts. It matters for `method: virtual`, which otherwise signs without an image and leaves it out of the certificate page; `collect` always needs one. A `DigitalCertificate` signer draws none and signs as before. `false`, `null` or left out, signing as before; anything else answers `400`. Set on creation only.",
       "type": [
         "boolean",
         "null"
@@ -4276,7 +4287,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
+**Response `400`:** The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, `require_signature_image` is not `true`, `false` or `null`, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
 
 Content type: `application/json`
 
@@ -4315,46 +4326,18 @@ Content type: `application/json`
 ```
 
 
-**Response `409`:** The request sent `max_total_credits` and costs more now: the client estimates again and decides. Nothing was created or charged.
+**Response `409`:** The request costs more than `max_total_credits` (`CreditCeilingExceeded`), or another request with this `Idempotency-Key` is still running (`IdempotencyKeyInUse`).
 
 Content type: `application/json`
 
 ```json
 {
-  "type": "object",
   "allOf": [
     {
       "$ref": "#/components/schemas/ErrorEnvelope"
     },
     {
-      "properties": {
-        "status": {
-          "type": "integer",
-          "example": 409
-        },
-        "message": {
-          "type": "string",
-          "example": "This request costs 1.5 credits, more than the max_total_credits of 1."
-        },
-        "code": {
-          "type": "string",
-          "enum": [
-            "CreditCeilingExceeded"
-          ],
-          "example": "CreditCeilingExceeded"
-        },
-        "total_credits": {
-          "description": "What the request costs now.",
-          "type": "number",
-          "example": 1.5
-        },
-        "max_total_credits": {
-          "description": "The ceiling it was sent with.",
-          "type": "number",
-          "example": 1
-        }
-      },
-      "type": "object"
+      "$ref": "#/components/schemas/SendConflict"
     }
   ]
 }
@@ -4365,7 +4348,8 @@ Content type: `application/json`
 ```json
 {
   "status": 409,
-  "message": "This request costs 1.5 credits, more than the max_total_credits of 1.",
+  "message": "Bad request.",
+  "data": null,
   "code": "CreditCeilingExceeded",
   "total_credits": 1.5,
   "max_total_credits": 1
@@ -4827,18 +4811,21 @@ Identity document verification, per plan:
   "method": "virtual",
   "signers": [
     {
-      "verification_method": "Whatsapp",
-      "sign_as": "Sign",
-      "step": 1,
-      "embedded": false,
       "id": "615605f50e968054a5b7c9b8",
+      "verification_method": "Email",
       "notification_methods": [
         "Email"
-      ]
+      ],
+      "step": 1
+    },
+    {
+      "id": "615605f50e968054a5b7c9b9",
+      "verification_method": "Whatsapp",
+      "notification_methods": [
+        "Whatsapp"
+      ],
+      "step": 2
     }
-  ],
-  "entries": [
-    {}
   ]
 }
 ```
@@ -5722,7 +5709,7 @@ function ResetAssignmentExpiration(const DocumentId: string; const AssignmentId:
 
 `PUT /v1/documents/{documentId}/assignments/{assignmentId}/reset-expiration`
 
-Set a new expiration date for an assignment, or remove its expiration by sending `expires_at: null`. Not allowed once the document is closed. `404` when the document is not found, or the assignment is not found on it.
+Set a new expiration date for an assignment, or remove its expiration by sending `expires_at: null`. Of the pending signers, only those invited by e-mail whose turn has come are told, by e-mail. Not allowed once the document is closed. `404` when the document is not found, or the assignment is not found on it.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
@@ -6662,7 +6649,7 @@ function DecideSignerIdentityReview(const DocumentId: string; const AssignmentId
 
 `POST /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/identity-verification/review`
 
-Approves or rejects a signer whose identity verification is `InReview`, while the document is `pending_signature` or `pending_identity_review`. Approved: once every signer has signed and no other signer is under review, the document is certificated; the certificate states the approval by review and every difference found. Rejected: the document is cancelled (`rejected_by_user`, with the reviewer as the user) and every signer and copy receiver gets the cancellation notice; the note is never shown to them. The signer gets no message about the decision itself. For a document of an envelope, it decides the signer's one check of the whole envelope, from any of its documents they are on, and is recorded on each of them: approving releases each once signed, and rejecting cancels the whole envelope as its cancel does, each person told once. The decision is also reported to the verification provider. Not available to third-party OAuth applications (`403`), whatever their scopes: the certificate names the person who reviewed. Assinafy's own apps can decide it with the `documents:write` scope, and the reviewer is the user signed in to them.
+Approves or rejects a signer whose identity verification is `InReview`, while the document is `pending_signature` or `pending_identity_review`. Approved: once every signer has signed and no other signer is under review, the document is certificated; the certificate states the approval by review and every difference found. Rejected: the document is cancelled (`rejected_by_user`, with the reviewer as the user) and every signer already invited and every copy receiver gets the cancellation notice; the note is never shown to them. The signer gets no message about the decision itself. For a document of an envelope, it decides the signer's one check of the whole envelope, from any of its documents they are on, and is recorded on each of them: approving releases each once signed, and rejecting cancels the whole envelope as its cancel does, each person told once. The decision is also reported to the verification provider. Not available to third-party OAuth applications (`403`), whatever their scopes: the certificate names the person who reviewed. Assinafy's own apps can decide it with the `documents:write` scope, and the reviewer is the user signed in to them.
 
 **Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
@@ -7915,6 +7902,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
 }
 ```
 
+Example before encoding: `status=active,expired`.
 
 - `counterparty` (query, optional): Part of the counterparty name, or its exact CPF/CNPJ.
 ```json
@@ -10812,10 +10800,11 @@ List documents of the workspace, most recently updated first. Every row includes
 ```
 
 
-- `status` (query, optional): Status filter, e.g. `pending_signature`.
+- `status` (query, optional): Only documents in this status, e.g. `pending_signature`; several, comma-separated, match any of them.
 ```json
 {
-  "type": "string"
+  "type": "string",
+  "example": "pending_signature"
 }
 ```
 
@@ -10928,25 +10917,16 @@ Content type: `application/json`
       "template_id": null,
       "team_id": null,
       "name": "document.pdf",
-      "status": "metadata_ready",
+      "status": "pending_signature",
       "artifacts": {
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+      "verification_code": null,
+      "verification_url": null,
       "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false,
-        "language": null
-      },
+      "declined_by": null,
       "tags": [
         {
           "id": "<string>",
@@ -11280,15 +11260,7 @@ Pass `TeamID` to send a separate `team_id` multipart field. An empty argument om
 }
 ```
 
-**Payload shape:**
-
-```json
-{
-  "file": "<binary bytes>",
-  "team_id": "<string>"
-}
-```
-
+Send the file bytes in the `file` multipart part.
 
 **Response `200`:** The created document
 
@@ -11332,19 +11304,10 @@ Content type: `application/json`
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -11611,7 +11574,16 @@ Search documents of the workspace, returning a compact representation (no expand
 ```
 
 
-- `status` (query, optional):
+- `status` (query, optional): Only documents in this status, e.g. `pending_signature`; several, comma-separated, match any of them.
+```json
+{
+  "type": "string",
+  "example": "pending_signature"
+}
+```
+
+
+- `envelope_id` (query, optional): Only the members of this envelope. Anything but text answers `400`.
 ```json
 {
   "type": "string"
@@ -11619,7 +11591,19 @@ Search documents of the workspace, returning a compact representation (no expand
 ```
 
 
-- `envelope_id` (query, optional): Only the members of this envelope. Anything but text answers `400`.
+- `method` (query, optional): Signature method filter.
+```json
+{
+  "type": "string",
+  "enum": [
+    "virtual",
+    "collect"
+  ]
+}
+```
+
+
+- `tags` (query, optional): Comma-separated tag IDs; returns documents having ALL listed tags.
 ```json
 {
   "type": "string"
@@ -11705,19 +11689,10 @@ Content type: `application/json`
       },
       "is_closed": false,
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+      "verification_code": null,
+      "verification_url": null,
       "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false,
-        "language": null
-      },
+      "declined_by": null,
       "tags": [
         {
           "id": "<string>",
@@ -12190,25 +12165,16 @@ Content type: `application/json`
     "template_id": null,
     "team_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "pending_signature",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -12299,7 +12265,7 @@ Content type: `application/json`
         "download_url": "https://api.assinafy.com.br/v1/documents/doc1/pages/1a/download"
       }
     ],
-    "envelope_id": null,
+    "envelope_id": "fe1c140cb49b79f940aab95fddd",
     "envelope": {
       "id": "fe1c140cb49b79f940aab95fddd",
       "name": "Contrato de prestação de serviços"
@@ -12622,24 +12588,15 @@ Content type: `application/json`
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "pending_signature",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "verification_code": null,
+    "verification_url": null,
+    "declined_by": null,
     "tags": [],
     "assignment": {
       "resource": "assignment",
@@ -12926,7 +12883,7 @@ function DeleteDocument(const DocumentId: string; Query: TStrings = nil): TAssin
 
 `DELETE /v1/documents/{documentId}`
 
-Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`) is cancelled first, as `PUT /v1/documents/{documentId}/cancel` cancels it: its signers and owner are told, and the cancellation is recorded. To cancel it and keep it, use that route instead. A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first. With `unassigned_only=true`, a document with an assignment, whatever its status, is left as it is and answers `409` `DocumentAssigned`; the check and the deletion are one step, so an assignment created at the same moment is either found and the document kept, or refused because the document is gone.
+Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`) is cancelled first, as `PUT /v1/documents/{documentId}/cancel` cancels it: its owner and the signers already invited are told, and the cancellation is recorded. To cancel it and keep it, use that route instead. A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first. With `unassigned_only=true`, a document with an assignment, whatever its status, is left as it is and answers `409` `DocumentAssigned`; the check and the deletion are one step, so an assignment created at the same moment is either found and the document kept, or refused because the document is gone.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
@@ -12965,7 +12922,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -13315,19 +13272,10 @@ Content type: `application/json`
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -13552,7 +13500,7 @@ function CancelDocument(const DocumentId: string): TAssinafyResponse;
 
 `PUT /v1/documents/{documentId}/cancel`
 
-Cancel a document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`), and keep it: it moves to `rejected_by_user`, its signers and owner are told, the cancellation is recorded, and the document, its files and its history stay. `DELETE /v1/documents/{documentId}` runs this same cancel before it deletes. A document every signer has already signed can't be cancelled by this route: its certification is underway, or it already closed. A document of an envelope can't be cancelled on its own while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`), or take the document out of it (`DELETE /v1/accounts/{accountId}/envelopes/{envelopeId}/documents/{documentId}`), which cancels it and keeps it.
+Cancel a document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`), and keep it: it moves to `rejected_by_user`, its owner and the signers already invited are told, the cancellation is recorded, and the document, its files and its history stay. `DELETE /v1/documents/{documentId}` runs this same cancel before it deletes. A document every signer has already signed can't be cancelled by this route: its certification is underway, or it already closed. A document of an envelope can't be cancelled on its own while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`), or take the document out of it (`DELETE /v1/accounts/{accountId}/envelopes/{envelopeId}/documents/{documentId}`), which cancels it and keeps it.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
@@ -13610,19 +13558,10 @@ Content type: `application/json`
     },
     "is_closed": true,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -14731,25 +14670,16 @@ Content type: `application/json`
     "template_id": null,
     "team_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "pending_signature",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -18877,7 +18807,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -19842,6 +19772,14 @@ Send several documents to the same signers at once. Each document gets its own a
       ],
       "example": "weekly"
     },
+    "require_signature_image": {
+      "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**, for every document of the envelope; one added later takes the envelope's. A `DigitalCertificate` signer needs none. `false`, `null` or left out, signing as before; anything else answers `400`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "signers": {
       "description": "Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.",
       "type": "array",
@@ -19950,6 +19888,7 @@ Send several documents to the same signers at once. Each document gets its own a
   "max_total_credits": 1.5,
   "allow_handoff": false,
   "reminder": "weekly",
+  "require_signature_image": false,
   "signers": [
     {
       "id": "fa8c140cb49b79f940aab95fddd",
@@ -19965,26 +19904,6 @@ Send several documents to the same signers at once. Each document gets its own a
     {
       "id": "615601fab04c0a3147bb1246",
       "method": "virtual",
-      "entries": [
-        {
-          "page_id": "<string>",
-          "fields": [
-            {
-              "signer_id": "<string>",
-              "field_id": "<string>",
-              "display_settings": {
-                "left": 69,
-                "top": 282,
-                "width": 421,
-                "height": 45.86,
-                "fontFamily": "Arial",
-                "fontSize": 22,
-                "backgroundColor": "#D5EBFF"
-              }
-            }
-          ]
-        }
-      ],
       "signer_ids": [
         "fa8c140cb49b79f940aab95fddd"
       ],
@@ -20072,7 +19991,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.
+**Response `400`:** Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `require_signature_image` (other than `true`, `false` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.
 
 Content type: `application/json`
 
@@ -20193,36 +20112,12 @@ Content type: `application/json`
 
 ```json
 {
-  "type": "object",
   "allOf": [
     {
       "$ref": "#/components/schemas/ErrorEnvelope"
     },
     {
-      "properties": {
-        "status": {
-          "type": "integer",
-          "example": 409
-        },
-        "code": {
-          "type": "string",
-          "enum": [
-            "CreditCeilingExceeded",
-            "IdempotencyKeyInUse"
-          ]
-        },
-        "total_credits": {
-          "description": "With `CreditCeilingExceeded`: what the envelope costs now.",
-          "type": "number",
-          "example": 1.5
-        },
-        "max_total_credits": {
-          "description": "With `CreditCeilingExceeded`: the ceiling it was sent with.",
-          "type": "number",
-          "example": 1
-        }
-      },
-      "type": "object"
+      "$ref": "#/components/schemas/SendConflict"
     }
   ]
 }
@@ -20473,6 +20368,14 @@ What creating the envelope would cost, creating and charging nothing. Takes the 
       ],
       "example": "weekly"
     },
+    "require_signature_image": {
+      "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**, for every document of the envelope; one added later takes the envelope's. A `DigitalCertificate` signer needs none. `false`, `null` or left out, signing as before; anything else answers `400`.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "signers": {
       "description": "Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.",
       "type": "array",
@@ -20581,6 +20484,7 @@ What creating the envelope would cost, creating and charging nothing. Takes the 
   "max_total_credits": 1.5,
   "allow_handoff": false,
   "reminder": "weekly",
+  "require_signature_image": false,
   "signers": [
     {
       "id": "fa8c140cb49b79f940aab95fddd",
@@ -20596,26 +20500,6 @@ What creating the envelope would cost, creating and charging nothing. Takes the 
     {
       "id": "615601fab04c0a3147bb1246",
       "method": "virtual",
-      "entries": [
-        {
-          "page_id": "<string>",
-          "fields": [
-            {
-              "signer_id": "<string>",
-              "field_id": "<string>",
-              "display_settings": {
-                "left": 69,
-                "top": 282,
-                "width": 421,
-                "height": 45.86,
-                "fontFamily": "Arial",
-                "fontSize": 22,
-                "backgroundColor": "#D5EBFF"
-              }
-            }
-          ]
-        }
-      ],
       "signer_ids": [
         "fa8c140cb49b79f940aab95fddd"
       ],
@@ -21189,7 +21073,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -23051,7 +22935,7 @@ function AddDocumentToEnvelope(const AAccountId: string; const EnvelopeId: strin
 
 `POST /v1/accounts/{accountId}/envelopes/{envelopeId}/documents`
 
-Add a document to an open envelope for some of its signers. The document is checked as on creation: a `metadata_ready` document of the workspace with no assignment, signed on its virtual page or, with `collect`, on the fields placed in `entries`, with its own `expires_at` and `copy_receiver_ids`. An envelope holds up to 20 documents, and 60 over its life, ones taken out included: past that, adding answers `400` and sends nothing. It charges only its digital-certificate signatures, the envelope having paid for its document and its signers' notifications and identity checks when it was sent, and goes last in the envelope's order; a signer whose identity check the envelope approved is verified on it too, and each signer signs it in the capacity (`sign_as`) the envelope gave them. Each chosen signer is sent the envelope's invitation again, through the methods and with the link of their first invitation, now listing the new document, even once the document that invitation was sent from is taken out; the other signers hear nothing. The signers are the envelope's own: no one new joins once it was sent. Needs the Envelopes feature on the workspace's plan, as creating does. A refused request creates and charges nothing; `errors` names every field at fault.
+Add a document to an open envelope for some of its signers. The document is checked as on creation: a `metadata_ready` document of the workspace with no assignment, signed on its virtual page or, with `collect`, on the fields placed in `entries`, with its own `expires_at` and `copy_receiver_ids`. An envelope holds up to 20 documents, and 60 over its life, ones taken out included: past that, adding answers `400` and sends nothing. It charges only its digital-certificate signatures, the envelope having paid for its document and its signers' notifications and identity checks when it was sent, and goes last in the envelope's order; a signer whose identity check the envelope approved is verified on it too, and each signer signs it in the capacity (`sign_as`) the envelope gave them, needing a signature image when the envelope was sent with `require_signature_image`, unless they sign with a digital certificate. Each chosen signer is sent the envelope's invitation again, through the methods and with the link of their first invitation, now listing the new document, even once the document that invitation was sent from is taken out; the other signers hear nothing. The signers are the envelope's own: no one new joins once it was sent. Needs the Envelopes feature on the workspace's plan, as creating does. A refused request creates and charges nothing; `errors` names every field at fault.
 
 **Authentication:** API key or bearer token. Required OAuth scopes: `documents:write`.
 
@@ -25411,7 +25295,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -27439,6 +27323,7 @@ Content type: `application/json`
       "DocumentProcessingFailed": true,
       "TemplateProcessingFailed": true,
       "SignerWhatsappFailed": true,
+      "SignerEmailFailed": true,
       "ContractRenewalNotice": true,
       "ContractExpiring": true,
       "ContractExpired": true,
@@ -27661,6 +27546,7 @@ Owners only (`403` for other members). Merges the supplied fields: send only `ev
     "DocumentProcessingFailed": true,
     "TemplateProcessingFailed": true,
     "SignerWhatsappFailed": true,
+    "SignerEmailFailed": true,
     "ContractRenewalNotice": true,
     "ContractExpiring": true,
     "ContractExpired": true,
@@ -27716,6 +27602,7 @@ Content type: `application/json`
       "DocumentProcessingFailed": true,
       "TemplateProcessingFailed": true,
       "SignerWhatsappFailed": true,
+      "SignerEmailFailed": true,
       "ContractRenewalNotice": true,
       "ContractExpiring": true,
       "ContractExpired": true,
@@ -27939,7 +27826,7 @@ function GetMyNotificationPreferences: TAssinafyResponse;
 
 `GET /v1/users/self/notification-preferences`
 
-Which owner-facing e-mails the authenticated user receives: about documents, and the usage notices of the Free workspaces they own. All fifteen keys are always returned; everything defaults to `true`. Account and security e-mail (welcome, password reset, invitations, account deletion) is not configurable and never appears here. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
+Which owner-facing e-mails the authenticated user receives: about documents, and the usage notices of the Free workspaces they own. All keys are always returned; everything defaults to `true`. Account and security e-mail (welcome, password reset, invitations, account deletion) is not configurable and never appears here. Not available to third-party OAuth applications (`403`), whatever their scopes: these are the user's personal settings. Assinafy's own apps can reach it.
 
 **Authentication:** API key or bearer token. No OAuth application grant is listed for this operation.
 
@@ -27988,6 +27875,7 @@ Content type: `application/json`
     "DocumentProcessingFailed": true,
     "TemplateProcessingFailed": true,
     "SignerWhatsappFailed": true,
+    "SignerEmailFailed": true,
     "ContractRenewalNotice": true,
     "ContractExpiring": true,
     "ContractExpired": true,
@@ -28179,6 +28067,11 @@ No path or query parameters.
       "type": "boolean",
       "example": true
     },
+    "SignerEmailFailed": {
+      "description": "A signature request e-mail could not be delivered.",
+      "type": "boolean",
+      "example": true
+    },
     "ContractRenewalNotice": {
       "description": "A tracked contract entered its notice period: it is about to end or to renew.",
       "type": "boolean",
@@ -28227,6 +28120,7 @@ No path or query parameters.
   "DocumentProcessingFailed": true,
   "TemplateProcessingFailed": true,
   "SignerWhatsappFailed": true,
+  "SignerEmailFailed": true,
   "ContractRenewalNotice": true,
   "ContractExpiring": true,
   "ContractExpired": true,
@@ -28276,6 +28170,7 @@ Content type: `application/json`
     "DocumentProcessingFailed": true,
     "TemplateProcessingFailed": true,
     "SignerWhatsappFailed": true,
+    "SignerEmailFailed": true,
     "ContractRenewalNotice": true,
     "ContractExpiring": true,
     "ContractExpired": true,
@@ -28547,22 +28442,14 @@ No path or query parameters.
 }
 ```
 
-**Payload shape:**
+The SDK sends JSON. The API also accepts these form-encoded fields.
 
-```json
-{
-  "grant_type": "authorization_code",
-  "code": "<string>",
-  "redirect_uri": "https://app.example.com/resource",
-  "code_verifier": "<string>",
-  "refresh_token": "<string>",
-  "client_id": "<string>",
-  "client_secret": "<string>",
-  "resource": "https://app.example.com/resource",
-  "subject_token": "<string>",
-  "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
-  "requested_token_type": "urn:ietf:params:oauth:token-type:access_token"
-}
+```text
+grant_type=authorization_code&client_id=%3Cstring%3E&code=%3Cstring%3E&redirect_uri=https%3A%2F%2Fapp.example.com%2Fresource&code_verifier=%3Cstring%3E
+```
+
+```text
+grant_type=refresh_token&client_id=%3Cstring%3E&refresh_token=%3Cstring%3E
 ```
 
 
@@ -28639,16 +28526,18 @@ No path or query parameters.
 ```json
 {
   "grant_type": "authorization_code",
+  "client_id": "<string>",
   "code": "<string>",
   "redirect_uri": "https://app.example.com/resource",
-  "code_verifier": "<string>",
-  "refresh_token": "<string>",
+  "code_verifier": "<string>"
+}
+```
+
+```json
+{
+  "grant_type": "refresh_token",
   "client_id": "<string>",
-  "client_secret": "<string>",
-  "resource": "https://app.example.com/resource",
-  "subject_token": "<string>",
-  "subject_token_type": "urn:ietf:params:oauth:token-type:access_token",
-  "requested_token_type": "urn:ietf:params:oauth:token-type:access_token"
+  "refresh_token": "<string>"
 }
 ```
 
@@ -28869,15 +28758,10 @@ No path or query parameters.
 }
 ```
 
-**Payload shape:**
+The SDK sends JSON. The API also accepts these form-encoded fields.
 
-```json
-{
-  "token": "<string>",
-  "token_type_hint": "access_token",
-  "client_id": "<string>",
-  "client_secret": "<string>"
-}
+```text
+token=%3Cstring%3E&token_type_hint=access_token&client_id=%3Cstring%3E&client_secret=%3Cstring%3E
 ```
 
 
@@ -28940,7 +28824,7 @@ Content type: `application/json`
         "data": {
           "description": "Always empty.",
           "type": "array",
-          "items": [],
+          "items": {},
           "maxItems": 0
         }
       },
@@ -30587,25 +30471,16 @@ Content type: `application/json`
     "template_id": null,
     "team_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "pending_signature",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -31605,6 +31480,14 @@ Keeps a **Create assignment** request and makes it at `send_at`, as the member w
       ],
       "example": false
     },
+    "require_signature_image": {
+      "description": "As in **Create assignment**: a JSON boolean, or `null` or left out for none; anything else answers `400` now, when scheduling.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "expires_at": {
       "description": "As in **Create assignment**, an absolute time (ISO 8601 or a Unix time), or null for none; at least two hours after `send_at`, since the request must still have an hour left when it is made.",
       "oneOf": [
@@ -31633,9 +31516,25 @@ Keeps a **Create assignment** request and makes it at `send_at`, as the member w
   "send_at": "2026-11-20T09:00:00-03:00",
   "method": "virtual",
   "signers": [
-    {}
+    {
+      "id": "615605f50e968054a5b7c9b8",
+      "verification_method": "Email",
+      "notification_methods": [
+        "Email"
+      ],
+      "step": 1
+    },
+    {
+      "id": "615605f50e968054a5b7c9b9",
+      "verification_method": "Whatsapp",
+      "notification_methods": [
+        "Whatsapp"
+      ],
+      "step": 2
+    }
   ],
   "require_scroll_to_end": false,
+  "require_signature_image": false,
   "expires_at": "2030-01-01T12:00:00Z"
 }
 ```
@@ -31690,7 +31589,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; a `require_scroll_to_end` other than `true`, `false` or `null`; a `message` that is not text, in `errors`; or the request refused as **Estimate assignment cost** refuses it.
+**Response `400`:** `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; a `require_scroll_to_end` other than `true`, `false` or `null`; a `require_signature_image` other than those; a `message` that is not text, in `errors`; or the request refused as **Estimate assignment cost** refuses it.
 
 Content type: `application/json`
 
@@ -32230,6 +32129,7 @@ Keeps a **Create envelope** request and makes it at `send_at`, as the member who
   "max_total_credits": 1.5,
   "allow_handoff": false,
   "reminder": "weekly",
+  "require_signature_image": false,
   "signers": [
     {
       "id": "fa8c140cb49b79f940aab95fddd",
@@ -32245,26 +32145,6 @@ Keeps a **Create envelope** request and makes it at `send_at`, as the member who
     {
       "id": "615601fab04c0a3147bb1246",
       "method": "virtual",
-      "entries": [
-        {
-          "page_id": "<string>",
-          "fields": [
-            {
-              "signer_id": "<string>",
-              "field_id": "<string>",
-              "display_settings": {
-                "left": 69,
-                "top": 282,
-                "width": 421,
-                "height": 45.86,
-                "fontFamily": "Arial",
-                "fontSize": 22,
-                "backgroundColor": "#D5EBFF"
-              }
-            }
-          ]
-        }
-      ],
       "signer_ids": [
         "fa8c140cb49b79f940aab95fddd"
       ],
@@ -34349,7 +34229,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -35184,7 +35064,7 @@ Current state of the signer's identity document verification. Backfills a pendin
 
 **One live session per signer:** `can_start` is true before a provider session exists, and again once that session is Expired -- the capture link lapsed before anything was submitted, so the signer may open a new one. Once a session is Pending, In Review, Approved, Declined or Abandoned it is false. A signer who reaches Declined or Abandoned cannot restart here; the account must start a whole new process (new document, new assignment). With the code of a document of an envelope, this is the signer's one check for the whole envelope, whichever of their codes of it asks.
 
-**In review:** the signer continues -- views, confirms their data and signs -- while the account reviews the result. The document is certificated only after the account approves every signer under review; if it rejects one, the document is cancelled and every signer receives the cancellation notice.
+**In review:** the signer continues -- views, confirms their data and signs -- while the account reviews the result. The document is certificated only after the account approves every signer under review; if it rejects one, the document is cancelled and every signer already invited receives the cancellation notice.
 
 **Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
 
@@ -35760,24 +35640,15 @@ Content type: `application/json`
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "pending_signature",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "verification_code": null,
+    "verification_url": null,
+    "declined_by": null,
     "tags": [],
     "assignment": {
       "resource": "assignment",
@@ -35837,7 +35708,6 @@ Content type: `application/json`
       "completed": false
     },
     "is_signer_access_closed": false,
-    "require_scroll_to_end": false,
     "certified_copy": {
       "available": false,
       "notification_method": "Email",
@@ -36088,24 +35958,15 @@ Content type: `application/json`
     "account_id": "d199996981dbd199996981db",
     "template_id": null,
     "name": "document.pdf",
-    "status": "metadata_ready",
+    "status": "pending_signature",
     "artifacts": {
       "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "verification_code": null,
+    "verification_url": null,
+    "declined_by": null,
     "tags": [],
     "assignment": {
       "resource": "assignment",
@@ -36569,7 +36430,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** Signer data must be confirmed before signing (virtual assignments; `SignerDataUnconfirmed`), the signer's code was not verified (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not accepted the terms (`TermsNotAccepted`), the signer has no stored `signature` or `initial` image (collect assignments; `SignatureMissing`, `InitialsMissing`), the signer must sign with a digital certificate through the digital certificate endpoints (`DigitalCertificateRequired`), an entry names a page, field or item that is not one of this signer's, an entry's `value` its field refuses (the message says why), the entries leave out a field the signer must give (named in the message), the document was sent with `require_scroll_to_end` and the request has no `scrolled_to_end=true` (`ScrollToEndRequired`), or the signer's step has not started yet (sequential signing). Nothing is signed when an entry is refused.
+**Response `400`:** Signer data must be confirmed before signing (virtual assignments; `SignerDataUnconfirmed`), the signer's code was not verified (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not accepted the terms (`TermsNotAccepted`), the signer has no stored `signature` or `initial` image (collect assignments; `SignatureMissing`, `InitialsMissing`) or, for a document sent with `require_signature_image`, no `signature` image (`SignatureMissing`), the signer must sign with a digital certificate through the digital certificate endpoints (`DigitalCertificateRequired`), an entry names a page, field or item that is not one of this signer's, an entry's `value` its field refuses (the message says why), the entries leave out a field the signer must give (named in the message), the document was sent with `require_scroll_to_end` and the request has no `scrolled_to_end=true` (`ScrollToEndRequired`), or the signer's step has not started yet (sequential signing). Nothing is signed when an entry is refused.
 
 Content type: `application/json`
 
@@ -36902,7 +36763,7 @@ Content type: `application/json`
         "data": {
           "description": "Empty array.",
           "type": "array",
-          "items": []
+          "items": {}
         }
       },
       "type": "object"
@@ -36922,7 +36783,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** `decline_reason` is missing or longer than 2000 characters, the assignment or the document is no longer pending, the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`), or the signer's step has not started yet (sequential signing).
+**Response `400`:** `decline_reason` is missing or longer than 2000 characters, the assignment or the document is no longer pending, the signer already signed it, the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`), or the signer's step has not started yet (sequential signing).
 
 Content type: `application/json`
 
@@ -37192,7 +37053,7 @@ Content type: `application/json`
         "data": {
           "description": "Empty array.",
           "type": "array",
-          "items": []
+          "items": {}
         }
       },
       "type": "object"
@@ -37212,7 +37073,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** A listed document is not a virtual document of this signer, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; the signer must first confirm their data (`SignerDataUnconfirmed`); the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`); a digital-certificate signer has not accepted the terms (`TermsNotAccepted`); the signer signs with a digital certificate (`DigitalCertificateRequired`); or a listed document was sent with `require_scroll_to_end` and the request has no `scrolled_to_end=true` (`ScrollToEndRequired`, checked for every listed document before any is signed; the message names it and says to sign it from its own link, and one the signer already signed is left as it is). Nothing is signed.
+**Response `400`:** A listed document is not a virtual document of this signer, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; the signer must first confirm their data (`SignerDataUnconfirmed`); the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`); a digital-certificate signer has not accepted the terms (`TermsNotAccepted`); the signer signs with a digital certificate (`DigitalCertificateRequired`); or a listed document was sent with `require_scroll_to_end` and the request has no `scrolled_to_end=true` (`ScrollToEndRequired`, checked for every listed document before any is signed; the message names it and says to sign it from its own link, and one the signer already signed is left as it is); or a listed document was sent with `require_signature_image` and the signer has no stored `signature` image (`SignatureMissing`, checked for every listed document before any is signed). Nothing is signed.
 
 Content type: `application/json`
 
@@ -37242,6 +37103,7 @@ Content type: `application/json`
             "WhatsappVerificationRequired",
             "IdentityVerificationRequired",
             "TermsNotAccepted",
+            "SignatureMissing",
             "ScrollToEndRequired"
           ],
           "example": "SignerDataUnconfirmed"
@@ -37497,7 +37359,7 @@ Content type: `application/json`
         "data": {
           "description": "Empty array.",
           "type": "array",
-          "items": []
+          "items": {}
         }
       },
       "type": "object"
@@ -37517,7 +37379,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** A listed document is not this signer's, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; or the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or, outside an envelope, a listed document other than the code's own, whose signer has a certificate or identity check, has not passed that document's own check yet (that document's `SignerDataUnconfirmed`, `TermsNotAccepted` or `IdentityVerificationRequired`, as its own code gets). Nothing is declined.
+**Response `400`:** A listed document is not this signer's, is not pending signature, was already signed by them, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; or the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or, outside an envelope, a listed document other than the code's own, whose signer has a certificate or identity check, has not passed that document's own check yet (that document's `SignerDataUnconfirmed`, `TermsNotAccepted` or `IdentityVerificationRequired`, as its own code gets). Nothing is declined.
 
 Content type: `application/json`
 
@@ -37769,7 +37631,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -38096,7 +37958,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -38242,7 +38104,7 @@ function AcceptTerms(const SignerAccessCode: string): TAssinafyResponse;
 
 `PUT /v1/signers/accept-terms`
 
-Record that the signer accepted the terms of use. Uses the signer access code.
+Record that the signer accepted the terms of use. The document's activities get one `signer_accepted_terms` entry per signer, with the version accepted (`terms_version`), the time and the origin; it is sent to no webhook. Uses the signer access code.
 
 **Authentication:** Required `SignerAccessCode` as the `signer-access-code` query parameter. Workspace credentials are omitted.
 
@@ -38811,7 +38673,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -38867,8 +38729,8 @@ Content type: `application/json`
 
 ```json
 {
-  "status": 400,
-  "message": "Bad request.",
+  "status": 401,
+  "message": "<string>",
   "data": null
 }
 ```
@@ -38954,12 +38816,7 @@ Upload the signer's signature (or initials) image as the raw request body, a PNG
 }
 ```
 
-**Payload shape:**
-
-```json
-"<binary bytes>"
-```
-
+Send the image bytes directly as the request body.
 
 **Request: `image/jpeg` (required)**
 
@@ -38970,12 +38827,7 @@ Upload the signer's signature (or initials) image as the raw request body, a PNG
 }
 ```
 
-**Payload shape:**
-
-```json
-"<binary bytes>"
-```
-
+Send the image bytes directly as the request body.
 
 **Response `410`:** With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
 
@@ -39031,7 +38883,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -39423,10 +39275,56 @@ List the documents a signer is party to. Accepts either the signer access code o
 ```
 
 
+- `status` (query, optional): Only documents in this status, e.g. `pending_signature`; several, comma-separated, match any of them.
+```json
+{
+  "type": "string",
+  "example": "pending_signature"
+}
+```
+
+
+- `method` (query, optional): Signature method filter.
+```json
+{
+  "type": "string",
+  "enum": [
+    "virtual",
+    "collect"
+  ]
+}
+```
+
+
 - `envelope_id` (query, optional): Only the members of this envelope. Anything but text answers `400`.
 ```json
 {
   "type": "string"
+}
+```
+
+
+- `search` (query, optional): Partial match on document.name, signer.full_name, signer.email.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `tags` (query, optional): Comma-separated tag IDs; returns documents having ALL listed tags. Ignored with a signer access code.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `sort` (query, optional): `name` or `updated_at`, ascending; prefix with `-` for descending (`-updated_at`, the default). Other values are ignored.
+```json
+{
+  "type": "string",
+  "example": "-updated_at"
 }
 ```
 
@@ -39546,24 +39444,15 @@ Content type: `application/json`
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
       "name": "document.pdf",
-      "status": "metadata_ready",
+      "status": "pending_signature",
       "artifacts": {
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false,
-        "language": null
-      },
+      "verification_code": null,
+      "verification_url": null,
+      "declined_by": null,
       "tags": [],
       "assignment": {
         "resource": "assignment",
@@ -39861,10 +39750,56 @@ Workspace-credential form of [ListSignerDocuments](#listsignerdocuments): it sen
 ```
 
 
+- `status` (query, optional): Only documents in this status, e.g. `pending_signature`; several, comma-separated, match any of them.
+```json
+{
+  "type": "string",
+  "example": "pending_signature"
+}
+```
+
+
+- `method` (query, optional): Signature method filter.
+```json
+{
+  "type": "string",
+  "enum": [
+    "virtual",
+    "collect"
+  ]
+}
+```
+
+
 - `envelope_id` (query, optional): Only the members of this envelope. Anything but text answers `400`.
 ```json
 {
   "type": "string"
+}
+```
+
+
+- `search` (query, optional): Partial match on document.name, signer.full_name, signer.email.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `tags` (query, optional): Comma-separated tag IDs; returns documents having ALL listed tags. Ignored with a signer access code.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `sort` (query, optional): `name` or `updated_at`, ascending; prefix with `-` for descending (`-updated_at`, the default). Other values are ignored.
+```json
+{
+  "type": "string",
+  "example": "-updated_at"
 }
 ```
 
@@ -39985,25 +39920,16 @@ Content type: `application/json`
       "template_id": null,
       "team_id": null,
       "name": "document.pdf",
-      "status": "metadata_ready",
+      "status": "pending_signature",
       "artifacts": {
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+      "verification_code": null,
+      "verification_url": null,
       "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false,
-        "language": null
-      },
+      "declined_by": null,
       "tags": [
         {
           "id": "<string>",
@@ -40321,6 +40247,27 @@ Search the documents a signer is party to (compact representation). Accepts eith
 ```
 
 
+- `status` (query, optional): Only documents in this status, e.g. `pending_signature`; several, comma-separated, match any of them.
+```json
+{
+  "type": "string",
+  "example": "pending_signature"
+}
+```
+
+
+- `method` (query, optional): Signature method filter.
+```json
+{
+  "type": "string",
+  "enum": [
+    "virtual",
+    "collect"
+  ]
+}
+```
+
+
 - `envelope_id` (query, optional): Only the members of this envelope. Anything but text answers `400`.
 ```json
 {
@@ -40333,6 +40280,45 @@ Search the documents a signer is party to (compact representation). Accepts eith
 ```json
 {
   "type": "string"
+}
+```
+
+
+- `tags` (query, optional): Comma-separated tag IDs; returns documents having ALL listed tags. Ignored with a signer access code.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `sort` (query, optional): `name` or `updated_at`, ascending; prefix with `-` for descending (`-updated_at`, the default). Other values are ignored.
+```json
+{
+  "type": "string",
+  "example": "-updated_at"
+}
+```
+
+
+- `page` (query, optional): Page number.
+```json
+{
+  "type": "integer",
+  "minimum": 1,
+  "example": 1
+}
+```
+
+
+- `per-page` (query, optional): Records per page: 20 by default, at most 50; a larger value answers 50 a page.
+```json
+{
+  "type": "integer",
+  "default": 20,
+  "maximum": 50,
+  "minimum": 1,
+  "example": 25
 }
 ```
 
@@ -40416,24 +40402,15 @@ Content type: `application/json`
       "account_id": "d199996981dbd199996981db",
       "template_id": null,
       "name": "document.pdf",
-      "status": "metadata_ready",
+      "status": "pending_signature",
       "artifacts": {
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false,
-        "language": null
-      },
+      "verification_code": null,
+      "verification_url": null,
+      "declined_by": null,
       "tags": [],
       "assignment": {
         "resource": "assignment",
@@ -40740,6 +40717,27 @@ Workspace-credential form of [SearchSignerDocuments](#searchsignerdocuments): it
 ```
 
 
+- `status` (query, optional): Only documents in this status, e.g. `pending_signature`; several, comma-separated, match any of them.
+```json
+{
+  "type": "string",
+  "example": "pending_signature"
+}
+```
+
+
+- `method` (query, optional): Signature method filter.
+```json
+{
+  "type": "string",
+  "enum": [
+    "virtual",
+    "collect"
+  ]
+}
+```
+
+
 - `envelope_id` (query, optional): Only the members of this envelope. Anything but text answers `400`.
 ```json
 {
@@ -40752,6 +40750,45 @@ Workspace-credential form of [SearchSignerDocuments](#searchsignerdocuments): it
 ```json
 {
   "type": "string"
+}
+```
+
+
+- `tags` (query, optional): Comma-separated tag IDs; returns documents having ALL listed tags. Ignored with a signer access code.
+```json
+{
+  "type": "string"
+}
+```
+
+
+- `sort` (query, optional): `name` or `updated_at`, ascending; prefix with `-` for descending (`-updated_at`, the default). Other values are ignored.
+```json
+{
+  "type": "string",
+  "example": "-updated_at"
+}
+```
+
+
+- `page` (query, optional): Page number.
+```json
+{
+  "type": "integer",
+  "minimum": 1,
+  "example": 1
+}
+```
+
+
+- `per-page` (query, optional): Records per page: 20 by default, at most 50; a larger value answers 50 a page.
+```json
+{
+  "type": "integer",
+  "default": 20,
+  "maximum": 50,
+  "minimum": 1,
+  "example": 25
 }
 ```
 
@@ -40836,25 +40873,16 @@ Content type: `application/json`
       "template_id": null,
       "team_id": null,
       "name": "document.pdf",
-      "status": "metadata_ready",
+      "status": "pending_signature",
       "artifacts": {
         "original": "https://api.assinafy.com.br/v1/documents/doc1/download/original"
       },
       "is_closed": false,
       "signing_url": "https://app.assinafy.com.br/sign/doc1",
-      "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-      "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+      "verification_code": null,
+      "verification_url": null,
       "decline_reason": null,
-      "declined_by": {
-        "resource": "signer",
-        "id": "62d6ee35c7741ca4006b9e11",
-        "full_name": "John Signer",
-        "email": "developer@example.com",
-        "whatsapp_phone_number": "+5548999990000",
-        "government_id": "39053344705",
-        "has_accepted_terms": false,
-        "language": null
-      },
+      "declined_by": null,
       "tags": [
         {
           "id": "<string>",
@@ -47633,7 +47661,7 @@ Content type: `application/json`
         },
         "message": {
           "type": "string",
-          "example": "common\\\\resources\\\\TemplateStatus: the code 'Archived' does not exist."
+          "example": "TemplateStatus: the code 'Archived' does not exist."
         }
       },
       "type": "object"
@@ -47647,7 +47675,7 @@ Content type: `application/json`
 ```json
 {
   "status": 400,
-  "message": "common\\\\resources\\\\TemplateStatus: the code 'Archived' does not exist.",
+  "message": "TemplateStatus: the code 'Archived' does not exist.",
   "data": null
 }
 ```
@@ -48367,6 +48395,14 @@ Generate a new document from a template. The request is checked (roles, fields, 
         "null"
       ]
     },
+    "require_signature_image": {
+      "description": "`true`: a signer signs only once they have a signature image, as in **Create assignment**; the assignment is made with it. `false`, `null` or left out, signing as before; anything else answers `400`, before any document is made. A `DigitalCertificate` signer needs none.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "max_total_credits": {
       "description": "Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. If the cost rises after the request is accepted, as when the plan's documents run out, nothing is charged, the document ends `failed` and `document_processing_failed` carries the reason in `error_message`.",
       "type": "number",
@@ -48410,6 +48446,7 @@ Generate a new document from a template. The request is checked (roles, fields, 
     "<string>"
   ],
   "team_id": "<string>",
+  "require_signature_image": false,
   "max_total_credits": 1.5
 }
 ```
@@ -48457,19 +48494,10 @@ Content type: `application/json`
     },
     "is_closed": false,
     "signing_url": "https://app.assinafy.com.br/sign/doc1",
-    "verification_code": "a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
-    "verification_url": "https://www.assinafy.com.br/verificador/a3f1c9e07b2d4e8f9a6c5b1d0e7f3a2c9b8d4e6f",
+    "verification_code": null,
+    "verification_url": null,
     "decline_reason": null,
-    "declined_by": {
-      "resource": "signer",
-      "id": "62d6ee35c7741ca4006b9e11",
-      "full_name": "John Signer",
-      "email": "developer@example.com",
-      "whatsapp_phone_number": "+5548999990000",
-      "government_id": "39053344705",
-      "has_accepted_terms": false,
-      "language": null
-    },
+    "declined_by": null,
     "tags": [
       {
         "id": "<string>",
@@ -48494,7 +48522,7 @@ Content type: `application/json`
 ```
 
 
-**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
+**Response `400`:** The roles, signers, methods or editor fields sent cannot make a document, `require_signature_image` is not `true`, `false` or `null`, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it after every other check when sent (letter case aside) on two `CopyReceiver` roles, or on two `Signer` roles unless they are its two capacities: two different `sign_as`. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
 
 Content type: `application/json`
 
@@ -48578,36 +48606,12 @@ Content type: `application/json`
 
 ```json
 {
-  "type": "object",
   "allOf": [
     {
       "$ref": "#/components/schemas/ErrorEnvelope"
     },
     {
-      "properties": {
-        "status": {
-          "type": "integer",
-          "example": 409
-        },
-        "code": {
-          "type": "string",
-          "enum": [
-            "CreditCeilingExceeded",
-            "IdempotencyKeyInUse"
-          ]
-        },
-        "total_credits": {
-          "description": "With `CreditCeilingExceeded`: what the request costs now.",
-          "type": "number",
-          "example": 1.5
-        },
-        "max_total_credits": {
-          "description": "With `CreditCeilingExceeded`: the ceiling it was sent with.",
-          "type": "number",
-          "example": 1
-        }
-      },
-      "type": "object"
+      "$ref": "#/components/schemas/SendConflict"
     }
   ]
 }
@@ -48793,6 +48797,14 @@ Estimate the cost of creating a document from a template without creating it. Co
     "signers"
   ],
   "properties": {
+    "require_signature_image": {
+      "description": "Accepted as on creation; it changes no cost and is not checked here.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "example": false
+    },
     "signers": {
       "description": "One entry per template role (editor roles are ignored for cost calculation).",
       "type": "array",
@@ -48873,6 +48885,7 @@ Estimate the cost of creating a document from a template without creating it. Co
 
 ```json
 {
+  "require_signature_image": false,
   "signers": [
     {
       "role_id": "fa8c14f32d732271e071998246e",
@@ -50970,6 +50983,7 @@ List the account's webhook endpoints, oldest first. Requires the `account:read` 
 }
 ```
 
+Example before encoding: `url=https://example.com/webhooks/assinafy`.
 
 **Request body:** none.
 
@@ -51574,6 +51588,7 @@ Stop delivering events to the endpoint registered with `url` and free its slot, 
 }
 ```
 
+Example before encoding: `url=https://example.com/webhooks/assinafy`.
 
 **Request body:** none.
 
@@ -51592,7 +51607,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -52455,7 +52470,7 @@ Content type: `application/json`
       "properties": {
         "data": {
           "type": "array",
-          "items": [],
+          "items": {},
           "example": []
         }
       },
@@ -57706,6 +57721,877 @@ A user of the account rejected the signer's identity after review. The document 
         {
           "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
           "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=developer%40example.com"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+
+**Response `2XX`:** Any `2xx` response acknowledges the delivery. Any other status, a connection error or a timeout counts as a failed attempt.
+
+### document_approved
+
+An approver approved the document without signing it. When every approver has approved, the first signers are invited (`signature_requested` follows for each invitation sent). **Subject:** Signer (the approver, who is in the assignment's `signing_urls` but not in its `signers`) · **Object:** Document · **Payload:** `signer_full_name`.
+
+**Request headers:**
+
+```json
+[
+  {
+    "name": "User-Agent",
+    "in": "header",
+    "required": true,
+    "description": "Always `Assinafy-Webhooks/1.0`.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "Assinafy-Webhooks/1.0"
+  },
+  {
+    "name": "webhook-id",
+    "in": "header",
+    "required": true,
+    "description": "Message ID: the same on every attempt of this event to this endpoint. Use it to deduplicate retries.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "9f86d081884c7d659a2feaa0c55ad015"
+  },
+  {
+    "name": "webhook-timestamp",
+    "in": "header",
+    "required": true,
+    "description": "Unix timestamp (seconds) of this attempt.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "1790000000"
+  },
+  {
+    "name": "webhook-signature",
+    "in": "header",
+    "required": false,
+    "description": "Sent only when signing is enabled on the endpoint: `v1,<base64 HMAC-SHA256>`; for 24 hours after a rotation with `keep_previous`, one such entry per secret, space-separated. See **Verifying signatures**.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+  }
+]
+```
+
+
+**Request: `application/json`**
+
+```json
+{
+  "$ref": "#/components/schemas/WebhookEvent"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": 184413,
+  "event": "document_approved",
+  "message": null,
+  "payload": {
+    "signer_full_name": "Carla Mendes"
+  },
+  "origin": {
+    "ip": "203.0.113.7",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
+  },
+  "created_at": 1790003600,
+  "subject": {
+    "id": "66b2f0d2b3c4d5e6f7a8b9c1",
+    "full_name": "Carla Mendes",
+    "email": "developer@example.com",
+    "whatsapp_phone_number": null,
+    "government_id": null,
+    "has_accepted_terms": true,
+    "language": null,
+    "type": "Signer"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790003600,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000300,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "language": null,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 2,
+          "notified": true,
+          "identity_verification_status": null
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": true
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=developer%40example.com",
+          "embedded": false
+        },
+        {
+          "signer_id": "66b2f0d2b3c4d5e6f7a8b9c1",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=developer%40example.com",
+          "embedded": false
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+
+**Response `2XX`:** Any `2xx` response acknowledges the delivery. Any other status, a connection error or a timeout counts as a failed attempt.
+
+### approval_rejected
+
+An approver rejected the document, and its signing stopped: its status is now `rejected_by_signer`. Sent instead of `signer_rejected_document`. `reason` is HTML-escaped (`&` arrives as `&amp;`). **Subject:** Signer (the approver, who is in the assignment's `signing_urls` but not in its `signers`) · **Object:** Document · **Payload:** `signer_full_name`, `reason`.
+
+**Request headers:**
+
+```json
+[
+  {
+    "name": "User-Agent",
+    "in": "header",
+    "required": true,
+    "description": "Always `Assinafy-Webhooks/1.0`.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "Assinafy-Webhooks/1.0"
+  },
+  {
+    "name": "webhook-id",
+    "in": "header",
+    "required": true,
+    "description": "Message ID: the same on every attempt of this event to this endpoint. Use it to deduplicate retries.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "9f86d081884c7d659a2feaa0c55ad015"
+  },
+  {
+    "name": "webhook-timestamp",
+    "in": "header",
+    "required": true,
+    "description": "Unix timestamp (seconds) of this attempt.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "1790000000"
+  },
+  {
+    "name": "webhook-signature",
+    "in": "header",
+    "required": false,
+    "description": "Sent only when signing is enabled on the endpoint: `v1,<base64 HMAC-SHA256>`; for 24 hours after a rotation with `keep_previous`, one such entry per secret, space-separated. See **Verifying signatures**.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+  }
+]
+```
+
+
+**Request: `application/json`**
+
+```json
+{
+  "$ref": "#/components/schemas/WebhookEvent"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": 184414,
+  "event": "approval_rejected",
+  "message": null,
+  "payload": {
+    "signer_full_name": "Carla Mendes",
+    "reason": "Corrigir o valor da cláusula 3"
+  },
+  "origin": {
+    "ip": "203.0.113.7",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
+  },
+  "created_at": 1790003600,
+  "subject": {
+    "id": "66b2f0d2b3c4d5e6f7a8b9c1",
+    "full_name": "Carla Mendes",
+    "email": "developer@example.com",
+    "whatsapp_phone_number": null,
+    "government_id": null,
+    "has_accepted_terms": true,
+    "language": null,
+    "type": "Signer"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "rejected_by_signer",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": true,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790003600,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000300,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+          "full_name": "João da Silva",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": "+5548999990000",
+          "government_id": null,
+          "has_accepted_terms": false,
+          "language": null,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 2,
+          "notified": false,
+          "identity_verification_status": null
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": true
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+            "full_name": "João da Silva",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": "+5548999990000",
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f0d2b3c4d5e6f7a8b9c1",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=developer%40example.com",
+          "embedded": false
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+
+**Response `2XX`:** Any `2xx` response acknowledges the delivery. Any other status, a connection error or a timeout counts as a failed attempt.
+
+### signer_handoff
+
+A verified signer passed their pending signature to another person, as the sender allowed (Create assignment's `allow_handoff`). The assignment's `signers` has the new person in their place, and the person replaced can no longer sign the document. For an envelope, sent for each document passed on. **Subject:** Signer (who passed it on) · **Object:** Document · **Payload:** `signer_full_name` (who passed it on), `replacement_name`, `sender_name`, `sign_as` (the capacity they sign in, `null` for plain signing or for a signer with two capacities), `reason`.
+
+**Request headers:**
+
+```json
+[
+  {
+    "name": "User-Agent",
+    "in": "header",
+    "required": true,
+    "description": "Always `Assinafy-Webhooks/1.0`.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "Assinafy-Webhooks/1.0"
+  },
+  {
+    "name": "webhook-id",
+    "in": "header",
+    "required": true,
+    "description": "Message ID: the same on every attempt of this event to this endpoint. Use it to deduplicate retries.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "9f86d081884c7d659a2feaa0c55ad015"
+  },
+  {
+    "name": "webhook-timestamp",
+    "in": "header",
+    "required": true,
+    "description": "Unix timestamp (seconds) of this attempt.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "1790000000"
+  },
+  {
+    "name": "webhook-signature",
+    "in": "header",
+    "required": false,
+    "description": "Sent only when signing is enabled on the endpoint: `v1,<base64 HMAC-SHA256>`; for 24 hours after a rotation with `keep_previous`, one such entry per secret, space-separated. See **Verifying signatures**.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+  }
+]
+```
+
+
+**Request: `application/json`**
+
+```json
+{
+  "$ref": "#/components/schemas/WebhookEvent"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": 184415,
+  "event": "signer_handoff",
+  "message": null,
+  "payload": {
+    "signer_full_name": "João da Silva",
+    "replacement_name": "Pedro Alves",
+    "sender_name": "Mariana Costa",
+    "sign_as": null,
+    "reason": "Pedro é o novo representante legal"
+  },
+  "origin": {
+    "ip": "203.0.113.7",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
+  },
+  "created_at": 1790003900,
+  "subject": {
+    "id": "66b2f0c9a1b2c3d4e5f6a7b8",
+    "full_name": "João da Silva",
+    "email": "developer@example.com",
+    "whatsapp_phone_number": "+5548999990000",
+    "government_id": null,
+    "has_accepted_terms": true,
+    "language": null,
+    "type": "Signer"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790003900,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000300,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f3c4d5e6f7a8b9c0d1e2",
+          "full_name": "Pedro Alves",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": null,
+          "government_id": null,
+          "has_accepted_terms": false,
+          "language": null,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true,
+          "identity_verification_status": null
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f3c4d5e6f7a8b9c0d1e2",
+            "full_name": "Pedro Alves",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": null,
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": true
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f3c4d5e6f7a8b9c0d1e2",
+            "full_name": "Pedro Alves",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": null,
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f3c4d5e6f7a8b9c0d1e2",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=developer%40example.com",
+          "embedded": false
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e1",
+        "number": 1,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e1/download"
+      },
+      {
+        "id": "66b2f12ad4e5f6a7b8c9d0e2",
+        "number": 2,
+        "height": 2200,
+        "width": 1700,
+        "download_url": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/pages/66b2f12ad4e5f6a7b8c9d0e2/download"
+      }
+    ],
+    "type": "Document"
+  },
+  "account_id": "65f1c2a9b3e4d5f6"
+}
+```
+
+
+**Response `2XX`:** Any `2xx` response acknowledges the delivery. Any other status, a connection error or a timeout counts as a failed attempt.
+
+### signer_replaced
+
+The sender replaced a signer who had not signed yet. The assignment's `signers` has the new person in their place, and the person replaced can no longer sign the document. For an envelope, sent for each document the replaced signer still had to sign. **Subject:** User · **Object:** Document · **Payload:** `signer_full_name` (who was replaced), `replacement_name`, `sender_name`, `sign_as` (the capacity they sign in, `null` for plain signing or for a signer with two capacities), `reason`.
+
+**Request headers:**
+
+```json
+[
+  {
+    "name": "User-Agent",
+    "in": "header",
+    "required": true,
+    "description": "Always `Assinafy-Webhooks/1.0`.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "Assinafy-Webhooks/1.0"
+  },
+  {
+    "name": "webhook-id",
+    "in": "header",
+    "required": true,
+    "description": "Message ID: the same on every attempt of this event to this endpoint. Use it to deduplicate retries.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "9f86d081884c7d659a2feaa0c55ad015"
+  },
+  {
+    "name": "webhook-timestamp",
+    "in": "header",
+    "required": true,
+    "description": "Unix timestamp (seconds) of this attempt.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "1790000000"
+  },
+  {
+    "name": "webhook-signature",
+    "in": "header",
+    "required": false,
+    "description": "Sent only when signing is enabled on the endpoint: `v1,<base64 HMAC-SHA256>`; for 24 hours after a rotation with `keep_previous`, one such entry per secret, space-separated. See **Verifying signatures**.",
+    "schema": {
+      "type": "string"
+    },
+    "example": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+  }
+]
+```
+
+
+**Request: `application/json`**
+
+```json
+{
+  "$ref": "#/components/schemas/WebhookEvent"
+}
+```
+
+**Payload shape:**
+
+```json
+{
+  "id": 184416,
+  "event": "signer_replaced",
+  "message": null,
+  "payload": {
+    "signer_full_name": "João da Silva",
+    "replacement_name": "Pedro Alves",
+    "sender_name": "Mariana Costa",
+    "sign_as": null,
+    "reason": "Pedro é o novo representante legal"
+  },
+  "origin": {
+    "ip": "203.0.113.7",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
+  },
+  "created_at": 1790003900,
+  "subject": {
+    "id": "d6zqpbyog2v3xvxerwn8la94",
+    "name": "Mariana Costa",
+    "email": "developer@example.com",
+    "telephone": "+5511987654321",
+    "government_id": "12345678909",
+    "is_email_verified": true,
+    "is_mfa_enabled": false,
+    "has_accepted_terms": true,
+    "language": null,
+    "is_password_set": true,
+    "created_at": 1772720000,
+    "to_be_deleted_at": null,
+    "type": "User"
+  },
+  "object": {
+    "id": "66b2f0e1c3a4d5e6f7a8b9c0",
+    "account_id": "65f1c2a9b3e4d5f6",
+    "template_id": null,
+    "team_id": null,
+    "name": "Contrato de Prestação de Serviços.pdf",
+    "status": "pending_signature",
+    "artifacts": {
+      "original": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/download/original",
+      "thumbnail": "https://api.assinafy.com.br/v1/documents/66b2f0e1c3a4d5e6f7a8b9c0/thumbnail"
+    },
+    "is_closed": false,
+    "signing_url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0",
+    "verification_code": null,
+    "verification_url": null,
+    "decline_reason": null,
+    "declined_by": null,
+    "tags": [],
+    "created_at": 1790000000,
+    "updated_at": 1790003900,
+    "assignment": {
+      "id": "66b2f2b3c4d5e6f7a8b9c0d1",
+      "document_id": "66b2f0e1c3a4d5e6f7a8b9c0",
+      "created_at": 1790000300,
+      "sender_email": "developer@example.com",
+      "method": "virtual",
+      "expires_at": 1792592000,
+      "message": "Olá João, segue o contrato para assinatura.",
+      "signers": [
+        {
+          "id": "66b2f3c4d5e6f7a8b9c0d1e2",
+          "full_name": "Pedro Alves",
+          "email": "developer@example.com",
+          "whatsapp_phone_number": null,
+          "government_id": null,
+          "has_accepted_terms": false,
+          "language": null,
+          "completed": false,
+          "notification_history": [],
+          "verification_method": "Email",
+          "notification_methods": [
+            "Email"
+          ],
+          "step": 1,
+          "notified": true,
+          "identity_verification_status": null
+        }
+      ],
+      "copy_receivers": [],
+      "items": [
+        {
+          "id": "66b2f2b3c4d5e6f7a8b9c0d2",
+          "page": null,
+          "signer": {
+            "id": "66b2f3c4d5e6f7a8b9c0d1e2",
+            "full_name": "Pedro Alves",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": null,
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null
+          },
+          "field": {
+            "id": "65f1c2aa0b1c2d3e4f5a6b7c",
+            "name": "Virtual",
+            "type": "virtual",
+            "regex": null,
+            "is_pre_defined": false,
+            "is_active": true,
+            "is_required": false,
+            "is_standard": false,
+            "is_read_only": false,
+            "is_visible": true
+          },
+          "display_settings": [],
+          "value": null,
+          "completed": false
+        }
+      ],
+      "summary": {
+        "signer_count": 1,
+        "completed_count": 0,
+        "signers": [
+          {
+            "id": "66b2f3c4d5e6f7a8b9c0d1e2",
+            "full_name": "Pedro Alves",
+            "email": "developer@example.com",
+            "whatsapp_phone_number": null,
+            "government_id": null,
+            "has_accepted_terms": false,
+            "language": null,
+            "completed": false
+          }
+        ]
+      },
+      "signing_urls": [
+        {
+          "signer_id": "66b2f3c4d5e6f7a8b9c0d1e2",
+          "url": "https://app.assinafy.com.br/sign/66b2f0e1c3a4d5e6f7a8b9c0?email=developer%40example.com",
+          "embedded": false
         }
       ]
     },

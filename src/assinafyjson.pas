@@ -244,8 +244,9 @@ begin
   {$ELSE}
   if Value is TJSONObject then Result := jtObject
   else if Value is TJSONArray then Result := jtArray
-  else if Value is TJSONString then Result := jtString
+  // Delphi's TJSONNumber inherits from TJSONString.
   else if Value is TJSONNumber then Result := jtNumber
+  else if Value is TJSONString then Result := jtString
   else if Value is TJSONBool then Result := jtBoolean
   else if Value is TJSONNull then Result := jtNull
   else Result := jtUnknown;

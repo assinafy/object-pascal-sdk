@@ -75,12 +75,17 @@ try
     JSONAdd(AssignmentBody, 'max_total_credits',
       TJSONData(JSONFind(Response.Data, 'total_credits').Clone));
   finally Response.Free; end;
-  Response := Client.CreateAssignment(DocumentID, AssignmentBody);
-  Response.Free;
+  Response := Client.CreateAssignment(DocumentID, AssignmentBody, DocumentID);
+  try WriteLn('ID da atribuição: ', JSONString(JSONFind(Response.Data, 'id')));
+  finally Response.Free; end;
 finally AssignmentBody.Free; end;
 ```
 
-[examples/workflow.pas](examples/workflow.pas) é o programa completo. Executá-lo cria recursos e envia uma solicitação ao endereço informado.
+O terceiro argumento de [CreateAssignment](docs/API.md#createassignment) é a chave opcional de idempotência. Como cada documento recebe uma única atribuição, o exemplo usa o próprio `DocumentID`. Guarde o ID e a chave antes de enviar. Se a resposta se perder, repetir **a mesma criação no mesmo documento com a mesma chave** retorna a atribuição atual, sem novo convite ou cobrança. A chave não expira e continua valendo mesmo se o corpo mudar. Sem chave, consulte `GetDocument` antes de decidir como prosseguir.
+
+Com OAuth, peça `documents:write` para enviar e `documents:read` para recuperar a atribuição. Sem leitura, a API ignora a chave. Se receber `409 IdempotencyKeyInUse`, aguarde o término da primeira solicitação e mantenha a chave. O SDK não repete chamadas automaticamente.
+
+Cada execução de [examples/workflow.pas](examples/workflow.pas) cria **outro documento** e envia um convite ao endereço informado. Para recuperar uma resposta perdida, use o ID já salvo.
 
 | Verificação | Notificação permitida | Requisitos principais |
 | --- | --- | --- |
@@ -89,7 +94,7 @@ finally AssignmentBody.Free; end;
 | `DigitalCertificate` | `Email` ou `Whatsapp` | Recurso habilitado, CPF/CNPJ, `virtual` e um signatário por etapa de certificado. |
 | `IdDocumentFaceMatchBasic` | `Email` ou `Whatsapp` | Recurso habilitado, CPF válido e consentimento biométrico explícito. |
 
-Envie exatamente um canal. A API pode inferi-lo quando omitido. A1/A3 ocorre na página de assinatura da Assinafy; o SDK não inventa nem transporta a cerimônia do dispositivo. `collect` com certificado é rejeitado antes da rede. Templates aceitam certificado somente quando não geram campos de signatário.
+Informe um único canal em `notification_methods`. Se omitir a verificação e o canal, a API usa `Email` para ambos. A assinatura A1/A3 ocorre na página da Assinafy. O SDK rejeita `collect` com certificado antes do envio. Modelos aceitam certificado somente quando não geram campos de signatário.
 
 Para um contato assinar em duas qualidades, repita o mesmo `id` exatamente duas vezes em `signers`, com valores distintos de `sign_as` e os mesmos métodos, etapa e opção `embedded`. Inclua o mesmo ID nas duas entradas da estimativa para contar o contato uma única vez. Em `collect`, informe a qualidade de cada campo em `entries[].fields[].sign_as`. O contato recebe um convite e assina uma vez. Consulte as duas qualidades com `GetSignerCapacities`.
 
@@ -97,13 +102,28 @@ Antes da verificação, o signatário pode escolher o idioma com `SetSignerLangu
 
 Para `collect`, crie os campos com `CreateField` e posicione os itens após `metadata_ready`. Um campo `choice` aceita de 2 a 20 opções distintas em `choices`. Use `display: "radio"` para botões ou `"menu"` para uma lista. Valide o valor com `ValidateFieldValueAsSigner` e envie em `SignAssignmentItems` o texto exato de uma opção da atribuição original. Um `checkbox` recebe um booleano JSON e exige `true` quando obrigatório. Campos numéricos aceitam números, inclusive zero. Para deixar um item opcional em branco, omita `value` ou envie `null`.
 
-Para e-mail e WhatsApp, valide o código com `VerifySignerCode` e consulte `GetSignerWorkflow` para identificar o papel do participante. Se for signatário, confirme os dados com `ConfirmSignerData` e registre a aceitação dos termos com `AcceptTerms`. Para `collect`, salve assinatura e rubrica com `UploadSignatureImage` (`type=signature` e `type=initial`), mesmo sem campo de rubrica. Use PNG ou `ContentType = 'image/jpeg'`, até 25 MiB por imagem. A assinatura concluída preserva a imagem daquele momento.
+Para e-mail e WhatsApp, valide o código com `VerifySignerCode` e consulte `GetSignerWorkflow` para identificar o papel do participante. Se for signatário, confirme os dados com `ConfirmSignerData`. Após o aceite dos termos, registre-o com `AcceptTerms`.
+
+Para exigir a imagem da assinatura em um documento `virtual`, inclua `"require_signature_image":true` ao criar ou agendar uma atribuição ou envelope, ou ao criar um documento por modelo. No envelope, a regra vale também para os documentos adicionados depois. Omitir o campo, enviar `false` ou `null` mantém o comportamento padrão. Certificado digital dispensa a imagem.
+
+Uma assinatura já salva atende à exigência. Em caso de `400 SignatureMissing`, nenhum documento do lote foi assinado. Solicite a imagem, envie-a com [UploadSignatureImage](docs/API.md#uploadsignatureimage) e retome a assinatura. Para `collect`, envie também a rubrica (`type=initial`), mesmo sem campo de rubrica. Use PNG ou `image/jpeg`, até 25 MiB por imagem. A troca vale para assinaturas futuras.
+
+```pascal
+Query := TStringList.Create;
+try
+  Query.Add('type=signature');
+  Response := Client.UploadSignatureImage(SignerAccessCode, 'assinatura.png', Query);
+  Response.Free;
+finally Query.Free; end;
+```
 
 Para exigir rolagem até o fim, envie `"require_scroll_to_end": true` no JSON de `CreateAssignment` ou `ScheduleAssignment`. Consulte `ViewDocumentToSign` com `expand=require_scroll_to_end`. Se o valor for verdadeiro, habilite a assinatura só depois que o signatário chegar ao fim. Só então envie `Query.Add('scrolled_to_end=true')` na consulta da assinatura. A declaração fica registrada no certificado. Sem ela, a API retorna `400 ScrollToEndRequired`.
 
 Passe a consulta como último argumento de `SignAssignmentItems(DocumentID, AssignmentID, SignerAccessCode, Body, Query)`, com `[]` para `virtual` ou os itens preenchidos para `collect`. Em `SignMultipleDocuments(SignerAccessCode, Body, Query)`, envie `{"document_ids":["id1","id2"]}` apenas para documentos virtuais. A declaração vale para todos os documentos do lote.
 
 Com o código do signatário, consulte `ListSignerDocuments` e confira `is_readable` antes de abrir o documento. Esse campo indica se a verificação permite a leitura. Durante a análise biométrica, `true` não significa aprovação. Para identificar documentos já assinados por todos que ainda aparecem como `pending_signature`, chame `SearchDocuments` com `expand=awaiting_certification` e leia o booleano de mesmo nome.
+
+Nas listas e buscas de documentos, combine `status=pending_signature,certificated` (qualquer um dos estados), `method=virtual` ou `method=collect` e `sort=-updated_at`. Com credenciais do workspace, `tags=id1,id2` exige as duas etiquetas. Com o código do signatário, a API ignora esse filtro.
 
 Para revalidar uma imagem privada, passe o `ETag` anterior após `Query` em `DownloadDocumentPage`, `DownloadDocumentThumbnail` ou na variante `AsSigner`. A resposta `304` vem sem corpo. Separe as imagens por usuário e respeite `Cache-Control`. Nunca guarde em cache a versão assinada (`artifact=certificated`). Veja as [opções de download](docs/SDK.md#page-and-thumbnail-downloads).
 
@@ -130,7 +150,7 @@ Limite `reason` a 255 caracteres. Em caso de `409`, consulte novamente as pendê
 
 `GetIdentityVerificationStatus` e `StartIdentityVerification` recebem apenas o código do signatário. Inicie com `{"consent":true}` somente após consentimento; siga `can_start`, preserve a URL inteira com fragmento e reinicie apenas sessões `Expired`. `InReview` permite assinatura enquanto a certificação aguarda e `pending_identity_review` não é falha terminal.
 
-O workspace usa `GetSignerIdentityReview`, `DownloadSignerIdentityReviewImage` e `DecideSignerIdentityReview`. Evidências são temporárias e `no-store`. `Approved` libera o fluxo quando todos os requisitos terminam; `Rejected` cancela o documento e notifica os destinatários.
+O workspace usa `GetSignerIdentityReview`, `DownloadSignerIdentityReviewImage` e `DecideSignerIdentityReview`. Evidências são temporárias e `no-store`. `Approved` libera o fluxo quando todos os requisitos terminam. `Rejected` cancela o documento ou o envelope inteiro. Os signatários já convidados e os destinatários de cópia recebem o aviso de cancelamento, sem a nota do revisor.
 
 ## Aplicativos de marketplace e OAuth2
 
@@ -148,9 +168,13 @@ State := GenerateState;
 URL := AuthorizationURL(Config, State, PKCE.Verifier);
 Code := ValidateOAuthCallback(CallbackQuery, State, Config.Issuer);
 Response := ExchangeCode(OAuthClient, Config, Code, PKCE.Verifier);
+try
+  OAuthClient.AccessToken := JSONString(JSONFind(Response.Data, 'access_token'));
+  // Salve os tokens e o escopo concedido antes de liberar a resposta.
+finally Response.Free; end;
 ```
 
-[examples/oauth_connect.pas](examples/oauth_connect.pas) demonstra PKCE e troca do código sem persistir credenciais. O SDK não abre navegador/callback, agenda refresh, armazena segredos nem valida JWT.
+[examples/oauth_connect.pas](examples/oauth_connect.pas) demonstra PKCE, troca do código e leitura do ID do workspace sem persistir credenciais. O exemplo pede acesso de leitura e `offline_access`. Para enviar documentos, inclua `documents:write` no consentimento. A aplicação é responsável pelo navegador, callback, armazenamento de segredos, renovação e validação de JWT.
 
 ## Equipes e acesso aos documentos
 
@@ -173,7 +197,9 @@ Em `UpdateAccount`, o proprietário pode exigir dois fatores no login dos membro
 
 `GetNotificationPolicy`/`UpdateNotificationPolicy` configuram avisos do workspace; `GetPushPreferences`/`UpdatePushPreferences` tratam preferências push. `SendCertifiedCopy` e `ResendCertifiedCopy` enviam novas cópias ao destinatário. Use `DownloadCertifiedCopy(Token)` para o PDF certificado e `DownloadPAdESCopy(Token)` para a versão PAdES. A chamada `DownloadCertifiedCopy(Token, True)` continua válida. Passe somente o token privado do link, com 64 caracteres hexadecimais minúsculos. Se o documento não tiver PAdES, a API retorna `404`. Em caso de `302`, leia `Response.Header('Location')`. O SDK não segue o redirecionamento. Contratos completos e restrições OAuth estão em [docs/API.md](docs/API.md).
 
-Use `GetMyNotificationPreferences` para ler os 15 avisos por e-mail. Em `UpdateMyNotificationPreferences`, envie apenas as alterações, como `{"PlanLimitNear":false,"PlanLimitReached":true}`. A preferência vale para o usuário em todos os workspaces. Esses dois avisos tratam do limite mensal do plano gratuito.
+Use `GetMyNotificationPreferences` para ler os 16 avisos por e-mail. Em `UpdateMyNotificationPreferences`, envie apenas as alterações, como `{"SignerEmailFailed":false}`. Essa opção controla o aviso de falha na entrega de um convite por e-mail. A preferência vale para o usuário em todos os workspaces. `PlanLimitNear` e `PlanLimitReached` tratam do limite mensal do plano gratuito.
+
+Para desativar esse aviso para todos no workspace, o proprietário envia `{"events":{"SignerEmailFailed":false}}` a `UpdateNotificationPolicy`. Confira `editable` em `GetNotificationPolicy`. Essas configurações pessoais e do workspace não estão disponíveis para aplicativos OAuth.
 
 ## Retenção de documentos
 
@@ -199,6 +225,8 @@ Verifique os bytes originais antes do JSON, rejeite timestamps fora de cinco min
 
 Quando um endpoint volta a receber eventos, entregas já encerradas não voltam à fila automaticamente enquanto o histórico é mantido por sete dias. Confira `ListWebhookDeliveries` e use `RetryWebhookDelivery` para reenviar uma entrega específica.
 
+`document_approved` registra cada aprovação. `approval_rejected` encerra o fluxo e traz o motivo com escape HTML. `signer_handoff` indica transferência pelo signatário e `signer_replaced` indica substituição pelo remetente. Em envelopes, processe um evento por documento afetado. O campo `payload` pode ser `[]` ou `null` nos eventos sem parâmetros.
+
 ## Contratos, modelos e demais recursos
 
 Use `ListTemplates` com `status=Ready`, `tags` (IDs separados por vírgula, todos obrigatórios) e `sort=-updated_at`. Para cada papel, associe `role_id` a um `id` de signatário ou `email`. Chame `EstimateDocumentFromTemplateCost` e depois `CreateDocumentFromTemplate`. Se o modelo tiver equipe, o documento herda essa equipe. Omita `team_id` ou use a mesma equipe. A estimativa não verifica essa permissão. A criação retorna `uploaded` com `assignment: null`. Acompanhe `GetDocument` ou os eventos `assignment_created` e `document_processing_failed`.
@@ -211,7 +239,7 @@ Com chave de API, `ListAssignments` envia o workspace configurado quando a consu
 
 `CreateAssignment` aceita `copy_receiver_ids`. Um contato sem e-mail é aceito pelo ID, mas não recebe a cópia por e-mail. Isso também vale para modelos. A criação e o agendamento de atribuições ou envelopes aceitam lembretes automáticos `daily`, `weekly` ou `null`. O signatário pode chamar `StopAutomaticReminders` com seu código de acesso, sem OTP. Lembretes manuais e o aviso anterior ao prazo continuam ativos.
 
-Use `ResetAssignmentExpiration` com `expires_at` em ISO 8601 ou em segundos Unix. Envie `{"expires_at":null}` para remover o prazo. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
+Use `ResetAssignmentExpiration` com `expires_at` em ISO 8601 ou em segundos Unix. Envie `{"expires_at":null}` para remover o prazo. Só recebem o aviso os signatários pendentes convidados por e-mail cuja vez já chegou. Ao cancelar, a API avisa o proprietário e os signatários já convidados. Para excluir somente um documento ainda sem atribuição, passe `unassigned_only=true` em `DeleteDocument`.
 
 ## Respostas, erros e testes
 

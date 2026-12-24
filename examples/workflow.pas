@@ -35,17 +35,20 @@ begin
       Response := Client.ListMyAccounts;
       try
         if not (Response.Data is TJSONArray) or (TJSONArray(Response.Data).Count <> 1) then
-          raise EAssinafyProtocolError.Create('OAuth must return its authorized workspace');
+          raise EAssinafyProtocolError.Create('OAuth must return its authorized workspace', Response);
         AccountID := JSONString(JSONFind(TJSONArray(Response.Data).Items[0], 'id'));
         RequireValue(AccountID, 'Authorized workspace ID');
       finally Response.Free; end;
     end;
     Response := Client.UploadDocument(AccountID, ParamStr(1));
     try DocumentID := JSONString(JSONFind(Response.Data, 'id')); finally Response.Free; end;
+    RequireValue(DocumentID, 'Uploaded document ID');
+    WriteLn('Document ID: ', DocumentID);
     SignerBody := JSONObj(['full_name', 'Example Signer', 'email', ParamStr(2)]);
     try
       Response := Client.CreateSigner(AccountID, SignerBody);
       try SignerID := JSONString(JSONFind(Response.Data, 'id')); finally Response.Free; end;
+      RequireValue(SignerID, 'Signer ID');
     finally SignerBody.Free; end;
     AssignmentBody := JSONObj(['method', 'virtual', 'signers', JSONArr([
       JSONObj(['id', SignerID, 'verification_method', 'Email',
@@ -61,9 +64,8 @@ begin
         WriteLn('Estimated credits: ', JSONText(TotalCredits));
         JSONAdd(AssignmentBody, 'max_total_credits', TJSONData(TotalCredits.Clone));
       finally Response.Free; end;
-      Response := Client.CreateAssignment(DocumentID, AssignmentBody);
+      Response := Client.CreateAssignment(DocumentID, AssignmentBody, DocumentID);
       try WriteLn('Assignment ID: ', JSONString(JSONFind(Response.Data, 'id'))); finally Response.Free; end;
     finally AssignmentBody.Free; end;
-    WriteLn('Document ID: ', DocumentID);
   finally Client.Free; end;
 end.

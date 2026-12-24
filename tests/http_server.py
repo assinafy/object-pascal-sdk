@@ -86,18 +86,31 @@ def workspace_flow():
     yield 'PUT', hidden + '/old/restore', None, kept
     yield 'GET', hidden, None, []
     yield 'PUT', hidden + '/erased/restore', None, (410, 'Document erased')
-    yield 'GET', account + '/documents/search?expand=awaiting_certification', None, [
+    filters = 'status=pending_signature%2Ccertificated&method=virtual&sort=-updated_at'
+    yield 'GET', account + '/documents/search?expand=awaiting_certification&' + filters, None, [
         {'status': 'pending_signature', 'awaiting_certification': True}]
-    preferences = {'PlanLimitNear': False, 'PlanLimitReached': True}
+    signer_docs = '/v1/signers/signer/documents'
+    yield 'GET', signer_docs + '?' + filters + '&signer-access-code=reader', None, [{'is_readable': True}]
+    yield 'GET', signer_docs + '/search?' + filters + '&tags=a%2Cb', None, []
+    preferences = {'PlanLimitNear': False, 'PlanLimitReached': True, 'SignerEmailFailed': False}
     spec = json.loads((Path(__file__).resolve().parents[1] / 'docs/openapi.json').read_text(encoding='utf-8'))
-    keys = spec['components']['schemas']['NotificationPreferences']['properties']
-    yield 'PUT', '/v1/users/self/notification-preferences', preferences, dict.fromkeys(keys, True) | preferences
+    schemas = spec['components']['schemas']
+    keys = schemas['NotificationPreferences']['properties']
+    settings = dict.fromkeys(keys, True) | preferences
+    yield 'PUT', '/v1/users/self/notification-preferences', preferences, settings
+    yield 'GET', '/v1/users/self/notification-preferences', None, settings
+    events = dict.fromkeys(schemas['NotificationPolicyEvents']['properties'], True)
+    events['SignerEmailFailed'] = False
+    policy = {'editable': True, 'owners_receive_all': True, 'events': events}
+    yield 'PUT', account + '/notification-policy', {'events': {'SignerEmailFailed': False}}, policy
+    yield 'GET', account + '/notification-policy', None, policy
     assignments = '/v1/documents/proposal/assignments'
     request = {'method': 'virtual', 'allow_handoff': True,
                'signers': [{'id': 'original', 'verification_method': 'Email', 'notification_methods': ['Email']}],
                'approvers': [{'id': 'reviewer', 'verification_method': 'Whatsapp'}]}
     yield 'POST', assignments + '/estimate-cost', request, {'total_credits': 1.5, 'has_sufficient_resources': True}
-    yield 'POST', assignments, request | {'max_total_credits': 1.5}, {'id': 'assignment'}
+    for _ in range(2):
+        yield 'POST', assignments, request | {'max_total_credits': 1.5, 'require_signature_image': True}, {'id': 'assignment'}
     reviewer = '?signer-access-code=review%20%2B%20code'
     workflow = '/v1/signers/workflow'
     approve = '/v1/signers/approve'
@@ -114,11 +127,26 @@ def workspace_flow():
     yield 'GET', workflow + signer, None, {'role': 'signer', 'handoff': {'document_ids': ['proposal']}}
     yield 'POST', handoff, recipient | {'document_ids': ['proposal']}, []
     yield 'GET', workflow + signer, None, (410, 'Signing link closed')
+    new = '?signer-access-code=new'
+    yield 'POST', '/v1/verify' + new, {'verification-code': '654321'}, []
+    yield 'GET', workflow + new, None, {'role': 'signer', 'handoff': None}
+    yield 'PUT', '/v1/documents/proposal/signers/confirm-data' + new, {'email': 'new@example.com'}, []
+    yield 'PUT', '/v1/signers/accept-terms' + new, None, {
+        'full_name': recipient['full_name'], 'email': recipient['email'], 'has_accepted_terms': True}
     replacement = '/v1/documents/annex/signers/previous/replacement'
     contact = {'signer_id': 'selected', 'reason': 'Unavailable', 'max_total_credits': 0}
     for ids, result in [(['annex', 'addendum'], (409, 'Recipient changed')), (['annex'], [])]:
         yield 'GET', replacement, None, {'document_ids': ids}
         yield 'POST', replacement, contact | {'document_ids': ids}, result
+    single = assignments + '/assignment' + new
+    batch = '/v1/signers/documents/sign-multiple' + new
+    documents = {'document_ids': ['proposal', 'second']}
+    missing = (400, 'Upload a signature', 'SignatureMissing')
+    yield 'PUT', batch, documents, missing
+    yield 'POST', single, [], missing
+    yield 'POST', '/v1/signature?type=signature&reuse=false&signer-access-code=new', FILE_BYTES, []
+    yield 'POST', single, [], {'id': 'assignment'}
+    yield 'PUT', batch, documents, []
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -224,19 +252,26 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.workspace_requests:
             verb, url, payload, result = self.server.workspace_requests.pop(0)
             check((self.command, self.path) == (verb, url), f'Expected {verb} {url}')
+            key = 'Proposal-1' if url == '/v1/documents/proposal/assignments' else ''
+            check(data['idempotency_key'] == key, 'Unexpected assignment key')
             if 'signer-access-code=' in url:
                 check(not data['key'] and not data['authorization'], 'Participant must omit workspace credentials')
             else:
                 check(data['key'] == 'test-key' and not data['authorization'], 'Workspace API key')
-            if payload is not None:
-                check(self.headers['Content-Type'] == 'application/json', 'Workspace JSON media type')
-            check((json.loads(raw) if raw else None) == payload, f'Unexpected body for {url}')
-            if isinstance(result, tuple):
-                status, message = result
-                result = None
+            if isinstance(payload, bytes):
+                check(self.headers['Content-Type'] == 'image/png' and raw == payload, 'Signature image bytes')
+            elif payload is None:
+                check(not raw, f'Unexpected body for {url}')
             else:
-                message = ''
-            self.respond(status, json.dumps({'status': status, 'message': message, 'data': result}).encode())
+                check(self.headers['Content-Type'] == 'application/json', 'Workspace JSON media type')
+                check(json.loads(raw) == payload, f'Unexpected body for {url}')
+            reply = {'status': 200, 'message': '', 'data': result}
+            if isinstance(result, tuple):
+                status, message, *codes = result
+                reply.update(status=status, message=message, data=None)
+                if codes:
+                    reply['code'] = codes[0]
+            self.respond(status, json.dumps(reply).encode())
             return
         if path in {'/v1/documents/doc/thumbnail', '/v1/documents/doc/pages/page/download'}:
             check(self.command == 'GET' and not raw, 'Image download')
@@ -268,8 +303,10 @@ class Handler(BaseHTTPRequestHandler):
                 check(sent['signers'] == [{'id': 'signer', 'sign_as': 'Witness'}], 'Scheduled signer mapping')
                 if path.startswith('/v1/accounts/'):
                     check(sent['documents'][0]['id'] == 'document', 'Scheduled envelope documents')
+                    check(sent['require_signature_image'] is False, 'Explicit false for scheduled envelope')
                     data['type'] = 'envelope'
                 else:
+                    check(sent['require_signature_image'] is None, 'Explicit null for scheduled assignment')
                     check(sent['expires_at'] is None and sent['require_scroll_to_end'] is True, 'Scheduled signing options')
             elif path.endswith('/cancel') or path.endswith('/send'):
                 check(self.command == 'PUT' and not raw, 'Schedule action has no body')
@@ -331,6 +368,7 @@ class Handler(BaseHTTPRequestHandler):
                                            'notification_methods': ['Email']}], 'Embedded signer and channel')
                 check(sent['max_total_credits'] == 1.5, 'Credit ceiling preserved')
                 check(sent['allow_handoff'] is True, 'Envelope handoff enabled')
+                check(sent['require_signature_image'] is True, 'Envelope signature image required')
             elif path.endswith('/download/bundle'):
                 check('application/zip' in self.headers.get('Accept', ''), 'Envelope ZIP media type accepted')
                 self.respond(200, b'PK\x03\x04\x00\xff', 'application/zip')
@@ -393,9 +431,21 @@ class Handler(BaseHTTPRequestHandler):
                 check(type(sent[2]['value']) is int and sent[2]['value'] == 0, 'Numeric zero')
                 check(sent[3]['value'] is None and 'value' not in sent[4], 'Null and absent field values')
                 data = {'id': 'assignment', 'items': [{'completed': True}]}
-        if path == '/v1/documents/document/assignments':
+        if path in {'/v1/documents/document/assignments', '/v1/documents/paid/assignments'}:
             sent = json.loads(raw)
-            check(self.command == 'POST' and data['authorization'] == 'Bearer test-bearer', 'Assignment workspace credentials')
+            check(self.command == 'POST' and data['authorization'] == 'Bearer test-bearer' and not data['key'],
+                  'Assignment workspace credentials')
+            if path == '/v1/documents/paid/assignments':
+                check(data['idempotency_key'] == 'Assignment-2' and type(sent['max_total_credits']) is int and
+                      sent['max_total_credits'] == 0, 'Explicit zero credit ceiling')
+                check(sent['signers'][0]['notification_methods'] == ['Whatsapp'], 'Paid invitation channel')
+                self.respond(409, b'{"status":409,"code":"CreditCeilingExceeded","total_credits":1.5,"max_total_credits":0,"data":null}')
+                return
+            check(data['idempotency_key'] == 'Assignment-1', 'OAuth assignment key')
+            if not self.server.assignment_started:
+                self.server.assignment_started = True
+                self.respond(409, b'{"status":409,"code":"IdempotencyKeyInUse","data":null}')
+                return
             check(sent['copy_receiver_ids'] == ['receiver'] and sent['reminder'] == 'weekly', 'Assignment reminder fields')
             check(sent['require_scroll_to_end'] is True, 'Scroll option is a boolean')
             check(sent['signers'] == [{'id': 'signer', 'sign_as': 'LegalRepresentative'},
@@ -420,7 +470,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(400, b'{"status":400,"message":"Invalid team_id"}')
                     return
                 check(data['idempotency_key'] == 'template-key', 'Template idempotency header')
-                check(sent == {'name': 'template document', 'signers': [{'role_id': 'role', 'id': 'signer'}]},
+                check(sent == {'name': 'template document', 'require_signature_image': True,
+                               'signers': [{'role_id': 'role', 'id': 'signer'}]},
                       'Template JSON body')
                 data = {'status': 'uploaded', 'assignment': None, 'team_id': team}
         if path == '/v1/signers/downloads/' + 'c' * 64 + '/pades':
@@ -557,6 +608,7 @@ def main():
             server.socket = context.wrap_socket(server.socket, server_side=True)
         for server in servers:
             server.workspace_requests = list(workspace_flow()) if server is servers[0] else []
+            server.assignment_started = False
             server.redirect_followed = False
             server.slow_requests = 0
             server.fixture = fixture

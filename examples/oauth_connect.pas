@@ -34,22 +34,25 @@ begin
   WriteLn('Open this URL in your browser:');
   WriteLn(AuthorizationURL(Config, State, PKCE.Verifier));
   WriteLn('Return with the decoded callback values from your registered HTTPS endpoint.');
-  Callback := TStringList.Create;
   Client := TAssinafyClient.Create('', '', BaseURL);
   try
-    Write('state: '); ReadLn(Line); Callback.Values['state'] := Line;
-    Write('iss: '); ReadLn(Line); Callback.Values['iss'] := Line;
-    Write('code: '); ReadLn(Line); Callback.Values['code'] := Line;
-    Code := ValidateOAuthCallback(Callback, State, Config.Issuer);
+    Callback := TStringList.Create;
+    try
+      Write('state: '); ReadLn(Line); Callback.Values['state'] := Line;
+      Write('iss: '); ReadLn(Line); Callback.Values['iss'] := Line;
+      Write('code: '); ReadLn(Line); Callback.Values['code'] := Line;
+      Code := ValidateOAuthCallback(Callback, State, Config.Issuer);
+    finally Callback.Free; end;
     Response := ExchangeCode(Client, Config, Code, PKCE.Verifier);
     try
       Client.AccessToken := JSONString(JSONFind(Response.Data, 'access_token'));
       WriteLn('Connected. Returned scope: ', JSONGet(TJSONObject(Response.Data), 'scope', ''));
     finally Response.Free; end;
     Response := Client.ListMyAccounts;
-    try WriteLn('Workspaces: ', JSONText(Response.Data)); finally Response.Free; end;
-  finally
-    Client.Free;
-    Callback.Free;
-  end;
+    try
+      if not (Response.Data is TJSONArray) or (TJSONArray(Response.Data).Count <> 1) then
+        raise EAssinafyProtocolError.Create('OAuth must return its authorized workspace', Response);
+      WriteLn('Workspace ID: ', JSONString(JSONFind(TJSONArray(Response.Data).Items[0], 'id')));
+    finally Response.Free; end;
+  finally Client.Free; end;
 end.
